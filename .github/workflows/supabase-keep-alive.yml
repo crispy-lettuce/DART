@@ -1,0 +1,37 @@
+# Keeps the free-tier Supabase project (DART, zswvdzunwtertujqukmy) from being
+# paused after a week without database activity. Runs twice a week and can be
+# run by hand from the Actions tab.
+#
+# The publishable key below is designed to be public (it ships inside the app
+# anyway); access to data is controlled by row-level security, not by this key.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "23 5 * * 1,4" # 05:23 UTC every Monday and Thursday
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://zswvdzunwtertujqukmy.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_tLhZI_PJIO3g94xK6tVdog_zZohsY_0
+    steps:
+      - name: Call keep_alive()
+        run: |
+          for attempt in 1 2 3; do
+            status=$(curl -sS -o response.txt -w '%{http_code}' -X POST \
+              "$SUPABASE_URL/rest/v1/rpc/keep_alive" \
+              -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{}') || status=000
+            echo "Attempt $attempt: HTTP $status $(cat response.txt 2>/dev/null)"
+            if [ "$status" = "200" ]; then exit 0; fi
+            sleep $((attempt * 20))
+          done
+          echo "::error::Supabase keep-alive failed. The project may be paused: restore it from the Supabase dashboard."
+          exit 1

@@ -15,7 +15,7 @@ Status: **draft for review**. Nothing is built yet. Section 2 lists where this p
 | Hosting | GitHub Pages from `crispy-lettuce/DART`, made public, served at `crispy-lettuce.github.io/DART/` | You, 22 Nov |
 | Keypad "darts at double" question | Asked only when it can change the stats (see R1) | You, 22 Nov |
 | Main devices | Android phones and a landscape tablet by the board. iPhone is best-effort | You, 22 Nov |
-| Remote backend | Supabase | Spec |
+| Remote backend | Supabase project `DART` (`zswvdzunwtertujqukmy`, eu-west-1), kept awake by a scheduled GitHub Action | Spec; you, 22 Nov |
 | Price | £0: free static hosting, free Supabase tier, no paid libraries | Spec |
 
 ---
@@ -73,11 +73,14 @@ The calibration test checks MPR, not just the X01 average.
 
 **R12 · Supabase Realtime can't enforce turn order on its own (Proposed).** Its broadcast channels relay messages without checking them. Proposed: clients send each event to a small Supabase Edge Function. Because the rules engine is pure TypeScript, the same code runs there. The function checks sequence, sender and turn, saves the event to a `match_events` table and broadcasts it. If you'd rather keep the backend simpler, the alternative is for both phones to reject bad events themselves, and the server only enforces the sequence number.
 
-**R13 · The Supabase free tier pauses inactive projects (Question, before phase 4).** A free project is paused after about a week without database activity. The first remote match after a quiet week would then fail until the project is restored by hand. Options:
-- (a) A weekly keep-alive request from a scheduled GitHub Action.
-- (b) Accept it.
-
-Also check how many free projects you have in use (the free plan allows 2 active), in case Recipe Wrangler already uses one.
+**R13 · The Supabase free tier pauses inactive projects (Decided: keep it awake).** A free project is paused after about a week without database activity.
+- **Project:** `DART`, id `zswvdzunwtertujqukmy`, region eu-west-1 (Ireland). Together with `RecipeWrangler` this uses both of the free plan's 2 active projects.
+- **Keep-alive:** a database function `public.keep_alive()` (`supabase/migrations/`) is called twice a week by `.github/workflows/supabase-keep-alive.yml`, which can also be run by hand from the Actions tab.
+- **Caveats:**
+  - Scheduled workflows only run from the repository's default branch.
+  - GitHub turns off schedules in a public repository after 60 days with no commits, and emails before it does; re-enabling takes one click. This won't happen while we're building.
+  - If a run fails, the job's error says to restore the project from the Supabase dashboard.
+- Recipe Wrangler isn't covered by this job.
 
 ### Platform
 
@@ -245,8 +248,8 @@ Each phase ends with something you can install and use, and its acceptance check
 - Animation at 0.7 s per dart, tap to skip.
 
 ### Phase 4 · Live remote match
-- Decide R12 and R13 first.
-- Supabase project, anonymous sign-in, `match_events` table with row-level security, Edge Function validating with the shared engine, Realtime broadcast, offline queue, rejoin by code, correction requests, quick messages, 7-day clean-up.
+- Decide R12 first (R13 is done).
+- Anonymous sign-in, `match_events` table with row-level security, Edge Function validating with the shared engine, Realtime broadcast, offline queue, rejoin by code, correction requests, quick messages, 7-day clean-up.
 - **Exit:** the two-phone test from the spec (less than 1 s on 4G; pull Wi-Fi mid-visit, nothing lost).
 
 ### Phase 5 · Stats, records, polish
@@ -273,7 +276,7 @@ Each phase ends with something you can install and use, and its acceptance check
 | Event-log edits get complicated (truncate after an edit) | Wrong state after an edit | Keep `resolve()` small and heavily property-tested; build edits in 1b, after undo is solid |
 | Checkout routes look "wrong" to experienced players | Trust in the app | Override table for common routes; easy to change later |
 | DartBot calibration takes a long time to tune | Phase 3 slips | Build the simulator early (phase 0 board model); tune the scatter automatically by search |
-| Supabase free-tier pause | Remote play fails after a quiet week | R13 keep-alive |
+| Supabase free-tier pause | Remote play fails after a quiet week | R13 keep-alive (in place); a failed run means restoring from the dashboard |
 | Bright Paper background next to the board | Glare in a dim room | Night mode in phase 1a |
 
 ## 9. Smaller open questions (defaults apply unless you say otherwise)
