@@ -9,6 +9,8 @@ export interface PlayerRecord {
   preferredDouble?: NumberSegment | 25;
   archived: boolean;
   createdAt: number;
+  /** Last change, for backup merging. Older records fall back to createdAt. */
+  updatedAt?: number;
 }
 
 export type GameStatus = 'inProgress' | 'finished' | 'abandoned';
@@ -44,6 +46,14 @@ export interface DraftRecord {
   updatedAt: number;
 }
 
+/** A record waiting to be backed up. `rev` goes up each time it is marked, so a change made during an upload isn't lost. */
+export interface OutboxRecord {
+  id: string;
+  kind: 'player' | 'game' | 'event';
+  key: string;
+  rev: number;
+}
+
 export interface SettingRecord {
   key: string;
   value: unknown;
@@ -55,6 +65,7 @@ export type DartDb = Dexie & {
   events: Table<EventRecord, [string, number]>;
   drafts: EntityTable<DraftRecord, 'gameId'>;
   settings: EntityTable<SettingRecord, 'key'>;
+  outbox: EntityTable<OutboxRecord, 'id'>;
 };
 
 export function createDb(name = 'dart'): DartDb {
@@ -66,5 +77,6 @@ export function createDb(name = 'dart'): DartDb {
     drafts: 'gameId',
     settings: 'key',
   });
+  db.version(2).stores({ outbox: 'id' });
   return db;
 }

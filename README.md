@@ -10,6 +10,7 @@ Live at <https://crispy-lettuce.github.io/DART/> once deployed.
 - [`docs/PLAN.md`](docs/PLAN.md): the implementation plan and phases
 - [`docs/PHASE-0.md`](docs/PHASE-0.md): phase 0 detail and progress
 - [`docs/PHASE-1A.md`](docs/PHASE-1A.md): phase 1a, playing X01 at the board
+- [`docs/SYNC.md`](docs/SYNC.md): automatic backup, how it works and is protected
 - [`docs/DESIGN.md`](docs/DESIGN.md): Option B design rules and tokens
 - [`docs/CHECKOUTS.md`](docs/CHECKOUTS.md): the checkout suggestions, for review
 
@@ -43,4 +44,4 @@ npm run e2e
 - `src/ui/`: design tokens, shared components, screens, and the scoreboard (`src/ui/game/`).
 - `src/app/`: app entry, routes, tab bar, theme, service worker registration and update prompt.
 - `tests/unit/`: tests that need Node (engine isolation, token contrast, the checkout table); `tests/e2e/`: Playwright.
-- `supabase/`: the database keep-alive (remote play arrives in phase 4).
+- `supabase/`: the keep-alive and the backup tables and functions (remote play arrives in phase 4).

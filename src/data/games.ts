@@ -11,6 +11,7 @@ import {
   startX01,
 } from '../engine';
 import type { DartDb, GameRecord, GameStatus } from './db';
+import { eventKey, markDirty } from './sync/outbox';
 
 export interface NewX01Game {
   settings: X01Settings;
@@ -71,9 +72,13 @@ export async function createGame(db: DartDb, input: NewX01Game, now = Date.now()
     updatedAt: now,
     summary: summarise(input.names, started.value),
   };
-  await db.transaction('rw', db.games, db.events, async () => {
+  await db.transaction('rw', db.games, db.events, db.outbox, async () => {
     await db.games.add(game);
     await db.events.add({ gameId: id, seq: 1, event: start });
+    await markDirty(db, [
+      { kind: 'game', key: id },
+      { kind: 'event', key: eventKey(id, 1) },
+    ]);
   });
   return game;
 }
@@ -104,7 +109,7 @@ export async function appendInput(
   input: GameInput,
   now = Date.now(),
 ): Promise<AppendResult> {
-  return db.transaction('rw', db.games, db.events, db.drafts, async (): Promise<AppendResult> => {
+  return db.transaction('rw', db.games, db.events, db.drafts, db.outbox, async (): Promise<AppendResult> => {
     const game = await db.games.get(gameId);
     if (!game) return { ok: false, error: 'notFound' };
     const events = await loadEvents(db, gameId);
@@ -145,6 +150,10 @@ export async function appendInput(
       else delete updated.winner;
     }
     await db.games.put(updated);
+    await markDirty(db, [
+      { kind: 'game', key: gameId },
+      { kind: 'event', key: eventKey(gameId, seq) },
+    ]);
     if (event.kind === 'visit' || event.kind === 'undo') await db.drafts.delete(gameId);
     return { ok: true, game: updated, events: all, replay };
   });

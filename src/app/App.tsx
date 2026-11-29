@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { RouterProvider, createHashRouter } from 'react-router';
+import { startSync, syncer } from '../data/sync';
 import { requestPersistentStorage } from '../device/device';
 import { GameScreen } from '../ui/game/GameScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
@@ -42,6 +43,7 @@ export function App() {
   useEffect(() => {
     void requestPersistentStorage();
   }, []);
+  useEffect(() => startSync(syncer), []);
   return (
     <>
       <ErrorBoundary>

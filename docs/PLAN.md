@@ -114,6 +114,8 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 - Night mode's Signal red needs a lighter tint for text on dark (P9). This corrects Option B's earlier note.
 - As built: `truncate` takes `afterSeq`, `correction` takes a list of targets, and keypad visits store the "Game shot?" answer. See `docs/PHASE-0.md` section 10.
 
+**R21 · Backup by automatic sync (Decided: option A).** Manual export isn't enough, so matches are backed up automatically to the DART Supabase project, opt-in, with a recovery code and no accounts. Design, protection and limits are in `docs/SYNC.md`. Manual export (JSON/CSV) is kept as a second line of defence in the rest of phase 1b. This brings part of the Supabase work forward from phase 4.
+
 **R19 · Small points, taken as written (No action).** These are clear enough to build as written:
 - 5 people per game
 - teams only in X01 and Cricket
@@ -244,7 +246,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - Tap-the-board entry (board component in mm, magnifier, dot positions saved).
 - Match stats screen: summary, heatmap and score bands.
 - History with the full scoresheet; editing a visit, with a warning when the outcome changes (R7).
-- Backup export/import (schema version and confirm before replace), 30-day backup reminder, CSV export, typed DELETE reset.
+- **Automatic backup (done: `docs/SYNC.md`)**; manual backup export/import (schema version and confirm before replace), CSV export, typed DELETE reset.
 - **Exit:** every phase 1 spec check passes; a backup made on the phone restores on the tablet.
 
 ### Phase 2 · Cricket/Tactics, Killer and the 9 practice games

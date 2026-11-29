@@ -5,6 +5,7 @@ import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
 import { Toggle } from '../components/Toggle';
+import { BackupSection } from './BackupSection';
 
 export function MoreScreen() {
   const [theme, setTheme] = useSetting('theme');
@@ -40,9 +41,10 @@ export function MoreScreen() {
         </h2>
         <GameToggles />
       </section>
+      <BackupSection />
       <section className={ui.section}>
         <p className={ui.muted} style={{ margin: 0 }}>
-          DART {__APP_VERSION__}. Everything is stored on this device.
+          DART {__APP_VERSION__}. Matches are saved on this device, and backed up if you turn backup on.
         </p>
       </section>
     </>
