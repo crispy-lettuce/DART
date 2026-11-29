@@ -74,6 +74,10 @@ export function DartPad({
     onDart(d);
     setRing(1);
   };
+  // Outline the ring the suggested dart needs, until it is selected; then the number.
+  const onNumber = highlight !== null && highlight.segment !== 0 && highlight.segment !== 25;
+  const ringHint = (r: Ring) => !locked && onNumber && highlight.multiplier === r && ring !== r;
+  const bullHint = (m: 1 | 2) => !locked && highlight?.segment === 25 && highlight.multiplier === m;
   return (
     <div className={styles.dartPad}>
       <div role="group" aria-label="Ring" className={styles.rings}>
@@ -81,7 +85,8 @@ export function DartPad({
           <button
             key={r.ring}
             type="button"
-            className={styles.ring}
+            className={`${styles.ring} ${ringHint(r.ring) ? styles.numberHint : ''}`}
+            data-hint={ringHint(r.ring) || undefined}
             aria-pressed={ring === r.ring}
             disabled={locked}
             onClick={() => setRing(r.ring)}
@@ -91,7 +96,8 @@ export function DartPad({
         ))}
         <button
           type="button"
-          className={`${styles.ring} ${styles.ringBull}`}
+          className={`${styles.ring} ${styles.ringBull} ${bullHint(1) ? styles.numberHint : ''}`}
+          data-hint={bullHint(1) || undefined}
           disabled={locked}
           onClick={() => throwDart(OUTER_BULL)}
           aria-label="Outer bull, 25"
@@ -100,7 +106,8 @@ export function DartPad({
         </button>
         <button
           type="button"
-          className={styles.ring}
+          className={`${styles.ring} ${bullHint(2) ? styles.numberHint : ''}`}
+          data-hint={bullHint(2) || undefined}
           disabled={locked}
           onClick={() => throwDart(BULLSEYE)}
           aria-label="Bull, 50"
@@ -111,13 +118,14 @@ export function DartPad({
       <div className={styles.numbers} aria-label="Numbers">
         {Array.from({ length: 20 }, (_, i) => {
           const n = (i + 1) as NumberSegment;
-          const hit = highlight?.segment === n && highlight.multiplier === ring;
+          const hit = !locked && highlight?.segment === n && highlight.multiplier === ring;
           const name = ring === 1 ? 'Single' : ring === 2 ? 'Double' : 'Treble';
           return (
             <button
               key={n}
               type="button"
               className={`${styles.number} ${hit ? styles.numberHint : ''}`}
+              data-hint={hit || undefined}
               disabled={locked}
               aria-label={`${name} ${n}`}
               onClick={() => throwDart({ segment: n, multiplier: ring })}

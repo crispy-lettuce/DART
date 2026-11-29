@@ -37,6 +37,11 @@
 - **Players are reordered** with up/down buttons rather than drag, which also works with a screen reader.
 - **Not in this build:** setting up **teams** (the engine supports them; the setup screen comes in phase 1b), and the history and scoresheet screens (phase 1b).
 
+## Changes after the first test at the board (29 Nov 2026)
+
+- **The ring is outlined too.** When the suggested dart is a double or treble, the Double or Treble button is outlined until it is chosen, then the number. The bull buttons are outlined for a bull finish.
+- **A half-entered visit always reopens on the dart grid.** Previously, if the app reopened in visit-total mode, the darts already entered in that visit were saved but not shown. The grid now stays up until that visit is submitted or undone, and the switch to visit total is disabled meanwhile.
+
 ## To finish phase 1a
 
 Play a full best-of-5 on the tablet by the board, close the app partway through a visit, reopen it and finish. Tell me anything that is awkward at the oche.
