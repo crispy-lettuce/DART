@@ -1,0 +1,70 @@
+import { Dexie, type EntityTable, type Table } from 'dexie';
+import type { GameEvent, NumberSegment, Participant, X01Settings } from '../engine';
+
+/** A saved player profile. Archived players keep their history but are hidden from setup. */
+export interface PlayerRecord {
+  id: string;
+  name: string;
+  /** Preferred finishing double, 1–20 or 25 for the bull. */
+  preferredDouble?: NumberSegment | 25;
+  archived: boolean;
+  createdAt: number;
+}
+
+export type GameStatus = 'inProgress' | 'finished' | 'abandoned';
+
+export interface GameRecord {
+  id: string;
+  type: 'x01';
+  settings: X01Settings;
+  participants: Participant[];
+  /** Display names by member id, frozen at setup (guests have no player record). */
+  names: Record<string, string>;
+  status: GameStatus;
+  startedAt: number;
+  updatedAt: number;
+  endedAt?: number;
+  /** Winning participant id. */
+  winner?: string;
+  /** One line for Home and history, e.g. "Alex 121 · Sam 87". */
+  summary: string;
+}
+
+/** One event of a game's log. The log is append-only. */
+export interface EventRecord {
+  gameId: string;
+  seq: number;
+  event: GameEvent<X01Settings>;
+}
+
+/** Half-typed keypad digits, saved on every key press. */
+export interface DraftRecord {
+  gameId: string;
+  digits: string;
+  updatedAt: number;
+}
+
+export interface SettingRecord {
+  key: string;
+  value: unknown;
+}
+
+export type DartDb = Dexie & {
+  players: EntityTable<PlayerRecord, 'id'>;
+  games: EntityTable<GameRecord, 'id'>;
+  events: Table<EventRecord, [string, number]>;
+  drafts: EntityTable<DraftRecord, 'gameId'>;
+  settings: EntityTable<SettingRecord, 'key'>;
+};
+
+export function createDb(name = 'dart'): DartDb {
+  const db = new Dexie(name) as DartDb;
+  db.version(1).stores({
+    players: 'id, name',
+    games: 'id, status, startedAt, updatedAt',
+    events: '[gameId+seq], gameId',
+    drafts: 'gameId',
+    settings: 'key',
+  });
+  return db;
+}

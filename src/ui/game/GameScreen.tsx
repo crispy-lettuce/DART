@@ -1,0 +1,343 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { db } from '../../data';
+import { type AppendError, createGame, participantName } from '../../data/games';
+import { useSetting } from '../../data/hooks';
+import { VIBRATE_BUST, VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
+import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
+import { useWakeLock } from '../../device/useWakeLock';
+import { type Dart, keypadHint } from '../../engine';
+import { IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
+import ui from '../ui.module.css';
+import styles from './game.module.css';
+import { DartPad, Keypad } from './pads';
+import { DartSlots, LegTable, PhonePlayers, TabletPlayers } from './panels';
+import { LegSummary, MatchResult } from './results';
+import {
+  AtDoubleSheet,
+  GameShotSheet,
+  type KeypadFinish,
+  KeypadFinishSheet,
+  SettingsSheet,
+  StarterSheet,
+  StatsSheet,
+} from './sheets';
+import { useGame } from './useGame';
+import { boardView } from './view';
+
+type SheetState =
+  | { kind: 'settings' }
+  | { kind: 'stats' }
+  | { kind: 'finish'; finish: KeypadFinish }
+  | { kind: 'atDouble'; total: number }
+  | null;
+
+const MESSAGES: Partial<Record<AppendError, string>> = {
+  impossibleTotal: "That can't be scored with three darts",
+  visitLocked: 'Submit or undo first',
+  visitFull: 'Three darts already: submit',
+  nothingToSubmit: 'Enter a dart first',
+  nothingToUndo: 'Nothing to undo',
+  visitInProgress: 'Finish the dart-by-dart visit first',
+  impossibleDartsUsed: "That finish can't be done in those darts",
+  gameOver: 'The match is over',
+};
+
+export function GameScreen() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { loaded, send, digits, setDigits } = useGame(id);
+  const [mode, setMode] = useSetting('x01.entryMode');
+  const [showCheckout] = useSetting('showCheckout');
+  const [autoSubmit] = useSetting('autoSubmit');
+  const [confirmGameShot] = useSetting('confirmGameShot');
+  const [vibrateOn] = useSetting('vibrate');
+  const tablet = useMediaQuery(TABLET_QUERY);
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const [message, setMessage] = useState('');
+  const [ackLegs, setAckLegs] = useState<number | null>(null);
+
+  const state = loaded?.replay.state;
+  const completed = state ? state.legs.filter((l) => l.winner !== null).length : 0;
+  useWakeLock(state?.status === 'playing');
+
+  // Legs finished before this screen opened don't get a summary; undo can lower the count.
+  if (state) {
+    const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
+    if (ack !== ackLegs) setAckLegs(ack);
+  }
+
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(''), 2500);
+    return () => clearTimeout(t);
+  }, [message]);
+
+  if (loaded === undefined) return <div className={styles.loading} />;
+  if (loaded === null || !state) {
+    return (
+      <main className={ui.section}>
+        <p>That game isn&rsquo;t on this device.</p>
+        <Link to="/" className={ui.button}>
+          Home
+        </Link>
+      </main>
+    );
+  }
+
+  const { game } = loaded;
+  const names = game.participants.map((p) => participantName(game.names, p));
+  const view = boardView(state, game.names, showCheckout);
+  const hints = view.hints;
+  const buzz = (pattern: number | number[]) => vibrateOn && vibrate(pattern);
+  const fail = (e: AppendError) => setMessage(MESSAGES[e] ?? 'Not allowed');
+
+  const submit = async () => {
+    const r = await send({ kind: 'submit' });
+    if (!r.ok) fail(r.error);
+  };
+
+  const undo = async () => {
+    setSheet(null);
+    const r = await send({ kind: 'undo' });
+    if (!r.ok) fail(r.error);
+  };
+
+  const onDart = async (d: Dart) => {
+    const r = await send({ kind: 'dart', dart: d });
+    if (!r.ok) return fail(r.error);
+    const p = r.replay.state.pending;
+    if (p?.status === 'bust') {
+      buzz(VIBRATE_BUST);
+      setMessage('Bust');
+      if (autoSubmit) await submit();
+    } else if (p?.status === 'checkout') {
+      buzz(VIBRATE_GAME_SHOT);
+      if (!confirmGameShot) await submit();
+    } else if (p && p.darts.length === 3 && autoSubmit) {
+      await submit();
+    }
+  };
+
+  const sendVisit = async (v: { total: number; darts?: 1 | 2 | 3; dartsAtDouble?: number; gameShot?: boolean }) => {
+    setSheet(null);
+    const r = await send({ kind: 'visit', ...v });
+    if (!r.ok) return fail(r.error);
+    const last = r.replay.state.legs.flatMap((l) => l.visits).at(-1);
+    if (last?.bust) {
+      buzz(VIBRATE_BUST);
+      setMessage('Bust');
+    } else if (last?.checkout) buzz(VIBRATE_GAME_SHOT);
+  };
+
+  const onDigit = (d: string) => {
+    const next = (digits + d).replace(/^0+(?=\d)/, '');
+    if (next.length > 3 || Number(next) > 180) return setMessage('180 is the most a visit can score');
+    void setDigits(next);
+  };
+
+  const onKeypadUndo = () => {
+    if (digits) void setDigits(digits.slice(0, -1));
+    else void undo();
+  };
+
+  const onKeypadSubmit = () => {
+    if (digits === '') return setMessage('Type the visit total');
+    const total = Number(digits);
+    const h = keypadHint(state, total);
+    if (!h.valid) return setMessage(`${total} can't be scored with three darts`);
+    const left = state.remaining[state.turn] ?? 0;
+    if (h.askGameShot || h.outcome === 'checkout') {
+      setSheet({
+        kind: 'finish',
+        finish: {
+          total,
+          left,
+          askGameShot: h.askGameShot,
+          dartsUsed: h.dartsUsed,
+          askAtDoubleOnCheckout: h.askDartsAtDouble,
+          askAtDoubleOnBust: h.askDartsAtDouble,
+        },
+      });
+    } else if (h.askDartsAtDouble) {
+      setSheet({ kind: 'atDouble', total });
+    } else {
+      void sendVisit({ total });
+    }
+  };
+
+  const rematch = async () => {
+    const g = await createGame(db, { settings: game.settings, participants: game.participants, names: game.names });
+    void navigate(`/game/${g.id}`, { replace: true });
+  };
+
+  const abandon = async () => {
+    await send({ kind: 'abandon' });
+    void navigate('/');
+  };
+
+  const pendingCheckout = state.pending?.status === 'checkout' && confirmGameShot;
+  const locked = hints?.locked ?? null;
+  const showLegSummary = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
+
+  const header = (
+    <header className={styles.gameHeader}>
+      <div className={styles.titles}>
+        <span className={styles.title}>{view.title}</span>
+        <span className={ui.muted}>
+          {view.rules} · {view.legLabel}
+        </span>
+      </div>
+      <button
+        type="button"
+        className={ui.iconButton}
+        aria-label="Match stats"
+        onClick={() => setSheet({ kind: 'stats' })}
+      >
+        <IconStats />
+      </button>
+      <button
+        type="button"
+        className={ui.iconButton}
+        aria-label="Settings"
+        onClick={() => setSheet({ kind: 'settings' })}
+      >
+        <IconSettings />
+      </button>
+      <button type="button" className={ui.iconButton} aria-label="Leave game" onClick={() => void navigate('/')}>
+        <IconClose />
+      </button>
+    </header>
+  );
+
+  const entry = (
+    <div className={styles.entry} aria-label="Entry">
+      <button
+        type="button"
+        className={ui.iconButton}
+        aria-label={mode === 'keypad' ? 'Switch to dart-by-dart entry' : 'Switch to visit total entry'}
+        onClick={() => setMode(mode === 'keypad' ? 'darts' : 'keypad')}
+        disabled={state.pending !== null && mode === 'darts'}
+      >
+        {mode === 'keypad' ? <IconGrid /> : <IconKeypad />}
+      </button>
+      {mode === 'keypad' ? (
+        <>
+          <span className={`${styles.entryLabel} ${message ? styles.entryMessage : ''}`} role="status">
+            {message || (view.active ? `Visit total for ${view.active.name}` : '')}
+          </span>
+          <span className={`${styles.digits} ${ui.num}`} data-testid="digits">
+            {digits}
+            <span className={styles.caret} aria-hidden="true" />
+          </span>
+        </>
+      ) : (
+        <>
+          <DartSlots darts={hints?.darts ?? []} locked={locked} />
+          <span className={`${styles.entryLabel} ${styles.entryMessage} ${styles.entryShort}`} role="status">
+            {locked === 'bust' ? 'Bust' : message}
+          </span>
+        </>
+      )}
+    </div>
+  );
+
+  const nextDart = hints?.checkout?.[0] ?? null;
+  const pad =
+    mode === 'keypad' ? (
+      <Keypad onDigit={onDigit} onUndo={onKeypadUndo} onSubmit={onKeypadSubmit} disabled={state.status !== 'playing'} />
+    ) : (
+      <DartPad
+        onDart={(d) => void onDart(d)}
+        onUndo={() => void undo()}
+        onSubmit={() => void submit()}
+        canSubmit={hints?.canSubmit ?? false}
+        locked={locked !== null || state.status !== 'playing'}
+        highlight={nextDart}
+      />
+    );
+
+  return (
+    <div className={tablet ? styles.tablet : styles.phone}>
+      {header}
+      {tablet ? (
+        <div className={styles.tabletBody}>
+          <div className={styles.tabletLeft}>
+            <TabletPlayers view={view} />
+            <LegTable leg={state.legs.at(-1)} names={names} />
+          </div>
+          <div className={styles.tabletRight}>
+            {entry}
+            {pad}
+          </div>
+        </div>
+      ) : (
+        <>
+          <PhonePlayers view={view} compact={mode === 'darts'} />
+          {entry}
+          {pad}
+        </>
+      )}
+
+      {state.status === 'awaitingStarter' && (
+        <StarterSheet
+          names={names}
+          onPick={(i) => void send({ kind: 'starter', participantId: game.participants[i]?.id ?? '' })}
+        />
+      )}
+      {pendingCheckout && !sheet && (
+        <GameShotSheet name={view.active?.name ?? ''} onYes={() => void submit()} onUndo={() => void undo()} />
+      )}
+      {sheet?.kind === 'finish' && (
+        <KeypadFinishSheet
+          name={view.active?.name ?? ''}
+          finish={sheet.finish}
+          onCheckout={(darts, atDouble) =>
+            void sendVisit({
+              total: sheet.finish.total,
+              darts,
+              ...(sheet.finish.askGameShot ? { gameShot: true } : {}),
+              ...(atDouble === undefined ? {} : { dartsAtDouble: atDouble }),
+            })
+          }
+          onBust={(atDouble) =>
+            void sendVisit({
+              total: sheet.finish.total,
+              gameShot: false,
+              ...(atDouble === undefined ? {} : { dartsAtDouble: atDouble }),
+            })
+          }
+          onCancel={() => setSheet(null)}
+        />
+      )}
+      {sheet?.kind === 'atDouble' && (
+        <AtDoubleSheet
+          min={0}
+          max={3}
+          onPick={(n) => void sendVisit({ total: sheet.total, dartsAtDouble: n })}
+          onCancel={() => setSheet(null)}
+        />
+      )}
+      {sheet?.kind === 'settings' && <SettingsSheet onClose={() => setSheet(null)} onAbandon={() => void abandon()} />}
+      {sheet?.kind === 'stats' && <StatsSheet state={state} names={names} onClose={() => setSheet(null)} />}
+      {showLegSummary && (
+        <LegSummary
+          state={state}
+          names={names}
+          legIndex={completed - 1}
+          onNext={() => setAckLegs(completed)}
+          onUndo={() => void undo()}
+        />
+      )}
+      {state.status === 'finished' && (
+        <MatchResult
+          state={state}
+          names={names}
+          onRematch={() => void rematch()}
+          onHome={() => void navigate('/')}
+          onUndo={() => void undo()}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,86 @@
+.top {
+  padding: var(--space-6) var(--gutter) var(--space-3);
+  border-bottom: var(--rule-heavy) solid var(--color-rule);
+}
+
+.mark {
+  margin: 0;
+  font-size: 2.75rem;
+  font-weight: var(--weight-black);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.resume {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--gutter);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  text-decoration: none;
+}
+
+.resumeLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.resumeTitle {
+  font-size: 1.5rem;
+  font-weight: var(--weight-black);
+  letter-spacing: -0.02em;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.tileMain,
+.tileLater {
+  min-height: 96px;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.tileMain {
+  background: var(--color-fg);
+  color: var(--color-bg);
+  border: var(--rule-heavy) solid var(--color-fg);
+  text-decoration: none;
+}
+
+.tileLater {
+  border: var(--rule-width) solid var(--color-rule-soft);
+  color: var(--color-muted);
+}
+
+.tileName {
+  font-size: 1.5rem;
+  font-weight: var(--weight-black);
+  letter-spacing: -0.02em;
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule-heavy) solid var(--color-rule);
+}
+
+.resultText {
+  flex: 1;
+  min-width: 0;
+}
+
+.empty {
+  margin: 0;
+}
