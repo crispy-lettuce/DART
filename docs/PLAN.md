@@ -50,6 +50,7 @@ Tests cover every score from 2 to 170 and confirm the 7 bogey numbers show none.
 **R8 · Event types the data model is missing (Proposed).** Add the following event kinds next to `dart`, `visit`, `undo` and `correction`:
 - `start` (settings and order fixed)
 - `starter` (bull-up result)
+- `submit` (ends a per-dart visit, see R20)
 - `truncate`
 - `abandon`
 - `chat` (remote only)
@@ -86,7 +87,7 @@ The calibration test checks MPR, not just the X01 average.
 
 **R14 · Device capabilities (Decided by device choice).** Vibration works on Android Chrome but not on iPhone, which gets a visual flash only. Wake Lock works on both recent Chrome and Safari. The app asks for persistent storage (`navigator.storage.persist()`) so the browser is less likely to clear the database.
 
-**R15 · Daylight vs night (Proposed).** Option B's Paper background is bright, and a tablet next to the board in a dim room will glare. Night mode (Paper and Ink swapped, Signal unchanged) moves into phase 1, since it is only a token swap.
+**R15 · Daylight vs night (Proposed).** Option B's Paper background is bright, and a tablet next to the board in a dim room will glare. Night mode (Paper and Ink swapped; Signal fills unchanged, red text uses a lighter tint, see P9) moves into phase 1, since it is only a token swap. The tokens exist from phase 0.
 
 **R16 · Tablet layout moves from phase 5 to phase 1 (Decided by device choice).** The tablet by the board is a main device, so it gets its landscape layout from the first playable build.
 
@@ -111,6 +112,7 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 - "Best of N" with 3+ players means first to floor(N ÷ 2) + 1 and can run past N legs (P3).
 - "No checkout" numbers depend on the finish rule (P4); the spec's list is only right for Double out.
 - Night mode's Signal red needs a lighter tint for text on dark (P9). This corrects Option B's earlier note.
+- As built: `truncate` takes `afterSeq`, `correction` takes a list of targets, and keypad visits store the "Game shot?" answer. See `docs/PHASE-0.md` section 10.
 
 **R19 · Small points, taken as written (No action).** These are clear enough to build as written:
 - 5 people per game

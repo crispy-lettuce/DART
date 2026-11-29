@@ -1,0 +1,12 @@
+{
+  // The rules engine must run anywhere: the browser, Vitest, DartBot simulations
+  // and a Supabase Edge Function. Compiling it with no DOM or Node types means
+  // `window`, `document`, `indexedDB`, `process` and friends are compile errors.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/engine"],
+  "exclude": ["src/engine/**/*.test.ts"]
+}
