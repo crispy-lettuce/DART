@@ -343,3 +343,53 @@ test('when the browser storage hangs, the app says so instead of waiting silentl
   await expect(page.getByRole('alert')).toContainText('storage is not responding', { timeout: 15_000 });
   await expect(page.getByRole('alert')).toContainText('swipe it away');
 });
+
+test.describe('matches left unfinished', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'phone layout only');
+
+  test('Home lists every unfinished match; starting another asks first; matches can be abandoned', async ({ page }) => {
+    // Match 1: leave after one visit.
+    await startMatch(page, ['Alex']);
+    await useKeypad(page);
+    await visit(page, 100);
+    await page.getByRole('button', { name: 'Leave game' }).click();
+    await expect(page.getByRole('link', { name: /Resume X01/ })).toContainText('Alex 401');
+
+    // Starting another match asks what to do with the first.
+    await page.getByRole('link', { name: 'Play' }).click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    const ask = page.getByRole('dialog', { name: 'Match in progress' });
+    await expect(ask).toContainText('Alex 401 is still in progress');
+    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(ask).toHaveCount(0);
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await ask.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.getByTestId('active-score')).toHaveText('401');
+    await page.getByRole('button', { name: 'Leave game' }).click();
+
+    // Match 2: start a new one anyway, play a visit, and leave.
+    await page.getByRole('link', { name: 'Play' }).click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await ask.getByRole('button', { name: 'Start new' }).click();
+    await useKeypad(page);
+    await visit(page, 60);
+    await page.getByRole('button', { name: 'Leave game' }).click();
+
+    // Home: the newest on the banner, the older one in the list.
+    await expect(page.getByRole('link', { name: /Resume X01/ })).toContainText('Alex 441');
+    const others = page.getByRole('region', { name: 'Other matches in progress' });
+    await expect(others).toContainText('Alex 401');
+
+    // Abandon the older one (after a confirming tap), then the newest.
+    await others.getByRole('button', { name: /Abandon/ }).click();
+    await others.getByRole('button', { name: 'Keep' }).click();
+    await expect(others).toContainText('Alex 401');
+    await others.getByRole('button', { name: /Abandon/ }).click();
+    await others.getByRole('button', { name: 'Yes, abandon' }).click();
+    await expect(others).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Resume X01/ })).toContainText('Alex 441');
+    await page.getByRole('button', { name: /^Abandon/ }).click();
+    await page.getByRole('button', { name: 'Yes, abandon' }).click();
+    await expect(page.getByRole('link', { name: /Resume X01/ })).toHaveCount(0);
+  });
+});

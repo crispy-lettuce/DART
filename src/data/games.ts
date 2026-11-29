@@ -156,6 +156,12 @@ export async function latestUnfinished(db: DartDb): Promise<GameRecord | undefin
   return games.sort((a, b) => b.updatedAt - a.updatedAt)[0];
 }
 
+/** Every unfinished game, most recently played first. */
+export async function listUnfinished(db: DartDb): Promise<GameRecord[]> {
+  const games = await db.games.where('status').equals('inProgress').toArray();
+  return games.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
 export async function recentFinished(db: DartDb, limit = 5): Promise<GameRecord[]> {
   const games = await db.games.where('status').equals('finished').toArray();
   return games.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, limit);

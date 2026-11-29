@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { useLatestUnfinished, useRecentFinished } from '../../data/hooks';
-import { participantName } from '../../data/games';
+import { db } from '../../data';
+import { useRecentFinished, useUnfinished } from '../../data/hooks';
+import { appendInput, participantName } from '../../data/games';
+import type { GameRecord } from '../../data/db';
 import ui from '../ui.module.css';
 import styles from './HomeScreen.module.css';
 
@@ -15,8 +18,31 @@ function when(ms: number | undefined): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
+/** Abandons a match after one confirming tap. It stays in history, out of win/loss stats. */
+function Abandon({ game }: { game: GameRecord }) {
+  const [sure, setSure] = useState(false);
+  if (!sure) {
+    return (
+      <button type="button" className={styles.abandon} onClick={() => setSure(true)}>
+        Abandon<span className="visually-hidden"> {game.summary}</span>
+      </button>
+    );
+  }
+  return (
+    <span className={styles.sure}>
+      <button type="button" className={ui.inverse} onClick={() => void appendInput(db, game.id, { kind: 'abandon' })}>
+        Yes, abandon
+      </button>
+      <button type="button" className={ui.button} onClick={() => setSure(false)}>
+        Keep
+      </button>
+    </span>
+  );
+}
+
 export function HomeScreen() {
-  const resume = useLatestUnfinished();
+  const unfinished = useUnfinished();
+  const [resume, ...others] = unfinished ?? [];
   const recent = useRecentFinished(5);
   return (
     <>
@@ -27,11 +53,38 @@ export function HomeScreen() {
       </header>
 
       {resume && (
-        <Link to={`/game/${resume.id}`} className={styles.resume}>
-          <span className={styles.resumeLabel}>Game in progress</span>
-          <span className={styles.resumeTitle}>Resume X01</span>
-          <span className={ui.num}>{resume.summary}</span>
-        </Link>
+        <>
+          <Link to={`/game/${resume.id}`} className={styles.resume}>
+            <span className={styles.resumeLabel}>Game in progress</span>
+            <span className={styles.resumeTitle}>Resume X01</span>
+            <span className={ui.num}>{resume.summary}</span>
+          </Link>
+          <div className={styles.abandonBar}>
+            <Abandon game={resume} />
+          </div>
+        </>
+      )}
+
+      {others.length > 0 && (
+        <section className={ui.section} aria-labelledby="others">
+          <h2 id="others" className={ui.label}>
+            Other matches in progress
+          </h2>
+          <ul className={styles.results}>
+            {others.map((g) => (
+              <li key={g.id} className={styles.otherRow}>
+                <span className={`${styles.resultText} ${ui.num}`}>
+                  <strong>{g.summary}</strong>
+                  <span className={ui.muted}> · {when(g.updatedAt)}</span>
+                </span>
+                <Link to={`/game/${g.id}`} className={ui.inverse}>
+                  Resume
+                </Link>
+                <Abandon game={g} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section className={ui.section} aria-labelledby="quick">

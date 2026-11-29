@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback } from 'react';
 import { db } from './index';
-import { latestUnfinished, recentFinished } from './games';
+import { latestUnfinished, listUnfinished, recentFinished } from './games';
 import { listPlayers } from './players';
 import { SETTING_DEFAULTS, type SettingKey, type SettingValue, setSetting } from './settings';
 
@@ -25,6 +25,10 @@ export function usePlayers(includeArchived = false) {
 
 export function useLatestUnfinished() {
   return useLiveQuery(() => latestUnfinished(db), []);
+}
+
+export function useUnfinished() {
+  return useLiveQuery(() => listUnfinished(db), []);
 }
 
 export function useRecentFinished(limit = 5) {
