@@ -1,0 +1,66 @@
+# DART – Design (Option B, modernist)
+
+29 Nov 2026 · the rules behind `src/ui/tokens.css`. The tokens file is the source of truth for values; this page says how to use them.
+
+## Principles
+
+1. **Three colours.** Paper, Ink and Signal. Nothing else on screen is coloured except the dartboard.
+2. **Readable from the oche.** The score left is the biggest thing on the screen, in heavy type, with tabular numbers. It must be readable from 2.37 m.
+3. **Square and ruled.** No rounded corners, no shadows, no gradients. Structure comes from rules (lines) and a 4 px / 8 px spacing grid.
+4. **Red means something.** Signal red is used only for things that need attention: the active player, bust, game shot, the checkout route, destructive actions and focus. It is never decoration.
+5. **Big targets.** Every tap target is at least 48 × 48 px. Keypad and dart-grid keys are larger.
+
+## Colour
+
+| Token | Day | Night | Use |
+| --- | --- | --- | --- |
+| `--color-bg` | Paper `#F2F0EB` | Ink `#141414` | Page background |
+| `--color-fg` | Ink `#141414` | Paper `#F2F0EB` | Text, heavy rules, icons |
+| `--color-muted` | `#5C5A55` | `#9A968E` | Labels, secondary text |
+| `--color-surface` | `#E8E5DE` | `#242424` | Pressed keys, panels set back from the page |
+| `--color-rule` | Ink | Paper | Heavy (2 px) rules |
+| `--color-rule-soft` | `#C9C5BC` | `#3A3936` | Hairline (1 px) table rules |
+| `--color-accent` | Signal `#D3201A` | Signal `#D3201A` | Red fills (active player bar, Bust, primary action) |
+| `--color-on-accent` | Paper | Paper | Text on a red fill |
+| `--color-accent-text` | Signal `#D3201A` | `#EF4A40` | Red text and thin red lines on the background |
+
+**Night mode** swaps Paper and Ink. It is applied by `data-theme="night"` on `<html>`, or by the system's dark setting unless the user has chosen `data-theme="day"`.
+
+**Correction to the earlier Option B note (P9).** Signal red does *not* stay the same in night mode for text: Signal on Ink is only 3.5:1. Red fills keep Signal with Paper text (4.6:1), but red text and thin red lines on the dark background use the lighter `#EF4A40` (5.0:1).
+
+**Contrast.** `tests/unit/tokens.test.ts` checks every text/background pair in both modes against WCAG AA (4.5:1). Current values:
+
+| Pair | Day | Night |
+| --- | --- | --- |
+| fg on bg | 16.2 | 16.2 |
+| muted on bg | 6.1 | 6.3 |
+| fg on surface | 14.6 | 13.6 |
+| accent text on bg | 4.6 | 5.0 |
+| on-accent on accent | 4.6 | 4.6 |
+
+### The dartboard: the one exception
+
+The board drawing uses real board colours, muted so they sit with the three-colour UI: black `#1E1D1B`, cream `#E9DFC8`, red `#B5322A`, green `#2F6B46`, wires `#8A8780`. These are only for the board; never use them for text or controls. Dots marking darts on the board use Signal with a Paper outline so they show on every segment.
+
+## Type
+
+- **Family:** Inter Tight (self-hosted from `@fontsource/inter-tight`, so it works offline), weights 400, 700 and 800.
+- **Numbers:** always `font-variant-numeric: tabular-nums` where they change (scores, averages, darts), so they don't jump.
+- **Scale:** 12, 14, 16, 20, 28, 40 px, plus the score size `clamp(72px, 22vw, 144px)`.
+- **Labels:** 12 px, bold, uppercase, tracked out (`--tracking-caps`), in the muted colour.
+- **Big numbers:** weight 800, tight tracking (`--tracking-tight`), line height 0.9.
+
+## Layout
+
+- **Grid:** 4 px base, 8 px rhythm. Page gutter 16 px on phones. Nothing scrolls sideways.
+- **Rules:** 2 px Ink rules separate major regions (player panels, entry bar, keypad); 1 px soft rules separate table rows.
+- **Corners:** `--radius: 0` everywhere.
+- **Phone portrait** (390 × 844) and **tablet landscape** (1180 × 820) are the two layouts that must work from phase 1a.
+
+## Components (to be built in phase 1a)
+
+PlayerPanel, WaitingRow, EntryBar, Keypad, DartGrid, CheckoutStrip, RuledTable, Segmented, GameShot dialog. Each gets its design on the canvas before it is built (PLAN R18).
+
+## App icon
+
+`public/icon.svg`: a Paper "D" and a Signal full stop on Ink, drawn as paths (no font needed). The artwork sits inside the maskable safe zone, so one image serves as both the normal and the maskable icon. `npm run icons` regenerates the PNGs.

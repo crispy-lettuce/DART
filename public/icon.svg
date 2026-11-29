@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>DART.</title>
+  <rect width="512" height="512" fill="#141414"/>
+  <path fill="#F2F0EB" fill-rule="evenodd" d="M115 136H215A120 120 0 0 1 215 376H115ZM171 192H215A64 64 0 0 1 215 320H171Z"/>
+  <circle cx="369" cy="348" r="28" fill="#D3201A"/>
+</svg>
