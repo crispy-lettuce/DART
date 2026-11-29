@@ -105,6 +105,13 @@ The calibration test checks MPR, not just the X01 average.
 
 Each is designed on the canvas at the start of the phase that needs it, before it is built.
 
+**R20 · Phase 0 review amendments (Proposed).** The detailed review of the X01 spec is in `docs/PHASE-0.md`, section 2. In short:
+- A visit has a pending stage and an explicit Submit (P1); a new `submit` event kind is added to R8.
+- A keypad total equal to the score left asks "Game shot?" (P2).
+- "Best of N" with 3+ players means first to floor(N ÷ 2) + 1 and can run past N legs (P3).
+- "No checkout" numbers depend on the finish rule (P4); the spec's list is only right for Double out.
+- Night mode's Signal red needs a lighter tint for text on dark (P9). This corrects Option B's earlier note.
+
 **R19 · Small points, taken as written (No action).** These are clear enough to build as written:
 - 5 people per game
 - teams only in X01 and Cricket
