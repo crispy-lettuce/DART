@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { X01Leg, X01State } from '../../engine';
 import { x01Stats } from '../../engine';
 import { useSetting } from '../../data/hooks';
-import type { EntryMode, Theme } from '../../data/settings';
+import type { DartStyle, EntryMode, Theme } from '../../data/settings';
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { GameToggles } from '../screens/MoreScreen';
@@ -182,6 +182,7 @@ export function StarterSheet({ names, onPick }: { names: string[]; onPick: (i: n
 
 export function SettingsSheet({ onClose, onAbandon }: { onClose: () => void; onAbandon: () => void }) {
   const [mode, setMode] = useSetting('x01.entryMode');
+  const [style, setStyle] = useSetting('x01.dartStyle');
   const [theme, setTheme] = useSetting('theme');
   const [confirming, setConfirming] = useState(false);
   return (
@@ -195,6 +196,18 @@ export function SettingsSheet({ onClose, onAbandon }: { onClose: () => void; onA
           options={[
             { value: 'keypad', label: 'Visit total' },
             { value: 'darts', label: 'Dart by dart' },
+          ]}
+        />
+      </fieldset>
+      <fieldset className={styles.fieldset}>
+        <legend className={ui.label}>Dart by dart</legend>
+        <Segmented<DartStyle>
+          label="Dart by dart"
+          value={style}
+          onChange={setStyle}
+          options={[
+            { value: 'grid', label: 'Number grid' },
+            { value: 'board', label: 'Dartboard' },
           ]}
         />
       </fieldset>

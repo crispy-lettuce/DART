@@ -7,6 +7,7 @@ import { matchNames, matchTitle, scoreLine } from '../../data/history';
 import { type X01Visit, describeFormat, describeRules } from '../../engine';
 import { Header } from '../components/Header';
 import { Sheet } from '../components/Sheet';
+import { Heatmap, positionsFor } from '../board/Heatmap';
 import { StatsTable } from '../game/sheets';
 import ui from '../ui.module.css';
 import { EditVisitSheet } from './EditVisitSheet';
@@ -90,6 +91,15 @@ export function MatchReport() {
         </h2>
         <StatsTable state={state} names={names} />
       </section>
+
+      {names.some((_, i) => positionsFor(state, i).length > 0) && (
+        <section className={ui.section} aria-labelledby="heat-h">
+          <h2 id="heat-h" className={ui.label}>
+            Heatmap
+          </h2>
+          <Heatmap state={state} names={names} />
+        </section>
+      )}
 
       <section className={ui.section} aria-labelledby="sheet-h">
         <h2 id="sheet-h" className={ui.label}>

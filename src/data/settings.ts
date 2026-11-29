@@ -2,6 +2,8 @@ import type { DartDb } from './db';
 
 export type Theme = 'system' | 'day' | 'night';
 export type EntryMode = 'keypad' | 'darts';
+/** How darts are entered one by one: a grid of numbers, or by tapping a dartboard. */
+export type DartStyle = 'grid' | 'board';
 
 /** Every app setting with its default. */
 export const SETTING_DEFAULTS = {
@@ -11,6 +13,7 @@ export const SETTING_DEFAULTS = {
   confirmGameShot: true,
   vibrate: true,
   'x01.entryMode': 'keypad' as EntryMode,
+  'x01.dartStyle': 'grid' as DartStyle,
 };
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

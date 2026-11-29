@@ -578,3 +578,115 @@ test.describe('history and the scoresheet', () => {
     await expect(page.getByTestId('active-score')).toHaveText('101'); // Sam to throw, nothing scored yet
   });
 });
+
+test.describe('tap the board', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'phone layout only');
+
+  /** The board's centre and pixels per millimetre (the drawing is 410 mm across). */
+  async function boardGeometry(page: Page) {
+    const bb = await page.getByTestId('board').boundingBox();
+    if (!bb) throw new Error('no board');
+    const size = Math.min(bb.width, bb.height);
+    return { cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2, px: size / 410 };
+  }
+  /** A point on the board: r mm from the centre, clockwise `deg` degrees from the top. */
+  async function at(page: Page, r: number, deg: number) {
+    const g = await boardGeometry(page);
+    const a = (deg * Math.PI) / 180;
+    return { x: g.cx + r * g.px * Math.sin(a), y: g.cy - r * g.px * Math.cos(a) };
+  }
+  async function tap(page: Page, r: number, deg: number) {
+    const p = await at(page, r, deg);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+
+  test('press, aim with the magnifier, release to place a dart; positions are saved', async ({ page }) => {
+    await startMatch(page, ['Alex']);
+    await useDarts(page);
+    await page.getByRole('button', { name: 'Switch to the dartboard' }).click();
+    await expect(page.getByTestId('board')).toBeVisible();
+    const slots = page.getByLabel('This visit');
+
+    // Aim at S1 first, slide to T20, and release there: the magnifier names what you would hit.
+    const start = await at(page, 130, 18);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await expect(page.getByText('S1 · 1')).toBeVisible();
+    const t20 = await at(page, 103, 0);
+    await page.mouse.move(t20.x, t20.y, { steps: 4 });
+    await expect(page.getByText('T20 · 60')).toBeVisible();
+    await page.mouse.up();
+    await expect(slots).toContainText('T20');
+    await expect(page.getByText('T20 · 60')).toHaveCount(0); // the magnifier goes away on release
+    await expect(page.getByTestId('active-score')).toHaveText('441');
+
+    // Bull, then outside the board (a miss).
+    await tap(page, 0, 0);
+    await expect(slots).toContainText('BULL');
+    await tap(page, 190, 90);
+    await expect(slots).toContainText('M');
+    await expect(page.getByText('Visit done:')).toBeVisible();
+    await expect(page.getByTestId('board')).toHaveAttribute('data-locked', 'true');
+
+    // The positions were saved with the darts.
+    const saved = await page.evaluate(
+      () =>
+        new Promise<{ segment: number; multiplier: number; x?: number; y?: number }[]>((resolve) => {
+          const open = indexedDB.open('dart');
+          open.onsuccess = () => {
+            const all = open.result.transaction('events', 'readonly').objectStore('events').getAll();
+            all.onsuccess = () => {
+              const rows = all.result as {
+                event: { kind: string; dart?: { segment: number; multiplier: number; x?: number; y?: number } };
+              }[];
+              resolve(rows.filter((r) => r.event.kind === 'dart').map((r) => r.event.dart!));
+              open.result.close();
+            };
+          };
+        }),
+    );
+    expect(saved).toHaveLength(3);
+    expect(saved[0]).toMatchObject({ segment: 20, multiplier: 3 });
+    expect(Math.hypot(saved[0]!.x!, saved[0]!.y!)).toBeGreaterThan(99);
+    expect(Math.hypot(saved[0]!.x!, saved[0]!.y!)).toBeLessThan(107);
+    expect(saved[0]!.y!).toBeGreaterThan(0); // y is up, and 20 is at the top
+    expect(saved[1]).toMatchObject({ segment: 25, multiplier: 2 });
+    expect(saved[2]).toMatchObject({ multiplier: 0 });
+
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(page.getByTestId('active-score')).toHaveText('391'); // 501 - 60 - 50
+    // Back to the number grid.
+    await page.getByRole('button', { name: 'Switch to the number grid' }).click();
+    await expect(page.getByRole('button', { name: 'Single 20' })).toBeVisible();
+
+    // The match report shows where the darts landed.
+    await page.getByRole('button', { name: 'Leave game' }).click();
+    await page.getByRole('link', { name: 'Stats' }).click();
+    await page.getByRole('link', { name: /Alex/ }).click();
+    await expect(page.getByTestId('heatmap')).toBeVisible();
+    await expect(page.getByTestId('heatmap-count')).toContainText('3 darts with a position');
+  });
+
+  test('the board outlines the dart the checkout route needs', async ({ page }) => {
+    await startMatch(page, ['Alex']);
+    await useDarts(page);
+    await page.getByRole('button', { name: 'Switch to the dartboard' }).click();
+    const submit = page.getByRole('button', { name: 'Submit visit' });
+    for (const left of ['321', '141']) {
+      for (let i = 0; i < 3; i++) {
+        await tap(page, 103, 0);
+        // Wait for each dart to register before the next, as a person would.
+        await expect(page.locator('[aria-label="This visit"] > div').nth(i)).toContainText('T20');
+      }
+      await expect(page.getByText('Visit done:')).toBeVisible();
+      await submit.click();
+      // The total already shows while the visit waits for Submit, so wait for the next visit to be empty.
+      await expect(page.locator('[aria-label="This visit"] > div').first()).toContainText('Dart 1');
+      await expect(page.getByTestId('active-score')).toHaveText(left);
+    }
+    // 141 is T20 T19 D12: the treble 20 is outlined.
+    await expect(page.locator('[data-testid="board"] path[stroke-width="3"]')).toHaveCount(1);
+  });
+});

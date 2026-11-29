@@ -11,6 +11,7 @@ Live at <https://crispy-lettuce.github.io/DART/> once deployed.
 - [`docs/PHASE-0.md`](docs/PHASE-0.md): phase 0 detail and progress
 - [`docs/PHASE-1A.md`](docs/PHASE-1A.md): phase 1a, playing X01 at the board
 - [`docs/HISTORY.md`](docs/HISTORY.md): the match history, scoresheet and editing
+- [`docs/BOARD.md`](docs/BOARD.md): tap-the-board entry and the heatmap
 - [`docs/SYNC.md`](docs/SYNC.md): automatic backup, how it works and is protected
 - [`docs/DESIGN.md`](docs/DESIGN.md): Option B design rules and tokens
 - [`docs/CHECKOUTS.md`](docs/CHECKOUTS.md): the checkout suggestions, for review

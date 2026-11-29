@@ -1,0 +1,116 @@
+.pad {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.boardBox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  background: var(--color-bg);
+}
+
+.board {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.board[data-locked] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hint {
+  stroke: var(--color-accent-text);
+  pointer-events: none;
+}
+
+.dot {
+  fill: var(--color-accent);
+  stroke: var(--paper);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+
+.dotNo {
+  fill: var(--paper);
+  font-size: 6px;
+  font-weight: 800;
+  font-family: var(--font-sans);
+  pointer-events: none;
+}
+
+.aim circle {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1;
+}
+
+.aim {
+  pointer-events: none;
+}
+
+.lens {
+  position: absolute;
+  z-index: 3;
+  border: 3px solid var(--color-fg);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--board-black);
+  box-shadow: 0 0 0 2px var(--color-bg);
+  pointer-events: none;
+}
+
+.lens svg {
+  display: block;
+}
+
+.cross {
+  stroke: var(--paper);
+  stroke-width: 0.7;
+}
+
+.lensLabel {
+  position: absolute;
+  inset: auto 0 6px 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: var(--weight-black);
+  color: var(--paper);
+  text-shadow: 0 0 3px var(--ink);
+}
+
+.help {
+  margin: 0;
+  padding: 0 var(--gutter) var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.heat {
+  width: 100%;
+  max-width: 28rem;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+}
+
+.spot {
+  fill: var(--signal);
+  fill-opacity: 0.38;
+  pointer-events: none;
+}
