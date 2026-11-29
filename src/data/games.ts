@@ -1,0 +1,171 @@
+import {
+  type GameEvent,
+  type Participant,
+  type X01Error,
+  type X01Replay,
+  type X01Settings,
+  type X01State,
+  applyX01,
+  replayX01,
+  resolve,
+  startX01,
+} from '../engine';
+import type { DartDb, GameRecord, GameStatus } from './db';
+
+export interface NewX01Game {
+  settings: X01Settings;
+  participants: Participant[];
+  /** Display names by member id. */
+  names: Record<string, string>;
+}
+
+/** An input the player makes; the session adds seq and createdAt. */
+export type GameInput =
+  | { kind: 'starter'; participantId: string }
+  | { kind: 'dart'; dart: Extract<GameEvent, { kind: 'dart' }>['dart'] }
+  | { kind: 'visit'; total: number; darts?: 1 | 2 | 3; dartsAtDouble?: number; gameShot?: boolean }
+  | { kind: 'submit' }
+  | { kind: 'undo' }
+  | { kind: 'abandon' };
+
+export type AppendError = X01Error | 'nothingToUndo' | 'notFound';
+
+export type AppendResult =
+  | { ok: true; game: GameRecord; events: GameEvent<X01Settings>[]; replay: X01Replay }
+  | { ok: false; error: AppendError };
+
+export function participantName(names: Record<string, string>, p: Participant): string {
+  return p.members.map((m) => names[m.id] ?? '?').join(' & ');
+}
+
+function summarise(names: Record<string, string>, state: X01State): string {
+  return state.participants.map((p, i) => `${participantName(names, p)} ${state.remaining[i] ?? ''}`).join(' · ');
+}
+
+function statusOf(state: X01State): GameStatus {
+  if (state.status === 'finished') return 'finished';
+  if (state.status === 'abandoned') return 'abandoned';
+  return 'inProgress';
+}
+
+/** Creates a game and its start event in one transaction. Throws if the setup is invalid. */
+export async function createGame(db: DartDb, input: NewX01Game, now = Date.now()): Promise<GameRecord> {
+  const id = crypto.randomUUID();
+  const start: GameEvent<X01Settings> = {
+    kind: 'start',
+    seq: 1,
+    createdAt: now,
+    settings: input.settings,
+    participants: input.participants,
+  };
+  const started = startX01(start);
+  if (!started.ok) throw new Error(started.error.join('; '));
+  const game: GameRecord = {
+    id,
+    type: 'x01',
+    settings: input.settings,
+    participants: input.participants,
+    names: input.names,
+    status: 'inProgress',
+    startedAt: now,
+    updatedAt: now,
+    summary: summarise(input.names, started.value),
+  };
+  await db.transaction('rw', db.games, db.events, async () => {
+    await db.games.add(game);
+    await db.events.add({ gameId: id, seq: 1, event: start });
+  });
+  return game;
+}
+
+export async function loadEvents(db: DartDb, gameId: string): Promise<GameEvent<X01Settings>[]> {
+  const rows = await db.events.where('[gameId+seq]').between([gameId, -Infinity], [gameId, Infinity]).toArray();
+  return rows.map((r) => r.event);
+}
+
+export async function loadGame(
+  db: DartDb,
+  gameId: string,
+): Promise<{ game: GameRecord; events: GameEvent<X01Settings>[]; replay: X01Replay } | undefined> {
+  const game = await db.games.get(gameId);
+  if (!game) return undefined;
+  const events = await loadEvents(db, gameId);
+  return { game, events, replay: replayX01(events) };
+}
+
+/**
+ * Checks an input against the rules, then saves it, then returns the new state.
+ * Save first: the event and the game's status are written in one transaction before
+ * anything is shown, so a crash or a closed app loses nothing.
+ */
+export async function appendInput(
+  db: DartDb,
+  gameId: string,
+  input: GameInput,
+  now = Date.now(),
+): Promise<AppendResult> {
+  return db.transaction('rw', db.games, db.events, db.drafts, async (): Promise<AppendResult> => {
+    const game = await db.games.get(gameId);
+    if (!game) return { ok: false, error: 'notFound' };
+    const events = await loadEvents(db, gameId);
+    const before = replayX01(events);
+    const seq = (events.at(-1)?.seq ?? 0) + 1;
+    const event = { ...input, seq, createdAt: now } as GameEvent<X01Settings>;
+
+    if (event.kind === 'undo') {
+      if (before.state.status === 'abandoned') return { ok: false, error: 'gameOver' };
+      const effective = resolve(events);
+      if (!effective.some((e) => e.kind === 'dart' || e.kind === 'visit')) return { ok: false, error: 'nothingToUndo' };
+    } else if (event.kind === 'start' || event.kind === 'correction' || event.kind === 'truncate') {
+      return { ok: false, error: 'gameOver' };
+    } else {
+      const r = applyX01(before.state, event);
+      if (!r.ok) return { ok: false, error: r.error };
+    }
+
+    await db.events.add({ gameId, seq, event });
+    const all = [...events, event];
+    const replay = replayX01(all);
+    const state = replay.state;
+    const status = statusOf(state);
+    const winnerIndex = state.score.winner;
+    const winner = winnerIndex === null ? undefined : state.participants[winnerIndex]?.id;
+    const updated: GameRecord = {
+      ...game,
+      status,
+      updatedAt: now,
+      summary: summarise(game.names, state),
+    };
+    if (status === 'inProgress') {
+      delete updated.endedAt;
+      delete updated.winner;
+    } else {
+      updated.endedAt = now;
+      if (winner !== undefined) updated.winner = winner;
+      else delete updated.winner;
+    }
+    await db.games.put(updated);
+    if (event.kind === 'visit' || event.kind === 'undo') await db.drafts.delete(gameId);
+    return { ok: true, game: updated, events: all, replay };
+  });
+}
+
+/** The most recent unfinished game, for "Resume game" on Home. */
+export async function latestUnfinished(db: DartDb): Promise<GameRecord | undefined> {
+  const games = await db.games.where('status').equals('inProgress').toArray();
+  return games.sort((a, b) => b.updatedAt - a.updatedAt)[0];
+}
+
+export async function recentFinished(db: DartDb, limit = 5): Promise<GameRecord[]> {
+  const games = await db.games.where('status').equals('finished').toArray();
+  return games.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, limit);
+}
+
+export async function saveDraft(db: DartDb, gameId: string, digits: string, now = Date.now()): Promise<void> {
+  if (digits === '') await db.drafts.delete(gameId);
+  else await db.drafts.put({ gameId, digits, updatedAt: now });
+}
+
+export async function loadDraft(db: DartDb, gameId: string): Promise<string> {
+  return (await db.drafts.get(gameId))?.digits ?? '';
+}

@@ -1,25 +1,49 @@
+import { useEffect } from 'react';
+import { RouterProvider, createHashRouter } from 'react-router';
+import { requestPersistentStorage } from '../device/device';
+import { GameScreen } from '../ui/game/GameScreen';
+import { HomeScreen } from '../ui/screens/HomeScreen';
+import { MoreScreen } from '../ui/screens/MoreScreen';
+import { PlayersScreen } from '../ui/screens/PlayersScreen';
+import { Placeholder } from '../ui/screens/Placeholder';
+import { SetupScreen } from '../ui/screens/SetupScreen';
+import { Layout } from './Layout';
 import { UpdatePrompt } from './UpdatePrompt';
-import styles from './App.module.css';
+import { useTheme } from './useTheme';
 
-/** Phase 0 placeholder: proves the app installs, works offline and updates. */
+// Hash URLs (#/play) so deep links work on GitHub Pages without a 404 workaround.
+const router = createHashRouter([
+  {
+    path: '/',
+    element: <Layout />,
+    children: [
+      { index: true, element: <HomeScreen /> },
+      { path: 'play', element: <SetupScreen /> },
+      {
+        path: 'remote',
+        element: <Placeholder title="Remote" text="Play someone on their own board. Coming in a later build." />,
+      },
+      {
+        path: 'stats',
+        element: <Placeholder title="Stats" text="Your stats across every game. Coming in a later build." />,
+      },
+      { path: 'more', element: <MoreScreen /> },
+      { path: 'more/players', element: <PlayersScreen /> },
+    ],
+  },
+  { path: '/game/:id', element: <GameScreen /> },
+  { path: '*', element: <Placeholder title="Not found" text="That page doesn't exist." /> },
+]);
+
 export function App() {
+  useTheme();
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
   return (
-    <main className={styles.page}>
-      <h1 className={styles.mark} aria-label="DART">
-        DART<span className={styles.dot}>.</span>
-      </h1>
-      <p className={styles.lede}>Darts scorekeeper for a real board.</p>
-      <dl className={styles.facts}>
-        <div>
-          <dt>Status</dt>
-          <dd>Foundations. Scoring arrives in the next build.</dd>
-        </div>
-        <div>
-          <dt>Version</dt>
-          <dd>{__APP_VERSION__}</dd>
-        </div>
-      </dl>
+    <>
+      <RouterProvider router={router} />
       <UpdatePrompt />
-    </main>
+    </>
   );
 }

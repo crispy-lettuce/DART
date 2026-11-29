@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { db } from '../../data';
+import type { GameRecord } from '../../data/db';
+import { type AppendError, type GameInput, appendInput, loadDraft, loadGame, saveDraft } from '../../data/games';
+import type { GameEvent, X01Replay, X01Settings } from '../../engine';
+
+export interface LoadedGame {
+  game: GameRecord;
+  events: GameEvent<X01Settings>[];
+  replay: X01Replay;
+}
+
+/**
+ * Loads a game and sends inputs to it. Inputs are queued so fast taps are saved in
+ * order; each is written to the database before the screen changes.
+ */
+export function useGame(id: string) {
+  const [loaded, setLoaded] = useState<LoadedGame | null | undefined>(undefined);
+  const [digits, setDigitsState] = useState('');
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all([loadGame(db, id), loadDraft(db, id)]).then(([g, d]) => {
+      if (!live) return;
+      setLoaded(g ?? null);
+      setDigitsState(d);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  const enqueue = useCallback(<T>(job: () => Promise<T>): Promise<T> => {
+    const next = queue.current.then(job, job);
+    queue.current = next.catch(() => undefined);
+    return next;
+  }, []);
+
+  const send = useCallback(
+    (input: GameInput): Promise<{ ok: true; replay: X01Replay } | { ok: false; error: AppendError }> =>
+      enqueue(async () => {
+        const r = await appendInput(db, id, input);
+        if (!r.ok) return r;
+        setLoaded({ game: r.game, events: r.events, replay: r.replay });
+        if (input.kind === 'visit' || input.kind === 'undo') setDigitsState('');
+        return { ok: true as const, replay: r.replay };
+      }),
+    [enqueue, id],
+  );
+
+  /**
+   * Every keypad digit is shown at once and saved straight away. IndexedDB runs
+   * write transactions on the same store in the order they start, so the drafts and
+   * the visits that clear them land in order.
+   */
+  const setDigits = useCallback(
+    (d: string) => {
+      setDigitsState(d);
+      return saveDraft(db, id, d);
+    },
+    [id],
+  );
+
+  return { loaded, send, digits, setDigits };
+}

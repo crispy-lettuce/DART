@@ -231,7 +231,7 @@ Each phase ends with something you can install and use, and its acceptance check
   - the score never goes negative
 - **Exit:** CI is green; `crispy-lettuce.github.io/DART/` serves an installable placeholder.
 
-### Phase 1a · Play X01 at the board
+### Phase 1a · Play X01 at the board · **built 29 Nov 2026** (see `docs/PHASE-1A.md`)
 - Players (add, edit, archive), X01 setup, scoreboard with **keypad and per-dart grid**, undo, checkout strip, game-shot confirmation, leg summary, match result.
 - Auto-save after every dart and every keypad digit; Resume on Home.
 - **Phone portrait and tablet landscape layouts**, night mode, keeping the screen awake, vibration on Android.
@@ -240,6 +240,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - **Exit:** a full best-of-5 played on the tablet, with the app closed mid-visit and resumed, matches the spec checks.
 
 ### Phase 1b · Finish phase 1
+- Team setup for X01 (the engine already supports teams; moved from 1a).
 - Tap-the-board entry (board component in mm, magnifier, dot positions saved).
 - Match stats screen: summary, heatmap and score bands.
 - History with the full scoresheet; editing a visit, with a warning when the outcome changes (R7).

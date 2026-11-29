@@ -1,0 +1,149 @@
+.seats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule-heavy) solid var(--color-rule);
+}
+
+.seats .row,
+.seats li {
+  gap: var(--space-1);
+}
+
+.order {
+  width: 1.5rem;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.seatName {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: var(--weight-bold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pref {
+  font-size: var(--text-sm);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.help {
+  width: 32px;
+  height: 32px;
+  border: var(--rule-width) solid var(--color-muted);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.inline {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.inline > span {
+  flex: 1;
+}
+
+.number {
+  width: 7rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-fg);
+}
+
+.format {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stepLabel {
+  flex: 1;
+}
+
+.stepper button {
+  width: var(--tap-min);
+  padding: 0;
+  font-size: 1.375rem;
+}
+
+.stepValue {
+  width: 3rem;
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: var(--weight-black);
+}
+
+.startBar {
+  padding: var(--space-4) var(--gutter);
+}
+
+.start {
+  width: 100%;
+}
+
+.pickList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule-heavy) solid var(--color-rule);
+}
+
+.pick {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 0;
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: var(--weight-bold);
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.twoUp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}

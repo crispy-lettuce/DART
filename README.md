@@ -9,6 +9,7 @@ Live at <https://crispy-lettuce.github.io/DART/> once deployed.
 - [`docs/SPEC.md`](docs/SPEC.md): the product spec
 - [`docs/PLAN.md`](docs/PLAN.md): the implementation plan and phases
 - [`docs/PHASE-0.md`](docs/PHASE-0.md): phase 0 detail and progress
+- [`docs/PHASE-1A.md`](docs/PHASE-1A.md): phase 1a, playing X01 at the board
 - [`docs/DESIGN.md`](docs/DESIGN.md): Option B design rules and tokens
 - [`docs/CHECKOUTS.md`](docs/CHECKOUTS.md): the checkout suggestions, for review
 
@@ -37,7 +38,9 @@ npm run e2e
 ## Layout
 
 - `src/engine/`: the rules engine, pure TypeScript with no browser or UI imports (enforced by `tsconfig.engine.json`, ESLint and a test). Games are rebuilt by replaying an event log.
-- `src/ui/`: design tokens and, from phase 1, components and screens.
-- `src/app/`: app entry, service worker registration and update prompt.
+- `src/data/`: the on-device database (Dexie over IndexedDB): players, games, the event log, keypad drafts and settings.
+- `src/device/`: wake lock, vibration, persistent storage, screen-shape queries.
+- `src/ui/`: design tokens, shared components, screens, and the scoreboard (`src/ui/game/`).
+- `src/app/`: app entry, routes, tab bar, theme, service worker registration and update prompt.
 - `tests/unit/`: tests that need Node (engine isolation, token contrast, the checkout table); `tests/e2e/`: Playwright.
 - `supabase/`: the database keep-alive (remote play arrives in phase 4).

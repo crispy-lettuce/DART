@@ -1,0 +1,291 @@
+import { useState } from 'react';
+import type { X01Leg, X01State } from '../../engine';
+import { x01Stats } from '../../engine';
+import { useSetting } from '../../data/hooks';
+import type { EntryMode, Theme } from '../../data/settings';
+import { Segmented } from '../components/Segmented';
+import { Sheet } from '../components/Sheet';
+import { GameToggles } from '../screens/MoreScreen';
+import ui from '../ui.module.css';
+import styles from './game.module.css';
+import { avg } from './view';
+
+/** Per-dart game shot: the finishing dart is in; confirm it, or undo it. */
+export function GameShotSheet({ name, onYes, onUndo }: { name: string; onYes: () => void; onUndo: () => void }) {
+  return (
+    <Sheet title="Game shot?">
+      <p className={ui.muted} style={{ margin: 0 }}>
+        {name} checks out. Yes ends the leg.
+      </p>
+      <div className={styles.twoOne}>
+        <button type="button" className={ui.primary} onClick={onYes}>
+          Yes, game shot
+        </button>
+        <button type="button" className={ui.button} onClick={onUndo}>
+          Undo
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+export interface KeypadFinish {
+  total: number;
+  left: number;
+  askGameShot: boolean;
+  dartsUsed: readonly (1 | 2 | 3)[];
+  askAtDoubleOnCheckout: boolean;
+  /** Ask darts at a double if the answer to "Game shot?" is No (a bust). */
+  askAtDoubleOnBust: boolean;
+}
+
+/**
+ * Keypad total equal to the score left (P2). Step 1: "Game shot?" (skipped under
+ * Straight out). Yes: darts used and darts at a double. No: a bust, which may ask
+ * darts at a double.
+ */
+export function KeypadFinishSheet({
+  name,
+  finish,
+  onCheckout,
+  onBust,
+  onCancel,
+}: {
+  name: string;
+  finish: KeypadFinish;
+  onCheckout: (darts: 1 | 2 | 3, atDouble: number | undefined) => void;
+  onBust: (atDouble: number | undefined) => void;
+  onCancel: () => void;
+}) {
+  const [step, setStep] = useState<'ask' | 'yes' | 'no'>(finish.askGameShot ? 'ask' : 'yes');
+  const [darts, setDarts] = useState<1 | 2 | 3>(finish.dartsUsed[0] ?? 3);
+  const [atDouble, setAtDouble] = useState(1);
+  if (step === 'ask') {
+    return (
+      <Sheet title="Game shot?" onClose={onCancel}>
+        <p className={ui.muted} style={{ margin: 0 }}>
+          {name} typed {finish.total} with {finish.left} left. Yes checks out for the leg; No counts it as a bust.
+        </p>
+        <div className={styles.twoOne}>
+          <button type="button" className={ui.primary} onClick={() => setStep('yes')}>
+            Yes, game shot
+          </button>
+          <button
+            type="button"
+            className={ui.button}
+            onClick={() => (finish.askAtDoubleOnBust ? setStep('no') : onBust(undefined))}
+          >
+            No, bust
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+  if (step === 'no') {
+    return <AtDoubleSheet max={3} min={0} onPick={onBust} onCancel={onCancel} />;
+  }
+  const maxAt = darts;
+  return (
+    <Sheet title="Game shot" onClose={onCancel}>
+      <fieldset className={styles.fieldset}>
+        <legend className={ui.label}>Darts used</legend>
+        <Segmented<number>
+          label="Darts used"
+          value={darts}
+          onChange={(v) => {
+            setDarts(v as 1 | 2 | 3);
+            setAtDouble((a) => Math.min(a, v));
+          }}
+          options={[1, 2, 3].map((n) => ({
+            value: n,
+            label: String(n),
+            disabled: !finish.dartsUsed.includes(n as 1 | 2 | 3),
+          }))}
+        />
+      </fieldset>
+      {finish.askAtDoubleOnCheckout && (
+        <fieldset className={styles.fieldset}>
+          <legend className={ui.label}>Darts at a double</legend>
+          <Segmented<number>
+            label="Darts at a double"
+            value={atDouble}
+            onChange={setAtDouble}
+            options={[1, 2, 3].map((n) => ({ value: n, label: String(n), disabled: n > maxAt }))}
+          />
+        </fieldset>
+      )}
+      <div className={styles.twoOne}>
+        <button
+          type="button"
+          className={ui.primary}
+          onClick={() => onCheckout(darts, finish.askAtDoubleOnCheckout ? Math.min(atDouble, darts) : undefined)}
+        >
+          Confirm
+        </button>
+        <button type="button" className={ui.button} onClick={onCancel}>
+          Back
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** "How many darts at a double?" One tap answers and saves (R1). */
+export function AtDoubleSheet({
+  min,
+  max,
+  onPick,
+  onCancel,
+}: {
+  min: number;
+  max: number;
+  onPick: (n: number) => void;
+  onCancel: () => void;
+}) {
+  const options = Array.from({ length: max - min + 1 }, (_, i) => i + min);
+  return (
+    <Sheet title="Darts at a double?" onClose={onCancel}>
+      <p className={ui.muted} style={{ margin: 0 }}>
+        How many of this visit&rsquo;s darts were thrown at a finishing double? It keeps checkout % right.
+      </p>
+      <div className={styles.atDouble}>
+        {options.map((n) => (
+          <button key={n} type="button" className={ui.inverse} onClick={() => onPick(n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <button type="button" className={ui.button} onClick={onCancel}>
+        Back
+      </button>
+    </Sheet>
+  );
+}
+
+/** Bull-up result: who throws first. */
+export function StarterSheet({ names, onPick }: { names: string[]; onPick: (i: number) => void }) {
+  return (
+    <Sheet title="Who won the bull-up?">
+      <p className={ui.muted} style={{ margin: 0 }}>
+        Each player throws one dart at the bull. Closest throws first.
+      </p>
+      <div className={styles.starterList}>
+        {names.map((n, i) => (
+          <button key={n + String(i)} type="button" className={ui.inverse} onClick={() => onPick(i)}>
+            {n}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+export function SettingsSheet({ onClose, onAbandon }: { onClose: () => void; onAbandon: () => void }) {
+  const [mode, setMode] = useSetting('x01.entryMode');
+  const [theme, setTheme] = useSetting('theme');
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <Sheet title="Settings" onClose={onClose}>
+      <fieldset className={styles.fieldset}>
+        <legend className={ui.label}>Entry</legend>
+        <Segmented<EntryMode>
+          label="Entry"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'keypad', label: 'Visit total' },
+            { value: 'darts', label: 'Dart by dart' },
+          ]}
+        />
+      </fieldset>
+      <fieldset className={styles.fieldset}>
+        <legend className={ui.label}>Theme</legend>
+        <Segmented<Theme>
+          label="Theme"
+          value={theme}
+          onChange={setTheme}
+          options={[
+            { value: 'system', label: 'Auto' },
+            { value: 'day', label: 'Day' },
+            { value: 'night', label: 'Night' },
+          ]}
+        />
+      </fieldset>
+      <GameToggles />
+      {confirming ? (
+        <div className={styles.twoOne}>
+          <button type="button" className={ui.primary} onClick={onAbandon}>
+            Yes, abandon
+          </button>
+          <button type="button" className={ui.button} onClick={() => setConfirming(false)}>
+            Keep playing
+          </button>
+        </div>
+      ) : (
+        <button type="button" className={ui.button} onClick={() => setConfirming(true)}>
+          Abandon match
+        </button>
+      )}
+      <button type="button" className={ui.inverse} onClick={onClose}>
+        Done
+      </button>
+    </Sheet>
+  );
+}
+
+const ROWS: [string, (s: ReturnType<typeof x01Stats>['participants'][number]) => string][] = [
+  ['3-dart average', (s) => avg(s.average)],
+  ['First 9 average', (s) => avg(s.first9Average)],
+  ['Checkouts', (s) => (s.attempts > 0 || s.checkouts > 0 ? `${s.checkouts}/${s.attempts}` : '–')],
+  ['Checkout rate', (s) => (s.checkoutRate === null ? '–' : `${s.checkoutRate.toFixed(1)}%`)],
+  ['Highest score', (s) => String(s.highestScore ?? '–')],
+  ['Highest finish', (s) => String(s.highestCheckout ?? '–')],
+  ['Best leg', (s) => (s.bestLeg === null ? '–' : `${s.bestLeg} darts`)],
+  ['Worst leg', (s) => (s.worstLeg === null ? '–' : `${s.worstLeg} darts`)],
+  ['180s', (s) => String(s.bands['180'])],
+  ['140+', (s) => String(s.bands['140+'] + s.bands['160+'])],
+  ['100+', (s) => String(s.bands['100+'] + s.bands['120+'])],
+];
+
+/** Stats table for a whole match, or for one leg. */
+export function StatsTable({ state, names, leg }: { state: X01State; names: string[]; leg?: X01Leg }) {
+  const stats = x01Stats(leg ? { ...state, legs: [leg] } : state).participants;
+  const rows = leg ? ([['Darts', (s) => String(s.darts)], ...ROWS.slice(0, 3), ROWS[4]] as typeof ROWS) : ROWS;
+  return (
+    <table className={styles.statsTable}>
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="visually-hidden">Stat</span>
+          </th>
+          {names.map((n, i) => (
+            <th key={n + String(i)} scope="col">
+              {n}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, f]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {stats.map((s, i) => (
+              <td key={i}>{f(s)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function StatsSheet({ state, names, onClose }: { state: X01State; names: string[]; onClose: () => void }) {
+  return (
+    <Sheet title="Match stats" onClose={onClose}>
+      <StatsTable state={state} names={names} />
+      <button type="button" className={ui.inverse} onClick={onClose}>
+        Close
+      </button>
+    </Sheet>
+  );
+}
