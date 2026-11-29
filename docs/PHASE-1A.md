@@ -1,6 +1,6 @@
 # Phase 1a – Play X01 at the board
 
-29 Nov 2026 · detail for phase 1a of `docs/PLAN.md` · status: **built; waiting for a real match on your devices**
+29 Nov 2026 · detail for phase 1a of `docs/PLAN.md` · status: **done** (29 Nov 2026)
 
 ## What's in it
 
@@ -45,6 +45,6 @@
 - **Unfinished matches are all listed.** Home shows the most recent on the red Resume banner and the rest under "Other matches in progress", each with Resume and Abandon (one confirming tap; an abandoned match stays in history, out of win/loss stats). Starting a new match while one is unfinished asks first: Resume, Start new, or Cancel.
 - **A half-entered visit always reopens on the dart grid.** Previously, if the app reopened in visit-total mode, the darts already entered in that visit were saved but not shown. The grid now stays up until that visit is submitted or undone, and the switch to visit total is disabled meanwhile.
 
-## To finish phase 1a
+## Exit check
 
-Play a full best-of-5 on the tablet by the board, close the app partway through a visit, reopen it and finish. Tell me anything that is awkward at the oche.
+Done on 29 Nov 2026: matches played on your phone and tablet, closed partway through a visit and resumed, with every issue found along the way fixed (checkout ring outline, a half-entered visit on resume, the grid after three darts, visible storage failures, Submit's added misses, and unfinished matches on Home).
