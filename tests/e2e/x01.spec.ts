@@ -316,3 +316,14 @@ test.describe('phone', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   });
 });
+
+test('when the browser storage hangs, the app says so instead of waiting silently', async ({ page }) => {
+  test.setTimeout(30_000);
+  // Make every IndexedDB open request hang, as a stuck browser database would.
+  await page.addInitScript(() => {
+    indexedDB.open = () => ({}) as IDBOpenDBRequest;
+  });
+  await page.goto('./#/play');
+  await expect(page.getByRole('alert')).toContainText('storage is not responding', { timeout: 15_000 });
+  await expect(page.getByRole('alert')).toContainText('swipe it away');
+});

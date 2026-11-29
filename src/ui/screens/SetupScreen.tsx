@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { db } from '../../data';
+import { STORAGE_HELP, db, withTimeout } from '../../data';
 import { appendInput, createGame } from '../../data/games';
 import { usePlayers } from '../../data/hooks';
 import { addPlayer, cleanName } from '../../data/players';
@@ -100,6 +100,7 @@ export function SetupScreen() {
   const [adding, setAdding] = useState(false);
   const [help, setHelp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
 
   // Restore the last setup once the player list has loaded.
   useEffect(() => {
@@ -141,6 +142,7 @@ export function SetupScreen() {
   const start = async () => {
     if (!canStart) return;
     setBusy(true);
+    setProblem('');
     try {
       const participants: Participant[] = seats.map((s) => ({
         id: s.id,
@@ -154,10 +156,10 @@ export function SetupScreen() {
         firstStarter: starter === 'first' ? { kind: 'chosen', index: 0 } : { kind: starter },
       };
       const names = Object.fromEntries(seats.map((s) => [s.id, s.name]));
-      const game = await createGame(db, { settings, participants, names });
+      const game = await withTimeout(createGame(db, { settings, participants, names }), 'Saving the new game');
       if (starter === 'random' && seats.length > 1) {
         const pick = seats[randomIndex(seats.length)] as Seat;
-        await appendInput(db, game.id, { kind: 'starter', participantId: pick.id });
+        await withTimeout(appendInput(db, game.id, { kind: 'starter', participantId: pick.id }), 'Choosing who starts');
       }
       const saved: SavedSetup = {
         seats: seats.map((s) => ({ id: s.id, guest: s.guest, name: s.name })),
@@ -169,8 +171,10 @@ export function SetupScreen() {
         sets,
         starter,
       };
-      await setValue(db, SAVED_KEY, saved);
+      await withTimeout(setValue(db, SAVED_KEY, saved), 'Remembering the setup');
       void navigate(`/game/${game.id}`);
+    } catch (e) {
+      setProblem(`${e instanceof Error ? e.message : String(e)} ${STORAGE_HELP}`);
     } finally {
       setBusy(false);
     }
@@ -324,13 +328,18 @@ export function SetupScreen() {
       </Group>
 
       <div className={styles.startBar}>
+        {problem && (
+          <p className={ui.error} role="alert" style={{ marginBottom: 'var(--space-3)' }}>
+            {problem}
+          </p>
+        )}
         <button
           type="button"
           className={`${ui.primary} ${styles.start}`}
           disabled={!canStart}
           onClick={() => void start()}
         >
-          {seats.length === 0 ? 'Add a player to start' : `Start · ${describeFormat(format)}`}
+          {busy ? 'Starting…' : seats.length === 0 ? 'Add a player to start' : `Start · ${describeFormat(format)}`}
         </button>
       </div>
 
