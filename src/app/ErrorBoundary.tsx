@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode, useEffect, useState } from 'react';
 import { useRouteError } from 'react-router';
+import { STORAGE_HELP, checkStorage, db } from '../data';
 import ui from '../ui/ui.module.css';
 
 interface State {
@@ -53,6 +54,8 @@ function Broken({ error, onHome }: { error: Error; onHome?: () => void }) {
 export function UnhandledErrors() {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
+    // Is the browser's storage answering at all? Say so if not.
+    checkStorage(db).catch((e: unknown) => setText(`${e instanceof Error ? e.message : String(e)} ${STORAGE_HELP}`));
     const onRejection = (e: PromiseRejectionEvent) => {
       const r: unknown = e.reason;
       setText(r instanceof Error ? `${r.name}: ${r.message}` : String(r));
