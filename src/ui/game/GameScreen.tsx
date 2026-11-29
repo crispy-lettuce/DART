@@ -7,7 +7,8 @@ import { VIBRATE_BUST, VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
 import { type Dart, keypadHint } from '../../engine';
-import { IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
+import { IconBoard, IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
+import { BoardPad } from '../board/BoardPad';
 import ui from '../ui.module.css';
 import styles from './game.module.css';
 import { DartPad, Keypad } from './pads';
@@ -38,6 +39,7 @@ export function GameScreen() {
   const navigate = useNavigate();
   const { loaded, send, digits, setDigits, failure } = useGame(id);
   const [savedMode, setMode, modeLoaded] = useSetting('x01.entryMode');
+  const [style, setStyle] = useSetting('x01.dartStyle');
   const [showCheckout] = useSetting('showCheckout');
   const [autoSubmit] = useSetting('autoSubmit');
   const [confirmGameShot] = useSetting('confirmGameShot');
@@ -218,6 +220,16 @@ export function GameScreen() {
       >
         {mode === 'keypad' ? <IconGrid /> : <IconKeypad />}
       </button>
+      {mode === 'darts' && (
+        <button
+          type="button"
+          className={ui.iconButton}
+          aria-label={style === 'board' ? 'Switch to the number grid' : 'Switch to the dartboard'}
+          onClick={() => setStyle(style === 'board' ? 'grid' : 'board')}
+        >
+          {style === 'board' ? <IconGrid /> : <IconBoard />}
+        </button>
+      )}
       {mode === 'keypad' ? (
         <>
           <span className={`${styles.entryLabel} ${message ? styles.entryMessage : ''}`} role="status">
@@ -241,6 +253,17 @@ export function GameScreen() {
   const pad =
     mode === 'keypad' ? (
       <Keypad onDigit={onDigit} onUndo={onKeypadUndo} onSubmit={onKeypadSubmit} disabled={state.status !== 'playing'} />
+    ) : style === 'board' ? (
+      <BoardPad
+        onDart={(d) => void onDart(d)}
+        onUndo={() => void undo()}
+        onSubmit={() => void submit()}
+        canSubmit={hints?.canSubmit ?? false}
+        missesToAdd={hints && !hints.locked && hints.darts.length > 0 ? hints.dartsLeft : 0}
+        locked={locked !== null || visitFull || state.status !== 'playing'}
+        highlight={nextDart}
+        placed={hints?.darts.map((d) => d.dart) ?? []}
+      />
     ) : (
       <DartPad
         onDart={(d) => void onDart(d)}

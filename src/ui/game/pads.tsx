@@ -138,28 +138,56 @@ export function DartPad({
           );
         })}
       </div>
-      <div className={styles.padFoot}>
-        <button type="button" className={styles.footKey} disabled={locked} onClick={() => throwDart(MISS)}>
-          Miss
-        </button>
-        <button type="button" className={`${styles.footKey} ${styles.keyUndo}`} onClick={onUndo} aria-label="Undo">
-          Undo
-        </button>
-        <button
-          type="button"
-          className={`${styles.footKey} ${styles.keySubmit}`}
-          disabled={!canSubmit}
-          onClick={onSubmit}
-          aria-label="Submit visit"
-        >
-          Submit
-          {missesToAdd > 0 && (
-            <span className={styles.footNote}>
-              +{missesToAdd} miss{missesToAdd === 1 ? '' : 'es'}
-            </span>
-          )}
-        </button>
-      </div>
+      <PadFoot
+        locked={locked}
+        onMiss={() => throwDart(MISS)}
+        onUndo={onUndo}
+        onSubmit={onSubmit}
+        canSubmit={canSubmit}
+        missesToAdd={missesToAdd}
+      />
+    </div>
+  );
+}
+
+/** Miss, Undo and Submit, shared by the dart grid and the board. */
+export function PadFoot({
+  locked,
+  onMiss,
+  onUndo,
+  onSubmit,
+  canSubmit,
+  missesToAdd,
+}: {
+  locked: boolean;
+  onMiss: () => void;
+  onUndo: () => void;
+  onSubmit: () => void;
+  canSubmit: boolean;
+  missesToAdd: number;
+}) {
+  return (
+    <div className={styles.padFoot}>
+      <button type="button" className={styles.footKey} disabled={locked} onClick={onMiss}>
+        Miss
+      </button>
+      <button type="button" className={`${styles.footKey} ${styles.keyUndo}`} onClick={onUndo} aria-label="Undo">
+        Undo
+      </button>
+      <button
+        type="button"
+        className={`${styles.footKey} ${styles.keySubmit}`}
+        disabled={!canSubmit}
+        onClick={onSubmit}
+        aria-label="Submit visit"
+      >
+        Submit
+        {missesToAdd > 0 && (
+          <span className={styles.footNote}>
+            +{missesToAdd} miss{missesToAdd === 1 ? '' : 'es'}
+          </span>
+        )}
+      </button>
     </div>
   );
 }
