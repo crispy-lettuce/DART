@@ -5,6 +5,24 @@ import { BoardArt } from './BoardArt';
 import styles from './board.module.css';
 import { VIEW, targetOutline } from './geometry';
 
+/**
+ * Where the magnifier goes, in screen pixels. Always above the finger, over the score
+ * area if need be, so it is never hidden under your hand. Only when there is no room
+ * above (the very top of a screen) does it move beside the finger, never below.
+ */
+export function lensPosition(t: { cx: number; cy: number; vw: number }): { left: number; top: number } {
+  const above = t.cy - LENS - LIFT;
+  const clampX = (x: number) => Math.min(Math.max(x, MARGIN), Math.max(t.vw - LENS - MARGIN, MARGIN));
+  if (above >= MARGIN) return { left: clampX(t.cx - LENS / 2), top: above };
+  const right = t.cx + SIDE;
+  const left = right + LENS + MARGIN <= t.vw ? right : t.cx - SIDE - LENS;
+  return { left: clampX(left), top: Math.max(MARGIN, t.cy - LENS / 2) };
+}
+
+const LIFT = 40; // gap between the fingertip and the magnifier's bottom edge
+const SIDE = 48; // gap to the side when there is no room above
+const MARGIN = 4;
+
 /** Magnifier circle size in CSS pixels, and how many millimetres of board it shows across. */
 const LENS = 132;
 const LENS_MM = 46;
@@ -13,11 +31,10 @@ interface Touch {
   /** Millimetres from the centre, y up (the engine's convention). */
   x: number;
   y: number;
-  /** Pixels inside the board box, for placing the magnifier. */
-  px: number;
-  py: number;
-  /** Width of the board box, for keeping the magnifier on screen. */
-  boxW: number;
+  /** Where the finger is on the screen, and the screen's width, for placing the magnifier. */
+  cx: number;
+  cy: number;
+  vw: number;
 }
 
 /**
@@ -60,11 +77,10 @@ export function BoardPad({
   /** The pointer position in millimetres, via the drawing's own transform. */
   const locate = (e: React.PointerEvent): Touch | null => {
     const el = svg.current;
-    const b = box.current?.getBoundingClientRect();
     const m = el?.getScreenCTM();
-    if (!el || !b || !m) return null;
+    if (!el || !m) return null;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    return { x: pt.x, y: -pt.y, px: e.clientX - b.left, py: e.clientY - b.top, boxW: b.width };
+    return { x: pt.x, y: -pt.y, cx: e.clientX, cy: e.clientY, vw: window.innerWidth };
   };
 
   const down = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -88,8 +104,7 @@ export function BoardPad({
   };
 
   const aimed = touch ? dartFromPoint(touch.x, touch.y) : null;
-  const lensLeft = touch ? Math.min(Math.max(touch.px - LENS / 2, 0), Math.max((touch?.boxW ?? 0) - LENS, 0)) : 0;
-  const lensTop = touch ? (touch.py - LENS - 36 < 0 ? touch.py + 44 : touch.py - LENS - 36) : 0;
+  const lens = touch ? lensPosition(touch) : null;
   const outline = highlight ? targetOutline(highlight) : [];
   const marks = placed.filter((d) => d.x !== undefined && d.y !== undefined);
 
@@ -131,7 +146,7 @@ export function BoardPad({
         {touch && aimed && (
           <div
             className={styles.lens}
-            style={{ left: lensLeft, top: lensTop, width: LENS, height: LENS }}
+            style={{ left: lens?.left, top: lens?.top, width: LENS, height: LENS }}
             aria-hidden="true"
           >
             <svg

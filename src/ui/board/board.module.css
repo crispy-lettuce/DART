@@ -65,8 +65,9 @@
 }
 
 .lens {
-  position: absolute;
-  z-index: 3;
+  /* Fixed to the screen, so it can float over the score above the board. */
+  position: fixed;
+  z-index: 25;
   border: 3px solid var(--color-fg);
   border-radius: 50%;
   overflow: hidden;
