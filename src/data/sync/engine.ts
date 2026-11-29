@@ -1,6 +1,6 @@
 import type { DartDb, GameRecord, OutboxRecord, PlayerRecord } from '../db';
 import { getValue, setValue } from '../settings';
-import { markAllDirty, onLocalChange } from './outbox';
+import { eventKey, markAllDirty, markDirty, onLocalChange } from './outbox';
 import { type PulledItem, type Remote, RemoteError, type SyncItem } from './remote';
 import { deriveKey, normaliseCode } from './vault';
 
@@ -43,9 +43,15 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
  * are only added. An event that differs from the local one at the same place is
  * counted as a conflict and the local one is kept.
  */
-export async function applyPulled(db: DartDb, items: readonly PulledItem[]): Promise<ApplyResult> {
+export async function applyPulled(
+  db: DartDb,
+  items: readonly PulledItem[],
+  /** Queue what was applied for the online backup too (used when importing a file). */
+  markForBackup = false,
+): Promise<ApplyResult> {
   const out: ApplyResult = { players: 0, games: 0, events: 0, conflicts: 0 };
-  await db.transaction('rw', db.players, db.games, db.events, async () => {
+  const applied: { kind: 'player' | 'game' | 'event'; key: string }[] = [];
+  await db.transaction('rw', db.players, db.games, db.events, db.outbox, async () => {
     for (const it of items) {
       if (!isObj(it.data)) continue;
       if (it.kind === 'player') {
@@ -55,6 +61,7 @@ export async function applyPulled(db: DartDb, items: readonly PulledItem[]): Pro
         if (!cur || (cur.updatedAt ?? cur.createdAt) < it.ts) {
           await db.players.put(p);
           out.players++;
+          applied.push({ kind: 'player', key: p.id });
         }
       } else if (it.kind === 'game') {
         const g = it.data as unknown as GameRecord;
@@ -63,6 +70,7 @@ export async function applyPulled(db: DartDb, items: readonly PulledItem[]): Pro
         if (!cur || cur.updatedAt < it.ts) {
           await db.games.put(g);
           out.games++;
+          applied.push({ kind: 'game', key: g.id });
         }
       } else {
         const { gameId, seq, event } = it.data as { gameId?: unknown; seq?: unknown; event?: unknown };
@@ -71,11 +79,13 @@ export async function applyPulled(db: DartDb, items: readonly PulledItem[]): Pro
         if (!cur) {
           await db.events.add({ gameId, seq, event: event as never });
           out.events++;
+          applied.push({ kind: 'event', key: eventKey(gameId, seq) });
         } else if (JSON.stringify(cur.event) !== JSON.stringify(event)) {
           out.conflicts++;
         }
       }
     }
+    if (markForBackup && applied.length > 0) await markDirty(db, applied);
   });
   return out;
 }

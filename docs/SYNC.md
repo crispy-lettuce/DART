@@ -43,3 +43,11 @@ The `DART` Supabase project (eu-west-1, Ireland), tables `sync_vaults` and `sync
 - `src/data/sync/`: `vault.ts` (code and key), `remote.ts` (calls), `outbox.ts` (what needs uploading), `engine.ts` (push, pull, merge, triggers), `fake-remote.ts` (test stand-in).
 - `src/ui/screens/BackupSection.tsx`: the Backup section of More.
 - Tests: `src/data/sync/sync.test.ts` (two devices, offline, conflicts, batches) and `tests/e2e/x01.spec.ts` ("backup"). The SQL functions were also exercised against the real project as the public role, with everything rolled back.
+
+## Manual backup file, CSV and deleting everything (More → Your data)
+
+- **Save a backup file**: a JSON file (`dart-backup-YYYY-MM-DD.json`) with every player, match and event (settings and the recovery code are left out). On a phone that can, it opens the share sheet so you can save it to Google Drive or similar; otherwise it downloads.
+- **Download every visit (CSV)**: one row per visit of every match (date, match, format, rules, set, leg, player, thrower, entry, darts, scored, bust, checkout, left), for spreadsheets.
+- **Import a backup file**: shows what is in it, then adds it to the device with the same rules as automatic backup (nothing is removed; newer local changes are kept; importing twice changes nothing). Imported records are queued for the online backup too. Files from a newer version of DART are refused with a message.
+- **Delete all data**: needs DELETE typed to confirm. Deletes every player and match on the device; settings stay. If automatic backup is on, it is turned off first (or the device would download everything again), optionally deleting the online copy too.
+- **Reminder**: when automatic backup is off and there is a finished match, Home suggests backing up if no backup file has been saved for 30 days ("Remind me later" waits a week).
