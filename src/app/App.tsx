@@ -7,6 +7,7 @@ import { MoreScreen } from '../ui/screens/MoreScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
 import { Placeholder } from '../ui/screens/Placeholder';
 import { SetupScreen } from '../ui/screens/SetupScreen';
+import { ErrorBoundary, RouteError, UnhandledErrors } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { UpdatePrompt } from './UpdatePrompt';
 import { useTheme } from './useTheme';
@@ -16,6 +17,7 @@ const router = createHashRouter([
   {
     path: '/',
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <HomeScreen /> },
       { path: 'play', element: <SetupScreen /> },
@@ -31,7 +33,7 @@ const router = createHashRouter([
       { path: 'more/players', element: <PlayersScreen /> },
     ],
   },
-  { path: '/game/:id', element: <GameScreen /> },
+  { path: '/game/:id', element: <GameScreen />, errorElement: <RouteError /> },
   { path: '*', element: <Placeholder title="Not found" text="That page doesn't exist." /> },
 ]);
 
@@ -42,8 +44,11 @@ export function App() {
   }, []);
   return (
     <>
-      <RouterProvider router={router} />
+      <ErrorBoundary>
+        <RouterProvider router={router} />
+      </ErrorBoundary>
       <UpdatePrompt />
+      <UnhandledErrors />
     </>
   );
 }

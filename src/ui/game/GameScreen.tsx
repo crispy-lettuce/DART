@@ -46,7 +46,7 @@ const MESSAGES: Partial<Record<AppendError, string>> = {
 export function GameScreen() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { loaded, send, digits, setDigits } = useGame(id);
+  const { loaded, send, digits, setDigits, failure } = useGame(id);
   const [savedMode, setMode, modeLoaded] = useSetting('x01.entryMode');
   const [showCheckout] = useSetting('showCheckout');
   const [autoSubmit] = useSetting('autoSubmit');
@@ -73,7 +73,8 @@ export function GameScreen() {
     return () => clearTimeout(t);
   }, [message]);
 
-  if (loaded === undefined || !modeLoaded) return <div className={styles.loading} />;
+  if (failure) return <Failure text={failure} />;
+  if (loaded === undefined || !modeLoaded) return <Opening />;
   if (loaded === null || !state) {
     return (
       <main className={ui.section}>
@@ -93,7 +94,8 @@ export function GameScreen() {
   const view = boardView(state, game.names, showCheckout);
   const hints = view.hints;
   const buzz = (pattern: number | number[]) => vibrateOn && vibrate(pattern);
-  const fail = (e: AppendError) => setMessage(MESSAGES[e] ?? 'Not allowed');
+  const fail = (e: AppendError | 'storageError') =>
+    setMessage(e === 'storageError' ? 'Could not save' : (MESSAGES[e] ?? 'Not allowed'));
 
   const submit = async () => {
     const r = await send({ kind: 'submit' });
@@ -347,5 +349,48 @@ export function GameScreen() {
         />
       )}
     </div>
+  );
+}
+
+/** Shown while a game opens; says so if it takes a while instead of staying blank. */
+function Opening() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <main className={styles.loading}>
+      {slow && (
+        <div className={ui.section}>
+          <p style={{ margin: 0 }}>Opening the game…</p>
+          <p className={ui.muted} style={{ margin: 0 }}>
+            If this doesn&rsquo;t finish, close DART completely and open it again.
+          </p>
+          <Link to="/" className={ui.button}>
+            Home
+          </Link>
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** A load or save failed. Shows what went wrong so it can be reported. */
+function Failure({ text }: { text: string }) {
+  return (
+    <main className={ui.section}>
+      <h1 className={ui.sheetTitle}>Something went wrong</h1>
+      <p style={{ margin: 0 }}>The game could not be loaded or saved. Nothing already saved has been lost.</p>
+      <p className={ui.muted} style={{ margin: 0, overflowWrap: 'anywhere' }}>
+        {text}
+      </p>
+      <button type="button" className={ui.inverse} onClick={() => window.location.reload()}>
+        Reload
+      </button>
+      <Link to="/" className={ui.button}>
+        Home
+      </Link>
+    </main>
   );
 }
