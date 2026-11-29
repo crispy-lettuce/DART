@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parseDart } from '../core/dart';
 import { Script, players, settings, teams } from '../test-utils';
 import { routeLabel } from './checkout';
-import { type X01State, applyX01, hintsX01, keypadHint, replayX01, startX01 } from './game';
+import { type X01State, applyX01, hintsX01, keypadHint, matchShape, replayX01, startX01 } from './game';
 
 const solo = (o: ConstructorParameters<typeof Script>[0] = {}) => new Script({ participants: players('A'), ...o });
 const errorsOf = (s: Script) => s.replay().rejected.map((r) => r.error);
@@ -311,5 +311,16 @@ describe('hints', () => {
     expect(
       hints(new Script({ participants: players('A'), startRule: 'double', startScore: 101 }).state()).checkout,
     ).toBeNull();
+  });
+});
+
+describe('matchShape', () => {
+  const finish = { gameShot: true, darts: 3 as const, dartsAtDouble: 1 };
+  test('is the same for the same result, and changes when a leg is won by someone else', () => {
+    const a = new Script({ format: { legs: { kind: 'bestOf', n: 3 } } }).visits(180, 0, 180, 0).visit(141, finish);
+    const b = new Script({ format: { legs: { kind: 'bestOf', n: 3 } } }).visits(100, 0, 100, 0, 100, 0, 101).visit(0);
+    expect(matchShape(a.state())).toBe(matchShape(a.state()));
+    expect(matchShape(a.state())).not.toBe(matchShape(b.state()));
+    expect(JSON.parse(matchShape(a.state()))).toMatchObject({ legs: [[1, 0, 0]], winner: null, over: false });
   });
 });

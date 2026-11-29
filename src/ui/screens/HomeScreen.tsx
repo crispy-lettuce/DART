@@ -116,19 +116,22 @@ export function HomeScreen() {
             const others = g.participants.filter((p) => p.id !== g.winner);
             return (
               <li key={g.id} className={ui.row}>
-                <span className={styles.resultText}>
+                <Link to={`/stats/${g.id}`} className={`${styles.resultText} ${styles.resultLink}`}>
                   <strong>{winner ? participantName(g.names, winner) : '?'}</strong>{' '}
                   <span className={ui.muted}>
                     {others.length > 0
                       ? `beat ${others.map((p) => participantName(g.names, p)).join(', ')}`
                       : `· ${g.settings.startScore}`}
                   </span>
-                </span>
+                </Link>
                 <span className={ui.muted}>{when(g.endedAt)}</span>
               </li>
             );
           })}
         </ol>
+        <Link to="/stats" className={ui.button}>
+          All matches
+        </Link>
       </section>
     </>
   );

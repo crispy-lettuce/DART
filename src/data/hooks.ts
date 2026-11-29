@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback } from 'react';
 import { db } from './index';
-import { latestUnfinished, listUnfinished, recentFinished } from './games';
+import { latestUnfinished, listUnfinished, loadGame, recentFinished } from './games';
+import { historyRows } from './history';
 import { listPlayers } from './players';
 import { SETTING_DEFAULTS, type SettingKey, type SettingValue, setSetting } from './settings';
 
@@ -33,4 +34,13 @@ export function useUnfinished() {
 
 export function useRecentFinished(limit = 5) {
   return useLiveQuery(() => recentFinished(db, limit), [limit]);
+}
+
+export function useHistory() {
+  return useLiveQuery(() => historyRows(db), []);
+}
+
+/** One game with its events, live, so a screen updates after an edit. `null` means not found. */
+export function useLiveGame(id: string) {
+  return useLiveQuery(async () => (await loadGame(db, id)) ?? null, [id]);
 }

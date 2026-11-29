@@ -245,7 +245,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - Team setup for X01 (the engine already supports teams; moved from 1a).
 - Tap-the-board entry (board component in mm, magnifier, dot positions saved).
 - Match stats screen: summary, heatmap and score bands.
-- History with the full scoresheet; editing a visit, with a warning when the outcome changes (R7).
+- **History with the full scoresheet; editing a visit, with a warning when the outcome changes (R7): done, see `docs/HISTORY.md`.**
 - **Automatic backup (done: `docs/SYNC.md`)**; manual backup export/import (schema version and confirm before replace), CSV export, typed DELETE reset.
 - **Exit:** every phase 1 spec check passes; a backup made on the phone restores on the tablet.
 

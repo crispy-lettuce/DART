@@ -22,6 +22,7 @@ import {
   StarterSheet,
   StatsSheet,
 } from './sheets';
+import { MESSAGES } from './errors';
 import { useGame } from './useGame';
 import { boardView } from './view';
 
@@ -31,17 +32,6 @@ type SheetState =
   | { kind: 'finish'; finish: KeypadFinish }
   | { kind: 'atDouble'; total: number }
   | null;
-
-const MESSAGES: Partial<Record<AppendError, string>> = {
-  impossibleTotal: "That can't be scored with three darts",
-  visitLocked: 'Submit or undo first',
-  visitFull: 'Three darts already: submit',
-  nothingToSubmit: 'Enter a dart first',
-  nothingToUndo: 'Nothing to undo',
-  visitInProgress: 'Finish the dart-by-dart visit first',
-  impossibleDartsUsed: "That finish can't be done in those darts",
-  gameOver: 'The match is over',
-};
 
 export function GameScreen() {
   const { id = '' } = useParams();
