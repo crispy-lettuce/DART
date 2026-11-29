@@ -49,6 +49,24 @@ function statusOf(state: X01State): GameStatus {
   return 'inProgress';
 }
 
+/** The game record as it should be after the log changed: status, winner, summary. */
+export function refreshRecord(game: GameRecord, state: X01State, now: number): GameRecord {
+  const status = statusOf(state);
+  const winnerIndex = state.score.winner;
+  const winner = winnerIndex === null ? undefined : state.participants[winnerIndex]?.id;
+  const updated: GameRecord = { ...game, status, updatedAt: now, summary: summarise(game.names, state) };
+  if (status === 'inProgress') {
+    delete updated.endedAt;
+    delete updated.winner;
+  } else {
+    // An edit to a finished match keeps its original end time.
+    if (game.status !== status || game.endedAt === undefined) updated.endedAt = now;
+    if (winner !== undefined) updated.winner = winner;
+    else delete updated.winner;
+  }
+  return updated;
+}
+
 /** Creates a game and its start event in one transaction. Throws if the setup is invalid. */
 export async function createGame(db: DartDb, input: NewX01Game, now = Date.now()): Promise<GameRecord> {
   const id = crypto.randomUUID();
@@ -131,24 +149,7 @@ export async function appendInput(
     await db.events.add({ gameId, seq, event });
     const all = [...events, event];
     const replay = replayX01(all);
-    const state = replay.state;
-    const status = statusOf(state);
-    const winnerIndex = state.score.winner;
-    const winner = winnerIndex === null ? undefined : state.participants[winnerIndex]?.id;
-    const updated: GameRecord = {
-      ...game,
-      status,
-      updatedAt: now,
-      summary: summarise(game.names, state),
-    };
-    if (status === 'inProgress') {
-      delete updated.endedAt;
-      delete updated.winner;
-    } else {
-      updated.endedAt = now;
-      if (winner !== undefined) updated.winner = winner;
-      else delete updated.winner;
-    }
+    const updated = refreshRecord(game, replay.state, now);
     await db.games.put(updated);
     await markDirty(db, [
       { kind: 'game', key: gameId },
@@ -161,19 +162,55 @@ export async function appendInput(
 
 /** The most recent unfinished game, for "Resume game" on Home. */
 export async function latestUnfinished(db: DartDb): Promise<GameRecord | undefined> {
-  const games = await db.games.where('status').equals('inProgress').toArray();
-  return games.sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  return (await listUnfinished(db))[0];
 }
 
 /** Every unfinished game, most recently played first. */
 export async function listUnfinished(db: DartDb): Promise<GameRecord[]> {
   const games = await db.games.where('status').equals('inProgress').toArray();
-  return games.sort((a, b) => b.updatedAt - a.updatedAt);
+  return games.filter((g) => g.deletedAt === undefined).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function recentFinished(db: DartDb, limit = 5): Promise<GameRecord[]> {
   const games = await db.games.where('status').equals('finished').toArray();
-  return games.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, limit);
+  return games
+    .filter((g) => g.deletedAt === undefined)
+    .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
+    .slice(0, limit);
+}
+
+/** Every match that isn't deleted, newest first: in progress, finished and abandoned. */
+export async function listHistory(db: DartDb): Promise<GameRecord[]> {
+  const games = await db.games.toArray();
+  return games.filter((g) => g.deletedAt === undefined).sort((a, b) => b.startedAt - a.startedAt);
+}
+
+async function changeRecord(db: DartDb, gameId: string, change: (g: GameRecord) => GameRecord): Promise<void> {
+  await db.transaction('rw', db.games, db.outbox, async () => {
+    const g = await db.games.get(gameId);
+    if (!g) throw new Error('No such match');
+    await db.games.put(change(g));
+    await markDirty(db, [{ kind: 'game', key: gameId }]);
+  });
+}
+
+/** Gives a match a name (empty clears it). */
+export function renameGame(db: DartDb, gameId: string, title: string, now = Date.now()): Promise<void> {
+  const t = title.trim().replace(/\s+/g, ' ').slice(0, 60);
+  return changeRecord(db, gameId, (g) => {
+    const next = { ...g, updatedAt: now };
+    if (t) next.title = t;
+    else delete next.title;
+    return next;
+  });
+}
+
+/**
+ * Deletes a match. It is hidden everywhere; the record stays (with the date it was deleted)
+ * so the deletion reaches other devices through backup.
+ */
+export function deleteGame(db: DartDb, gameId: string, now = Date.now()): Promise<void> {
+  return changeRecord(db, gameId, (g) => ({ ...g, deletedAt: now, updatedAt: now }));
 }
 
 export async function saveDraft(db: DartDb, gameId: string, digits: string, now = Date.now()): Promise<void> {

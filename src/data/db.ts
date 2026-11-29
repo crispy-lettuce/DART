@@ -30,6 +30,10 @@ export interface GameRecord {
   winner?: string;
   /** One line for Home and history, e.g. "Alex 121 · Sam 87". */
   summary: string;
+  /** A name the user gave the match, shown in history. */
+  title?: string;
+  /** Set when the user deletes the match: it is hidden everywhere and the deletion is backed up like any change. */
+  deletedAt?: number;
 }
 
 /** One event of a game's log. The log is append-only. */

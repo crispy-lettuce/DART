@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { db } from '../../data';
+import { deleteGame, renameGame } from '../../data/games';
+import { useLiveGame } from '../../data/hooks';
+import { matchNames, matchTitle, scoreLine } from '../../data/history';
+import { type X01Visit, describeFormat, describeRules } from '../../engine';
+import { Header } from '../components/Header';
+import { Sheet } from '../components/Sheet';
+import { StatsTable } from '../game/sheets';
+import ui from '../ui.module.css';
+import { EditVisitSheet } from './EditVisitSheet';
+import { dateLabel } from './HistoryScreen';
+import styles from './history.module.css';
+import { legHeading, reportText, visitText } from './text';
+
+type Panel = 'rename' | 'delete' | null;
+
+export function MatchReport() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const loaded = useLiveGame(id);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [editing, setEditing] = useState<{ visit: X01Visit; who: string } | null>(null);
+  const [title, setTitle] = useState('');
+  const [shared, setShared] = useState('');
+
+  if (loaded === undefined) return <Header title="Match" back="/stats" />;
+  if (loaded === null || loaded.game.deletedAt !== undefined) {
+    return (
+      <>
+        <Header title="Match" back="/stats" />
+        <section className={ui.section}>
+          <p style={{ margin: 0 }}>That match isn&rsquo;t on this device.</p>
+          <Link to="/stats" className={ui.button}>
+            All matches
+          </Link>
+        </section>
+      </>
+    );
+  }
+
+  const { game, events, replay } = loaded;
+  const state = replay.state;
+  const names = matchNames(game);
+  const heading = matchTitle(game);
+  const winner = state.score.winner === null ? null : names[state.score.winner];
+
+  const share = async () => {
+    const text = reportText(game, state, heading);
+    try {
+      if (typeof navigator.share === 'function') await navigator.share({ title: heading, text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setShared('Copied to the clipboard');
+      }
+    } catch {
+      // the share sheet was dismissed
+    }
+  };
+
+  return (
+    <>
+      <Header title={heading} back="/stats" />
+
+      <section className={ui.section} aria-label="Result">
+        <p className={ui.muted} style={{ margin: 0 }}>
+          {dateLabel(game.startedAt)} · {game.settings.startScore} · {describeFormat(game.settings.format)} ·{' '}
+          {describeRules(game.settings)}
+        </p>
+        {game.status === 'finished' && (
+          <p className={styles.resultLine}>
+            {winner ?? '?'} won <span className={ui.num}>{scoreLine(state)}</span>
+          </p>
+        )}
+        {game.status === 'abandoned' && <p className={styles.resultLine}>Abandoned</p>}
+        {game.status === 'inProgress' && (
+          <>
+            <p className={styles.resultLine}>In progress</p>
+            <Link to={`/game/${game.id}`} className={ui.inverse}>
+              Resume
+            </Link>
+          </>
+        )}
+      </section>
+
+      <section className={ui.section} aria-labelledby="stats-h">
+        <h2 id="stats-h" className={ui.label}>
+          Stats
+        </h2>
+        <StatsTable state={state} names={names} />
+      </section>
+
+      <section className={ui.section} aria-labelledby="sheet-h">
+        <h2 id="sheet-h" className={ui.label}>
+          Scoresheet
+        </h2>
+        <p className={ui.muted} style={{ margin: 0 }}>
+          Tap Edit on any visit to correct it. Later scores are recalculated.
+        </p>
+        {state.legs.map((leg, li) => (
+          <div key={li} className={styles.leg}>
+            <h3 className={styles.legHeading}>{legHeading(state, li, names)}</h3>
+            <table className={styles.sheet}>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Player</th>
+                  <th scope="col">Darts</th>
+                  <th scope="col">Scored</th>
+                  <th scope="col">Left</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Edit</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {leg.visits.map((v, vi) => {
+                  const who = names[v.participant] ?? '?';
+                  return (
+                    <tr key={vi} className={v.checkout ? styles.checkoutRow : undefined}>
+                      <td className={ui.muted}>{vi + 1}</td>
+                      <td>{who}</td>
+                      <td className={styles.dartsCell}>
+                        {v.entry === 'keypad' ? <span className={ui.muted}>total</span> : visitText(v)}
+                      </td>
+                      <td className={styles.scored}>
+                        {v.bust ? <span className={ui.error}>Bust</span> : v.points}
+                        {v.checkout && <span className={styles.tag}> ✓</span>}
+                      </td>
+                      <td className={ui.muted}>{v.endScore}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className={styles.editButton}
+                          aria-label={`Edit visit ${vi + 1} of leg ${leg.legNo}, ${who}`}
+                          onClick={() => setEditing({ visit: v, who })}
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        {replay.rejected.length > 0 && (
+          <p className={ui.error} role="alert" style={{ margin: 0 }}>
+            Some saved entries don&rsquo;t fit the rules and are ignored.
+          </p>
+        )}
+      </section>
+
+      <section className={ui.section} aria-label="Actions">
+        <button type="button" className={ui.button} onClick={() => void share()}>
+          Share as text
+        </button>
+        {shared && (
+          <p className={ui.muted} role="status" style={{ margin: 0 }}>
+            {shared}
+          </p>
+        )}
+        <button
+          type="button"
+          className={ui.button}
+          onClick={() => {
+            setTitle(game.title ?? '');
+            setPanel('rename');
+          }}
+        >
+          Rename
+        </button>
+        <button type="button" className={ui.button} onClick={() => setPanel('delete')}>
+          Delete match
+        </button>
+      </section>
+
+      {editing && (
+        <EditVisitSheet
+          gameId={game.id}
+          visit={editing.visit}
+          events={events}
+          who={editing.who}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      {panel === 'rename' && (
+        <Sheet title="Rename match" onClose={() => setPanel(null)}>
+          <form
+            className={styles.form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void renameGame(db, game.id, title).then(() => setPanel(null));
+            }}
+          >
+            <label className={styles.form}>
+              <span className={ui.label}>Name</span>
+              <input
+                className={ui.input}
+                value={title}
+                maxLength={60}
+                placeholder={names.join(' v ')}
+                autoComplete="off"
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <button type="submit" className={ui.primary}>
+              Save
+            </button>
+            <button type="button" className={ui.button} onClick={() => setPanel(null)}>
+              Cancel
+            </button>
+          </form>
+        </Sheet>
+      )}
+
+      {panel === 'delete' && (
+        <Sheet title="Delete this match?" onClose={() => setPanel(null)}>
+          <p style={{ margin: 0 }}>
+            It disappears from this device
+            {` and, if backup is on, from your other devices`}. This can&rsquo;t be undone.
+          </p>
+          <button
+            type="button"
+            className={ui.primary}
+            onClick={() => void deleteGame(db, game.id).then(() => navigate('/stats', { replace: true }))}
+          >
+            Delete
+          </button>
+          <button type="button" className={ui.button} onClick={() => setPanel(null)}>
+            Keep
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}

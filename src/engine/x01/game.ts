@@ -449,3 +449,16 @@ export function keypadHint(state: X01State, total: number): KeypadHint {
     dartsUsed: outcome === 'checkout' ? dartsUsedOptions(left, rule) : [],
   };
 }
+
+/**
+ * A fingerprint of how a match went: who started and who won each finished leg (and in
+ * which set), and who won the match. An edit that changes this changes the result, so
+ * everything after it can't be kept (R7).
+ */
+export function matchShape(state: X01State): string {
+  return JSON.stringify({
+    legs: state.legs.filter((l) => l.winner !== null).map((l) => [l.setNo, l.starter, l.winner]),
+    winner: state.score.winner,
+    over: state.status === 'finished',
+  });
+}

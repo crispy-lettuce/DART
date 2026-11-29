@@ -487,3 +487,94 @@ test.describe('backup', () => {
     void context;
   });
 });
+
+test.describe('history and the scoresheet', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'phone layout only');
+
+  test('view a match, correct a visit, rename and delete it', async ({ page }) => {
+    await startMatch(page, ['Alex', 'Sam']);
+    await useKeypad(page);
+    for (const t of [100, 60, 100, 60]) await visit(page, t);
+    await page.getByRole('button', { name: 'Leave game' }).click();
+
+    await page.getByRole('link', { name: 'Stats' }).click();
+    const row = page.getByRole('link', { name: /Alex v Sam/ });
+    await expect(row).toContainText('In progress');
+    await row.click();
+
+    // The scoresheet lists every visit with what was left.
+    const sheet = page.getByRole('table').last();
+    await expect(sheet.getByRole('row')).toHaveCount(5); // header + 4 visits
+    await expect(sheet.getByRole('row').nth(1)).toContainText('401');
+
+    // Correct Alex's first visit (100 → 140): the result stays the same, so no warning about discarding.
+    await page.getByRole('button', { name: /Edit visit 1 of leg 1, Alex/ }).click();
+    const edit = page.getByRole('dialog', { name: /Edit Alex's visit/ });
+    await edit.getByLabel('Visit total').fill('140');
+    await expect(edit.getByRole('status')).toContainText('result stays the same');
+    await edit.getByRole('button', { name: 'Save change' }).click();
+    await expect(sheet.getByRole('row').nth(1)).toContainText('140');
+    await expect(sheet.getByRole('row').nth(1)).toContainText('361');
+    await expect(sheet.getByRole('row').nth(3)).toContainText('261'); // later scores recalculated
+
+    // An impossible total is refused with the reason.
+    await page.getByRole('button', { name: /Edit visit 2 of leg 1, Sam/ }).click();
+    const edit2 = page.getByRole('dialog', { name: /Edit Sam's visit/ });
+    await edit2.getByLabel('Visit total').fill('179');
+    await expect(edit2.getByRole('status')).toContainText("can't be scored");
+    await expect(edit2.getByRole('button', { name: 'Save change' })).toBeDisabled();
+    await edit2.getByRole('button', { name: 'Cancel' }).click();
+
+    // Rename, then delete.
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Friday league');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('heading', { name: 'Friday league' })).toBeVisible();
+    await page.getByRole('button', { name: 'Delete match' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('No matches yet')).toBeVisible();
+    await page.getByRole('link', { name: 'Home' }).click();
+    await expect(page.getByRole('link', { name: /Resume X01/ })).toHaveCount(0);
+  });
+
+  test('an edit that changes the result warns first, then discards what came after', async ({ page }) => {
+    // 101, best of 1: Alex 60, Sam 40, Alex checks out 41 in 2 darts.
+    await page.goto('./#/play');
+    for (const n of ['Alex', 'Sam']) {
+      await page.getByRole('button', { name: '+ Add player or guest' }).click();
+      await page.getByLabel('New name').fill(n);
+      await page.getByRole('button', { name: 'Guest, this game' }).click();
+    }
+    await page.getByRole('button', { name: 'Custom' }).click();
+    await page.getByLabel(/Custom score/).fill('101');
+    await page.getByRole('button', { name: 'Fewer legs' }).click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await useKeypad(page);
+    await visit(page, 60);
+    await visit(page, 40);
+    await checkout(page, 41, 2, 1);
+    await expect(page.getByRole('dialog', { name: /wins the match/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Home' }).click();
+
+    await page.getByRole('link', { name: 'All matches' }).click();
+    const row = page.getByRole('link', { name: /Alex v Sam/ });
+    await expect(row).toContainText('Alex won 1–0');
+    await row.click();
+    await expect(page.getByText('Alex won 1–0')).toBeVisible();
+
+    await page.getByRole('button', { name: /Edit visit 1 of leg 1, Alex/ }).click();
+    const edit = page.getByRole('dialog', { name: /Edit Alex's visit/ });
+    await edit.getByLabel('Visit total').fill('30'); // 71 left: the later 41 can't be a checkout
+    await expect(edit.getByRole('status')).toContainText('changes how the match went');
+    await expect(edit.getByRole('status')).toContainText('discarded');
+    await edit.getByRole('button', { name: 'Discard the rest and save' }).click();
+
+    // The match is back in progress with just the corrected visit.
+    await expect(page.getByText('In progress').first()).toBeVisible();
+    const sheet = page.getByRole('table').last();
+    await expect(sheet.getByRole('row')).toHaveCount(2);
+    await expect(sheet.getByRole('row').nth(1)).toContainText('71');
+    await page.getByRole('link', { name: 'Resume' }).click();
+    await expect(page.getByTestId('active-score')).toHaveText('101'); // Sam to throw, nothing scored yet
+  });
+});

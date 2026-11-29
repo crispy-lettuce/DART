@@ -6,6 +6,8 @@ import { GameScreen } from '../ui/game/GameScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
 import { MoreScreen } from '../ui/screens/MoreScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
+import { HistoryScreen } from '../ui/history/HistoryScreen';
+import { MatchReport } from '../ui/history/MatchReport';
 import { Placeholder } from '../ui/screens/Placeholder';
 import { SetupScreen } from '../ui/screens/SetupScreen';
 import { ErrorBoundary, RouteError, UnhandledErrors } from './ErrorBoundary';
@@ -26,10 +28,8 @@ const router = createHashRouter([
         path: 'remote',
         element: <Placeholder title="Remote" text="Play someone on their own board. Coming in a later build." />,
       },
-      {
-        path: 'stats',
-        element: <Placeholder title="Stats" text="Your stats across every game. Coming in a later build." />,
-      },
+      { path: 'stats', element: <HistoryScreen /> },
+      { path: 'stats/:id', element: <MatchReport /> },
       { path: 'more', element: <MoreScreen /> },
       { path: 'more/players', element: <PlayersScreen /> },
     ],
