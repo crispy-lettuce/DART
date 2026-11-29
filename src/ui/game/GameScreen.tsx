@@ -257,6 +257,7 @@ export function GameScreen() {
         onUndo={() => void undo()}
         onSubmit={() => void submit()}
         canSubmit={hints?.canSubmit ?? false}
+        missesToAdd={hints && !hints.locked && hints.darts.length > 0 ? hints.dartsLeft : 0}
         locked={locked !== null || visitFull || state.status !== 'playing'}
         highlight={nextDart}
       />

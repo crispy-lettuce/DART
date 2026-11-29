@@ -58,6 +58,7 @@ export function DartPad({
   onUndo,
   onSubmit,
   canSubmit,
+  missesToAdd,
   locked,
   highlight,
 }: {
@@ -65,6 +66,8 @@ export function DartPad({
   onUndo: () => void;
   onSubmit: () => void;
   canSubmit: boolean;
+  /** Darts not yet entered that Submit will count as misses (0 when none). */
+  missesToAdd: number;
   locked: boolean;
   /** The dart the checkout route says to throw next (outlined). */
   highlight: Dart | null;
@@ -150,6 +153,11 @@ export function DartPad({
           aria-label="Submit visit"
         >
           Submit
+          {missesToAdd > 0 && (
+            <span className={styles.footNote}>
+              +{missesToAdd} miss{missesToAdd === 1 ? '' : 'es'}
+            </span>
+          )}
         </button>
       </div>
     </div>

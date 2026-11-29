@@ -274,6 +274,22 @@ test.describe('phone', () => {
     await expect(again.getByTestId('digits')).toBeVisible();
   });
 
+  test('Submit says how many misses it will add', async ({ page }) => {
+    await startMatch(page, ['Alex']);
+    await useDarts(page);
+    const submit = page.getByRole('button', { name: 'Submit visit' });
+    await dart(page, 'T20');
+    await expect(submit).toContainText('+2 misses');
+    await dart(page, 'S5');
+    await expect(submit).toContainText('+1 miss');
+    await expect(submit).not.toContainText('+1 misses');
+    await dart(page, 'S1');
+    await expect(submit).not.toContainText('miss');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await submit.click();
+    await expect(page.getByTestId('active-score')).toHaveText('436');
+  });
+
   test('after three darts the grid waits for Submit or Undo', async ({ page }) => {
     await startMatch(page, ['Alex']);
     await useDarts(page);
