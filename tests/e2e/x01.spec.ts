@@ -213,6 +213,67 @@ test.describe('phone', () => {
     await expect(score(page)).toHaveText('24');
   });
 
+  test('the suggested dart outlines its ring first, then its number', async ({ page }) => {
+    await startMatch(page, ['Alex']);
+    await useDarts(page);
+    for (const d of ['T20', 'T20', 'T20']) await dart(page, d);
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    for (const d of ['T20', 'T20', 'T20']) await dart(page, d);
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    // 141: T20 T19 D12. Treble is outlined until chosen, then 20 is.
+    const hinted = page.locator('[data-hint="true"]');
+    await expect(hinted).toHaveText(['Treble']);
+    await page.getByRole('button', { name: 'Treble', exact: true }).click();
+    await expect(hinted).toHaveText(['20']);
+    await page.getByRole('button', { name: 'Treble 20' }).click();
+    await page.getByRole('button', { name: 'Treble', exact: true }).click();
+    await page.getByRole('button', { name: 'Treble 19' }).click();
+    await expect(hinted).toHaveText(['Double']);
+    // 50 left: the bull is outlined. Undo T19 (81 left), then S11 and S20 leave 50.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await page.getByRole('button', { name: 'Single 11' }).click();
+    await page.getByRole('button', { name: 'Single 20' }).click();
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(score(page)).toHaveText('50');
+    await expect(hinted).toHaveText(['50']);
+  });
+
+  test('a half-entered visit comes back on the dart grid, even if visit total was the last mode', async ({
+    page,
+    context,
+  }) => {
+    await startMatch(page, ['Alex']);
+    await useDarts(page);
+    await dart(page, 'D20');
+    await expect(page.getByRole('button', { name: 'Switch to visit total entry' })).toBeDisabled();
+    // Save "visit total" as the entry mode behind the app's back, then reopen.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const open = indexedDB.open('dart');
+          open.onsuccess = () => {
+            const tx = open.result.transaction('settings', 'readwrite');
+            tx.objectStore('settings').put({ key: 'x01.entryMode', value: 'keypad' });
+            tx.oncomplete = () => {
+              open.result.close();
+              resolve();
+            };
+          };
+        }),
+    );
+    await page.close();
+    const again = await context.newPage();
+    await again.goto('./');
+    await again.getByRole('link', { name: /Resume X01/ }).click();
+    await expect(again.getByLabel('This visit')).toContainText('D20');
+    await expect(score(again)).toHaveText('461');
+    await dart(again, 'S1');
+    await dart(again, 'S1');
+    await again.getByRole('button', { name: 'Submit visit' }).click();
+    // Visit submitted: back to the saved mode.
+    await expect(again.getByTestId('digits')).toBeVisible();
+  });
+
   test('bull-up asks who throws first', async ({ page }) => {
     await startMatch(page, ['Alex', 'Sam'], { starter: 'Bull-up' });
     const ask = page.getByRole('dialog', { name: 'Who won the bull-up?' });

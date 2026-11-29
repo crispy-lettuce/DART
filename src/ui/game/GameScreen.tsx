@@ -47,7 +47,7 @@ export function GameScreen() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { loaded, send, digits, setDigits } = useGame(id);
-  const [mode, setMode] = useSetting('x01.entryMode');
+  const [savedMode, setMode, modeLoaded] = useSetting('x01.entryMode');
   const [showCheckout] = useSetting('showCheckout');
   const [autoSubmit] = useSetting('autoSubmit');
   const [confirmGameShot] = useSetting('confirmGameShot');
@@ -73,7 +73,7 @@ export function GameScreen() {
     return () => clearTimeout(t);
   }, [message]);
 
-  if (loaded === undefined) return <div className={styles.loading} />;
+  if (loaded === undefined || !modeLoaded) return <div className={styles.loading} />;
   if (loaded === null || !state) {
     return (
       <main className={ui.section}>
@@ -86,6 +86,9 @@ export function GameScreen() {
   }
 
   const { game } = loaded;
+  // A visit entered dart by dart stays on the dart grid until it is submitted or undone,
+  // so its darts are always on screen (including after closing and reopening the app).
+  const mode = state.pending ? 'darts' : savedMode;
   const names = game.participants.map((p) => participantName(game.names, p));
   const view = boardView(state, game.names, showCheckout);
   const hints = view.hints;
@@ -217,7 +220,7 @@ export function GameScreen() {
         className={ui.iconButton}
         aria-label={mode === 'keypad' ? 'Switch to dart-by-dart entry' : 'Switch to visit total entry'}
         onClick={() => setMode(mode === 'keypad' ? 'darts' : 'keypad')}
-        disabled={state.pending !== null && mode === 'darts'}
+        disabled={state.pending !== null}
       >
         {mode === 'keypad' ? <IconGrid /> : <IconKeypad />}
       </button>
