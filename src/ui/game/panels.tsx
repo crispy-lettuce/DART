@@ -23,9 +23,19 @@ export function PhonePlayers({ view, compact }: { view: BoardView; compact: bool
             </span>
             {view.hints && (
               <span className={styles.inHand}>
-                {view.hints.locked ? '' : `${view.hints.dartsLeft} dart${view.hints.dartsLeft === 1 ? '' : 's'}`}
-                <br />
-                {view.hints.locked ? '' : 'in hand'}
+                {view.hints.locked ? null : view.hints.dartsLeft === 0 ? (
+                  <>
+                    Visit done:
+                    <br />
+                    Submit
+                  </>
+                ) : (
+                  <>
+                    {view.hints.dartsLeft} dart{view.hints.dartsLeft === 1 ? '' : 's'}
+                    <br />
+                    in hand
+                  </>
+                )}
               </span>
             )}
           </div>

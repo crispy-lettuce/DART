@@ -181,6 +181,8 @@ export function GameScreen() {
 
   const pendingCheckout = state.pending?.status === 'checkout' && confirmGameShot;
   const locked = hints?.locked ?? null;
+  // Three darts in: the grid greys out until Submit or Undo, so a fourth can't be entered.
+  const visitFull = locked === null && (hints?.darts.length ?? 0) >= 3;
   const showLegSummary = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
 
   const header = (
@@ -237,9 +239,7 @@ export function GameScreen() {
       ) : (
         <>
           <DartSlots darts={hints?.darts ?? []} locked={locked} />
-          <span className={`${styles.entryLabel} ${styles.entryMessage} ${styles.entryShort}`} role="status">
-            {locked === 'bust' ? 'Bust' : message}
-          </span>
+          {locked === 'bust' && <span className={`${styles.entryMessage} ${styles.entryShort}`}>Bust</span>}
         </>
       )}
     </div>
@@ -255,7 +255,7 @@ export function GameScreen() {
         onUndo={() => void undo()}
         onSubmit={() => void submit()}
         canSubmit={hints?.canSubmit ?? false}
-        locked={locked !== null || state.status !== 'playing'}
+        locked={locked !== null || visitFull || state.status !== 'playing'}
         highlight={nextDart}
       />
     );
@@ -282,6 +282,11 @@ export function GameScreen() {
         </>
       )}
 
+      {mode === 'darts' && message && message !== 'Bust' && (
+        <div className={styles.toast} role="status">
+          {message}
+        </div>
+      )}
       {state.status === 'awaitingStarter' && (
         <StarterSheet
           names={names}
