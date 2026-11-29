@@ -42,6 +42,7 @@
 - **The ring is outlined too.** When the suggested dart is a double or treble, the Double or Treble button is outlined until it is chosen, then the number. The bull buttons are outlined for a bull finish.
 - **After three darts the grid greys out** until Submit or Undo, and the panel says "Visit done: Submit", so a fourth dart can't be tapped. Other messages in dart-by-dart mode appear as a short bar over the grid instead of squeezing the dart slots.
 - **Submit says what it will add.** With fewer than three darts entered, the dart grid's Submit button reads "Submit +2 misses" (or "+1 miss"), because the missing darts count as thrown misses (P1).
+- **Unfinished matches are all listed.** Home shows the most recent on the red Resume banner and the rest under "Other matches in progress", each with Resume and Abandon (one confirming tap; an abandoned match stays in history, out of win/loss stats). Starting a new match while one is unfinished asks first: Resume, Start new, or Cancel.
 - **A half-entered visit always reopens on the dart grid.** Previously, if the app reopened in visit-total mode, the darts already entered in that visit were saved but not shown. The grid now stays up until that visit is submitted or undone, and the switch to visit total is disabled meanwhile.
 
 ## To finish phase 1a

@@ -6,6 +6,7 @@ import {
   appendInput,
   createGame,
   latestUnfinished,
+  listUnfinished,
   loadDraft,
   loadGame,
   recentFinished,
@@ -131,6 +132,15 @@ describe('games', () => {
     await saveDraft(db, g.id, '41');
     expect((await appendInput(db, g.id, { kind: 'visit', total: 41 })).ok).toBe(true);
     expect(await loadDraft(db, g.id)).toBe('');
+  });
+
+  test('every unfinished game is listed, newest first; abandoning removes it from the list', async () => {
+    const a = await createGame(db, setup(), 1);
+    const b = await createGame(db, setup(), 2);
+    expect((await listUnfinished(db)).map((g) => g.id)).toEqual([b.id, a.id]);
+    await appendInput(db, b.id, { kind: 'abandon' }, 3);
+    expect((await listUnfinished(db)).map((g) => g.id)).toEqual([a.id]);
+    expect((await db.games.get(b.id))?.status).toBe('abandoned');
   });
 
   test('the newest unfinished game is offered for resume', async () => {

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { STORAGE_HELP, db, withTimeout } from '../../data';
-import { appendInput, createGame } from '../../data/games';
-import { usePlayers } from '../../data/hooks';
+import { appendInput, createGame, listUnfinished } from '../../data/games';
+import { usePlayers, useUnfinished } from '../../data/hooks';
 import { addPlayer, cleanName } from '../../data/players';
 import { getValue, setValue } from '../../data/settings';
 import {
@@ -101,6 +101,8 @@ export function SetupScreen() {
   const [help, setHelp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const unfinished = useUnfinished();
+  const [asking, setAsking] = useState(false);
 
   // Restore the last setup once the player list has loaded.
   useEffect(() => {
@@ -178,6 +180,14 @@ export function SetupScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Asks first if a match is already in progress. Checks the database at the moment of the tap. */
+  const startOrAsk = async () => {
+    if (!canStart) return;
+    const open = await listUnfinished(db).catch(() => []);
+    if (open.length > 0) setAsking(true);
+    else await start();
   };
 
   const first = seats[0]?.name ?? 'First player';
@@ -337,7 +347,7 @@ export function SetupScreen() {
           type="button"
           className={`${ui.primary} ${styles.start}`}
           disabled={!canStart}
-          onClick={() => void start()}
+          onClick={() => void startOrAsk()}
         >
           {busy ? 'Starting…' : seats.length === 0 ? 'Add a player to start' : `Start · ${describeFormat(format)}`}
         </button>
@@ -352,6 +362,38 @@ export function SetupScreen() {
           }}
           onClose={() => setAdding(false)}
         />
+      )}
+      {asking && unfinished && unfinished.length > 0 && (
+        <Sheet title="Match in progress" onClose={() => setAsking(false)}>
+          <p style={{ margin: 0 }}>
+            {unfinished.length === 1
+              ? `${unfinished[0]?.summary ?? ''} is still in progress.`
+              : `${unfinished.length} matches are still in progress.`}{' '}
+            Resume it, or start a new match? Matches you leave stay on Home until you finish or abandon them.
+          </p>
+          <div className={styles.twoUp}>
+            <button
+              type="button"
+              className={ui.primary}
+              onClick={() => void navigate(`/game/${unfinished[0]?.id ?? ''}`)}
+            >
+              Resume
+            </button>
+            <button
+              type="button"
+              className={ui.button}
+              onClick={() => {
+                setAsking(false);
+                void start();
+              }}
+            >
+              Start new
+            </button>
+          </div>
+          <button type="button" className={ui.button} onClick={() => setAsking(false)}>
+            Cancel
+          </button>
+        </Sheet>
       )}
       {help && <HelpSheet topic={help} onClose={() => setHelp(null)} />}
     </>

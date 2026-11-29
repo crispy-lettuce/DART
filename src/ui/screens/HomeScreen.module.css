@@ -84,3 +84,49 @@
 .empty {
   margin: 0;
 }
+
+.abandonBar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--gutter);
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+}
+
+.abandon {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sure {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.sure > * {
+  min-height: var(--tap-min);
+  font-size: var(--text-xs);
+}
+
+.otherRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+}
+
+.otherRow > a,
+.otherRow > button {
+  flex-shrink: 0;
+}
