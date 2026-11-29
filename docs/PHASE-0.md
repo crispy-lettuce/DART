@@ -1,6 +1,6 @@
 # Phase 0 – Foundations
 
-29 Nov 2026 · detail for phase 0 of `docs/PLAN.md` · status: **built, apart from the live deploy** (see section 10)
+29 Nov 2026 · detail for phase 0 of `docs/PLAN.md` · status: **done** (29 Nov 2026, see section 10)
 
 ## 1. Purpose and exit
 
@@ -212,14 +212,14 @@ Each becomes one named test (e.g. `[AC1] 9-dart leg averages 167.00`). The rest 
 
 ## 10. Progress
 
-**29 Nov 2026.** Steps 0.1–0.4 and 0.6–0.13 are done; 0.5 is built and tested but can't go live until the GitHub settings in section 8 are made. The P1–P10 defaults were used, since no other answer was given; each is pinned by tests, so changing one later is a small, visible change.
+**29 Nov 2026: phase 0 is done.** All steps (0.1–0.13) are complete and every exit check passes. The P1–P10 defaults were used, since no other answer was given; each is pinned by tests, so changing one later is a small, visible change.
 
 | Exit check | State |
 | --- | --- |
 | 1. `npm ci && npm run lint && npm run typecheck && npm test && npm run build` | Passes locally; `ci.yml` runs the same, plus the Playwright smoke test |
 | 2. All 16 spec checks as named tests | `src/engine/x01/spec-checks.test.ts`, all passing |
 | 3. Engine coverage ≥ 95%, engine isolated | 100% of lines; the 95% threshold is enforced by `vitest.config.ts`. Isolation is enforced by `tsconfig.engine.json`, ESLint rules and `tests/unit/engine-isolation.test.ts` |
-| 4. Installs and opens offline on the phone and tablet | Smoke test proves manifest, icons, service worker and offline reload in Chromium at phone and tablet sizes. **Waiting** for the repository to be public and Pages to be switched on (section 8), then a check on your devices |
+| 4. Installs and opens offline on the phone and tablet | Live at https://crispy-lettuce.github.io/DART/ (deployed from `main` by `deploy.yml`). Installed and opened offline on your devices, 29 Nov 2026. The smoke test also checks this in Chromium at phone and tablet sizes |
 | 5. `docs/DESIGN.md`, `src/ui/tokens.css`, contrast test | Done; P9 fixed with `#EF4A40` for red text at night |
 
 **Changes from the plan above, found while building:**
@@ -228,10 +228,15 @@ Each becomes one named test (e.g. `[AC1] 9-dart leg averages 167.00`). The rest 
 - Keypad visits store the "Game shot?" answer (`gameShot`) as raw input.
 - `throwerPlayerId` is optional on input events: the engine works out whose turn it is (P6) and rejects an event naming anyone else.
 - Undo only cancels darts and keypad visits (and the Submit after them, P10). Undoing a correction ("undo the edit") is left for phase 1b, where edits are built.
-- Checkout ranking, as built: fewest darts; preferred double; the override table (Double out); fewest bulls; no doubles as set-up darts; fewest trebles as set-up darts (so 60 is S20 D20, not a treble); most common double (D16, D20, D8, D12, D10, D18…); T20/T19 set-ups first. The result is in `docs/CHECKOUTS.md`, which a test keeps in step with the code. Five overrides so far (121, 124, 127, 133, 136).
+- Checkout ranking, as built: fewest darts; preferred double; the override table (Double out); fewest bulls; no doubles as set-up darts; fewest trebles as set-up darts (so 60 is S20 D20, not a treble); most common double (D16, D20, D8, D12, D10, D18…); T20/T19 set-ups first. The result is in `docs/CHECKOUTS.md`, which a test keeps in step with the code. The override table now holds 26 routes: 25 from two published checkout charts and 121 from the spec (see `docs/CHECKOUTS.md` for the sources and rule).
 - The "darts at a double?" question (R1) is also skipped when the visit started above 170 (180 for Master out), since no dart in it could have been at a finish.
 - Vite 8, Vitest 5, React 19.3, TypeScript 6.0 (typescript-eslint doesn't support 7 yet), Playwright 1.63, vite-plugin-pwa 2.0.
 
 **Known issue:** `npm audit` reports 4 moderate advisories in `workbox-build`'s dependencies (used only at build time by `vite-plugin-pwa`; nothing reaches the app). The suggested fix downgrades the plugin, so it is left until upstream updates.
 
-**Still needed from you:** the decisions and GitHub actions in section 8, and a look at `docs/CHECKOUTS.md`.
+**Settled from section 8:** the repository is public; `main` is the default branch and deploys to Pages; work arrives through pull requests from the session branch; no licence for now.
+
+**Deployment note:** the `github-pages` environment is set to "No restriction" for deployment branches. Its first rule only allowed the old session branch, which blocked the first deploy.
+
+**Carried into phase 1a:**
+- Any change you want to the P1–P10 defaults.

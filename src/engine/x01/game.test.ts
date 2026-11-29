@@ -291,7 +291,7 @@ describe('hints', () => {
 
   test('checkout route uses the darts left', () => {
     const s = solo({ startScore: 101 });
-    expect(routeLabel(hints(s.state()).checkout ?? [])).toBe('T17 BULL');
+    expect(routeLabel(hints(s.state()).checkout ?? [])).toBe('T20 S9 D16'); // charts avoid the bull with 3 darts
     s.darts('S1');
     expect(routeLabel(hints(s.state()).checkout ?? [])).toBe('T20 D20');
     s.darts('S1 S1');

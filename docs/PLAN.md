@@ -221,7 +221,7 @@ DART/
 
 Each phase ends with something you can install and use, and its acceptance checks pass in CI.
 
-### Phase 0 · Foundations (no visible app yet)
+### Phase 0 · Foundations (no visible app yet) · **done 29 Nov 2026**
 - Scaffold: Vite, React, TypeScript, lint, Vitest, Playwright, CI workflow, and deploying a placeholder page to GitHub Pages.
 - `DESIGN.md` and `tokens.css` from Option B.
 - Engine core: event types, `resolve()` (undo, correction, truncate), match layer (best of / first to, sets, starter rotation across sets, team rotation).
