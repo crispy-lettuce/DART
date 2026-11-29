@@ -233,6 +233,7 @@
 
 .entryShort {
   flex: 0 0 auto;
+  padding-left: var(--space-2);
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -712,4 +713,22 @@
 .statsTable td {
   font-size: 1.0625rem;
   font-weight: var(--weight-bold);
+}
+
+/* A short message over the dart grid, so it never squeezes the dart slots. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 12;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter));
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-fg);
+  color: var(--color-bg);
+  border-left: 4px solid var(--color-accent);
+  font-weight: var(--weight-bold);
+  pointer-events: none;
 }

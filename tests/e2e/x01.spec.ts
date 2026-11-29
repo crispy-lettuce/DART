@@ -187,7 +187,7 @@ test.describe('phone', () => {
     await dart(page, 'T20');
     await dart(page, 'T20');
     await dart(page, 'T19');
-    await expect(page.getByRole('status')).toHaveText('Bust');
+    await expect(page.getByLabel('Entry', { exact: true })).toContainText('Bust');
     await expect(score(page)).toHaveText('141');
     await page.getByRole('button', { name: 'Submit visit' }).click();
 
@@ -272,6 +272,21 @@ test.describe('phone', () => {
     await again.getByRole('button', { name: 'Submit visit' }).click();
     // Visit submitted: back to the saved mode.
     await expect(again.getByTestId('digits')).toBeVisible();
+  });
+
+  test('after three darts the grid waits for Submit or Undo', async ({ page }) => {
+    await startMatch(page, ['Alex']);
+    await useDarts(page);
+    for (const d of ['S10', 'S10', 'S3']) await dart(page, d);
+    await expect(page.getByText('Visit done:')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Single 20' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Miss' })).toBeDisabled();
+    await expect(page.getByLabel('This visit')).toContainText('S3');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Single 20' })).toBeEnabled();
+    await dart(page, 'S20');
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(score(page)).toHaveText('461');
   });
 
   test('bull-up asks who throws first', async ({ page }) => {
