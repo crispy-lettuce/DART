@@ -617,6 +617,9 @@ test.describe('tap the board', () => {
     const t20 = await at(page, 103, 0);
     await page.mouse.move(t20.x, t20.y, { steps: 4 });
     await expect(page.getByText('T20 · 60')).toBeVisible();
+    // The magnifier is above the finger (over the score if need be), not under it.
+    const lens = await page.getByText('T20 · 60').locator('..').boundingBox();
+    expect((lens?.y ?? 0) + (lens?.height ?? 0)).toBeLessThan(t20.y - 20);
     await page.mouse.up();
     await expect(slots).toContainText('T20');
     await expect(page.getByText('T20 · 60')).toHaveCount(0); // the magnifier goes away on release

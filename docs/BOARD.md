@@ -5,7 +5,7 @@
 ## Using it
 
 - In a match, switch to dart-by-dart entry, then tap the **board icon** in the entry bar (or Settings → Dart by dart → Dartboard). The choice is remembered; the grid icon switches back.
-- **Press and drag to aim, release to place.** While your finger is down, a magnifier above it shows the board up close with crosshairs, and names what you'd hit (e.g. "T20 · 60"). Lift outside the board for a miss; the Miss button works too.
+- **Press and drag to aim, release to place.** While your finger is down, a magnifier above it shows the board up close with crosshairs, and names what you'd hit (e.g. "T20 · 60"). It always sits above your finger, floating over the score above the board if need be; only where there's no room above (the very top of a screen) does it move beside the finger. It never goes under your hand. Lift outside the board for a miss; the Miss button works too.
 - Each dart is marked with a numbered dot. The checkout route's next dart is outlined on the board, as on the grid.
 - After three darts the board greys out until Submit or Undo, as the grid does. Submit with fewer darts counts the rest as misses ("+2 misses").
 
