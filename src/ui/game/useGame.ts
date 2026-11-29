@@ -16,16 +16,21 @@ export interface LoadedGame {
  */
 export function useGame(id: string) {
   const [loaded, setLoaded] = useState<LoadedGame | null | undefined>(undefined);
+  /** A load or save that failed: shown on screen instead of failing silently. */
+  const [failure, setFailure] = useState<string | null>(null);
   const [digits, setDigitsState] = useState('');
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     let live = true;
-    void Promise.all([loadGame(db, id), loadDraft(db, id)]).then(([g, d]) => {
-      if (!live) return;
-      setLoaded(g ?? null);
-      setDigitsState(d);
-    });
+    Promise.all([loadGame(db, id), loadDraft(db, id)]).then(
+      ([g, d]) => {
+        if (!live) return;
+        setLoaded(g ?? null);
+        setDigitsState(d);
+      },
+      (e: unknown) => live && setFailure(describe(e)),
+    );
     return () => {
       live = false;
     };
@@ -38,9 +43,15 @@ export function useGame(id: string) {
   }, []);
 
   const send = useCallback(
-    (input: GameInput): Promise<{ ok: true; replay: X01Replay } | { ok: false; error: AppendError }> =>
+    (input: GameInput): Promise<{ ok: true; replay: X01Replay } | { ok: false; error: AppendError | 'storageError' }> =>
       enqueue(async () => {
-        const r = await appendInput(db, id, input);
+        let r;
+        try {
+          r = await appendInput(db, id, input);
+        } catch (e) {
+          setFailure(describe(e));
+          return { ok: false as const, error: 'storageError' as const };
+        }
         if (!r.ok) return r;
         setLoaded({ game: r.game, events: r.events, replay: r.replay });
         if (input.kind === 'visit' || input.kind === 'undo') setDigitsState('');
@@ -57,10 +68,15 @@ export function useGame(id: string) {
   const setDigits = useCallback(
     (d: string) => {
       setDigitsState(d);
-      return saveDraft(db, id, d);
+      return saveDraft(db, id, d).catch((e: unknown) => setFailure(describe(e)));
     },
     [id],
   );
 
-  return { loaded, send, digits, setDigits };
+  return { loaded, send, digits, setDigits, failure };
+}
+
+export function describe(e: unknown): string {
+  if (e instanceof Error) return `${e.name}: ${e.message}`;
+  return String(e);
 }

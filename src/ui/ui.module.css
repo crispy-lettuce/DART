@@ -206,3 +206,21 @@
 .dot {
   color: var(--color-accent-text);
 }
+
+.alert {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--gutter);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.alert span {
+  flex: 1;
+}
