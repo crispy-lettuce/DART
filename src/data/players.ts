@@ -1,5 +1,6 @@
 import type { NumberSegment } from '../engine';
 import type { DartDb, PlayerRecord } from './db';
+import { markDirty } from './sync/outbox';
 
 export const MAX_NAME_LENGTH = 24;
 
@@ -19,9 +20,13 @@ export async function addPlayer(
     name,
     archived: false,
     createdAt: now,
+    updatedAt: now,
     ...(input.preferredDouble === undefined ? {} : { preferredDouble: input.preferredDouble }),
   };
-  await db.players.add(player);
+  await db.transaction('rw', db.players, db.outbox, async () => {
+    await db.players.add(player);
+    await markDirty(db, [{ kind: 'player', key: player.id }]);
+  });
   return player;
 }
 
@@ -29,11 +34,12 @@ export async function updatePlayer(
   db: DartDb,
   id: string,
   changes: { name?: string; preferredDouble?: NumberSegment | 25 | null; archived?: boolean },
+  now = Date.now(),
 ): Promise<void> {
-  await db.transaction('rw', db.players, async () => {
+  await db.transaction('rw', db.players, db.outbox, async () => {
     const p = await db.players.get(id);
     if (!p) throw new Error('No such player');
-    const next: PlayerRecord = { ...p };
+    const next: PlayerRecord = { ...p, updatedAt: now };
     if (changes.name !== undefined) {
       const name = cleanName(changes.name);
       if (!name) throw new Error('A player needs a name');
@@ -43,6 +49,7 @@ export async function updatePlayer(
     else if (changes.preferredDouble !== undefined) next.preferredDouble = changes.preferredDouble;
     if (changes.archived !== undefined) next.archived = changes.archived;
     await db.players.put(next);
+    await markDirty(db, [{ kind: 'player', key: id }]);
   });
 }
 

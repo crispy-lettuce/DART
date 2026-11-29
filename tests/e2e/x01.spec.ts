@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, type Route, expect, test } from '@playwright/test';
 
 /** Adds guests at setup and starts the match. */
 async function startMatch(page: Page, names: string[], opts: { legs?: number; starter?: 'Random' | 'Bull-up' } = {}) {
@@ -391,5 +391,99 @@ test.describe('matches left unfinished', () => {
     await page.getByRole('button', { name: /^Abandon/ }).click();
     await page.getByRole('button', { name: 'Yes, abandon' }).click();
     await expect(page.getByRole('link', { name: /Resume X01/ })).toHaveCount(0);
+  });
+});
+
+test.describe('backup', () => {
+  /** A tiny stand-in for the backup server, shared by two browser contexts. */
+  function fakeServer() {
+    const vaults = new Map<
+      string,
+      Map<string, { kind: string; key: string; data: unknown; ts: number; seq: number }>
+    >();
+    let seq = 0;
+    const calls: string[] = [];
+    const handler = async (route: Route) => {
+      const url = route.request().url();
+      const fn = url.split('/rpc/')[1] ?? '';
+      const body = route.request().postDataJSON() as {
+        p_key: string;
+        p_items?: { kind: string; key: string; data: unknown; ts: number }[];
+        p_since?: number;
+      };
+      calls.push(fn);
+      const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+      if (route.request().method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: { ...headers, 'access-control-allow-headers': '*' } });
+      let result: unknown;
+      if (fn === 'sync_push') {
+        const v = vaults.get(body.p_key) ?? new Map();
+        vaults.set(body.p_key, v);
+        for (const it of body.p_items ?? [])
+          if (!v.has(`${it.kind}:${it.key}`) || it.kind !== 'event')
+            v.set(`${it.kind}:${it.key}`, { ...it, seq: ++seq });
+        result = { accepted: body.p_items?.length ?? 0, conflicts: [] };
+      } else if (fn === 'sync_pull') {
+        const v = vaults.get(body.p_key);
+        const items = [...(v?.values() ?? [])].filter((i) => i.seq > (body.p_since ?? 0)).sort((a, b) => a.seq - b.seq);
+        result = { exists: !!v, items, max_seq: items.at(-1)?.seq ?? body.p_since ?? 0, more: false };
+      } else result = vaults.delete(body.p_key);
+      return route.fulfill({ status: 200, headers, body: JSON.stringify(result) });
+    };
+    return { handler, vaults, calls };
+  }
+
+  test('turn on, then restore on a second device', async ({ page, browser }) => {
+    const server = fakeServer();
+    await page.route('**/rest/v1/rpc/*', server.handler);
+
+    // Device 1: add a player, then turn backup on.
+    await page.goto('./#/more/players');
+    await page.getByRole('button', { name: '+ Add player' }).click();
+    await page.getByLabel('Name').fill('Robin');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.goto('./#/more');
+    await expect(page.getByTestId('backup-status')).toContainText('Backup is off');
+    expect(server.calls).toEqual([]); // nothing leaves the device until you turn it on
+    await page.getByRole('button', { name: 'Turn on automatic backup' }).click();
+    await page.getByRole('button', { name: 'Turn on backup' }).click();
+    const code = (await page.getByTestId('recovery-code').innerText()).trim();
+    expect(code).toMatch(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
+    await page.getByRole('button', { name: /saved it/ }).click();
+    await expect(page.getByTestId('backup-status')).toContainText('Backed up', { timeout: 15_000 });
+    expect(server.calls).toContain('sync_push');
+    expect(JSON.stringify([...server.vaults.values()])).not.toContain(code.replaceAll('-', '').toLowerCase());
+
+    // Device 2: a fresh browser profile restores with the code.
+    const ctx2 = await browser.newContext();
+    await ctx2.route('**/rest/v1/rpc/*', server.handler);
+    const second = await ctx2.newPage();
+    await second.goto('./#/more');
+    await second.getByRole('button', { name: 'Restore from a recovery code' }).click();
+    await second.getByLabel('Recovery code').fill('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH');
+    await second.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(second.getByRole('alert')).toContainText('No backup found');
+    await second.getByLabel('Recovery code').fill(code);
+    await second.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(second.getByTestId('backup-status')).toContainText('Backed up', { timeout: 15_000 });
+    await second.goto('./#/more/players');
+    await expect(second.getByRole('button', { name: /Robin/ })).toBeVisible();
+
+    // Turning it off with delete removes the online copy.
+    await page.getByRole('button', { name: 'Turn off backup' }).click();
+    await page.getByRole('button', { name: 'Turn off and delete the online copy' }).click();
+    await expect(page.getByTestId('backup-status')).toContainText('Backup is off');
+    expect(server.vaults.size).toBe(0);
+    await ctx2.close();
+  });
+
+  test('offline: the app says so and keeps working', async ({ page, context }) => {
+    await page.route('**/rest/v1/rpc/*', (route) => route.abort('internetdisconnected'));
+    await page.goto('./#/more');
+    await page.getByRole('button', { name: 'Turn on automatic backup' }).click();
+    await page.getByRole('button', { name: 'Turn on backup' }).click();
+    await page.getByRole('button', { name: /saved it/ }).click();
+    await expect(page.getByTestId('backup-status')).toContainText('Offline', { timeout: 15_000 });
+    void context;
   });
 });
