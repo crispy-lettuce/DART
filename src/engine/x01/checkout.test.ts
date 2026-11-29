@@ -50,7 +50,7 @@ describe('checkout finder', () => {
       const expected = truth.get(s) ?? new Set<string>();
       const found = new Set(allCheckouts(s, 3, rule).map(routeLabel));
       expect(found, `score ${s}`).toEqual(expected);
-      const best = bestCheckout(s, 3, rule);
+      const best = bestCheckout(s, 3, rule, { ignoreOverrides: true });
       if (expected.size === 0) {
         expect(best).toBeNull();
         expect(canFinish(s, 3, rule)).toBe(false);
@@ -105,12 +105,32 @@ describe('checkout finder', () => {
     expect(routeLabel(bestCheckout(121, 3, 'double', { ignoreOverrides: true }) ?? [])).not.toBe('T20 T11 D14');
   });
 
-  test('every override is a legal route of the fewest darts', () => {
-    for (const [s, text] of Object.entries(CHECKOUT_OVERRIDES)) {
-      const legal = new Set(allCheckouts(Number(s), 3, 'double').map(routeLabel));
-      expect(legal.has(text), `${s}: ${text}`).toBe(true);
-      expect(text.split(' ').length).toBe(minDartsToFinish(Number(s), 'double'));
+  test('every override is a legal route; one dart more than the fewest only to avoid the bull', () => {
+    for (const [s, { route, source }] of Object.entries(CHECKOUT_OVERRIDES)) {
+      const score = Number(s);
+      const legal = new Set(allCheckouts(score, 3, 'double').map(routeLabel));
+      expect(legal.has(route), `${s}: ${route}`).toBe(true);
+      const min = minDartsToFinish(score, 'double') ?? 0;
+      const darts = route.split(' ').length;
+      if (darts === min) continue;
+      expect(darts, `${s}: ${route}`).toBe(min + 1);
+      expect(source).toBe('both charts avoid the bull');
+      expect(route).not.toContain('BULL');
+      expect(routeLabel(bestCheckout(score, min, 'double') ?? [])).toContain('BULL');
     }
+  });
+
+  test('a longer override applies only when the darts left allow it', () => {
+    expect(routeLabel(bestCheckout(110, 3, 'double') ?? [])).toBe('T20 S18 D16');
+    expect(routeLabel(bestCheckout(110, 2, 'double') ?? [])).toBe('T20 BULL');
+  });
+
+  test('routes taken from the charts', () => {
+    const route = (s: number) => routeLabel(bestCheckout(s, 3, 'double') ?? []);
+    expect(route(129)).toBe('T19 T16 D12');
+    expect(route(99)).toBe('T19 S10 D16');
+    expect(route(64)).toBe('T16 D8');
+    expect(route(170)).toBe('T20 T20 BULL');
   });
 
   test('nonsense scores have no route', () => {

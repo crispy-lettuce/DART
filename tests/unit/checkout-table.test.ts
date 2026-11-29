@@ -16,7 +16,8 @@ function table(): string {
     const route = bestCheckout(s, 3, 'double');
     if (!route) continue;
     const ranked = bestCheckout(s, 3, 'double', { ignoreOverrides: true });
-    const source = s in CHECKOUT_OVERRIDES ? `override (ranking: ${routeLabel(ranked ?? [])})` : '';
+    const o = CHECKOUT_OVERRIDES[s];
+    const source = o ? `${o.source} (ranking: ${routeLabel(ranked ?? [])})` : '';
     rows.push(`| ${s} | ${routeLabel(route)} | ${source} |`);
   }
   return [
@@ -25,11 +26,26 @@ function table(): string {
     'Generated from the engine by `tests/unit/checkout-table.test.ts`; do not edit by hand.',
     '',
     'This is what the scoreboard suggests with 3 darts in hand and no preferred double. Routes come from the',
-    'ranking in `src/engine/x01/checkout.ts`, except the rows marked "override", which come from',
-    "`src/engine/x01/checkout-overrides.ts`. A player's preferred double is used instead whenever it needs no",
-    'extra dart. Master out and Straight out use the same ranking without overrides.',
+    'ranking in `src/engine/x01/checkout.ts`, except rows with a note, which come from',
+    '`src/engine/x01/checkout-overrides.ts`:',
     '',
-    '**To review:** mark any route you would never throw, and what you would throw instead.',
+    '- **both charts**: the Darts501 chart and the William Hill checkout table give this route first, and our ranking',
+    '  gave another (shown in brackets).',
+    '- **both charts avoid the bull**: both charts throw three darts here rather than finish on the bull in two; they',
+    '  differ on the route, so the one our ranking prefers is used. With two darts left the bull finish is suggested.',
+    '- **one chart**: kept from the first table; Darts501 agrees, William Hill differs.',
+    "- **spec**: the spec's own example.",
+    '',
+    "A player's preferred double is used instead whenever it needs no extra dart. Master out and Straight out use",
+    'the same ranking without overrides.',
+    '',
+    'Sources: [Darts501 checkout chart](https://darts501.com/Check.html) and',
+    '[William Hill darts checkout table](https://news.williamhill.com/darts/checkout-table/), compared 29 Nov 2026.',
+    'Of the 104 finishes from 60 to 170 that both charts cover, both agree with the ranking on 54. Where the two',
+    'charts disagree with each other, the ranking is kept.',
+    '',
+    'Nothing here needs judging route by route. If a suggestion looks wrong at the board, note the score and what',
+    'you would throw instead.',
     '',
     `No checkout (Double out): ${bogeyNumbers('double').join(', ')}.`,
     '',

@@ -156,7 +156,7 @@ function isPreferred(d: Dart, preferred: number): boolean {
 const overrideCache = new Map<number, Route>();
 function overrideFor(left: number): Route | undefined {
   if (overrideCache.size === 0) {
-    for (const [s, text] of Object.entries(CHECKOUT_OVERRIDES)) overrideCache.set(Number(s), parseDarts(text));
+    for (const [s, o] of Object.entries(CHECKOUT_OVERRIDES)) overrideCache.set(Number(s), parseDarts(o.route));
   }
   return overrideCache.get(left);
 }
@@ -172,7 +172,8 @@ export interface CheckoutOptions {
  * The suggested route, or null when the score can't be finished with the darts left.
  *
  * Ranking: fewest darts; then ending on the player's preferred double; then (Double
- * out only) the hand-picked route for well-known finishes; then fewest bulls; then no
+ * out only) the route from published charts, if it fits in the darts left (see
+ * checkout-overrides.ts); then fewest bulls; then no
  * double as a set-up dart; then fewest trebles as set-ups (a single that leaves a double
  * is safer); then the most common finishing double; then T20/T19 set-ups first, with
  * the biggest set-up dart thrown first.
@@ -190,8 +191,9 @@ export function bestCheckout(
   const onPreferred =
     preferred === undefined ? [] : routes.filter((r) => isPreferred(r[r.length - 1] as Dart, preferred));
   if (onPreferred.length === 0 && rule === 'double' && options.ignoreOverrides !== true) {
+    // An override may use one dart more than the fewest, to avoid needing the bull.
     const o = overrideFor(left);
-    if (o && o.length === need) return o;
+    if (o && o.length <= dartsLeft) return o;
   }
   const pool = onPreferred.length > 0 ? onPreferred : routes;
   let best = pool[0] ?? null;

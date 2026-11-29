@@ -228,7 +228,7 @@ Each becomes one named test (e.g. `[AC1] 9-dart leg averages 167.00`). The rest 
 - Keypad visits store the "Game shot?" answer (`gameShot`) as raw input.
 - `throwerPlayerId` is optional on input events: the engine works out whose turn it is (P6) and rejects an event naming anyone else.
 - Undo only cancels darts and keypad visits (and the Submit after them, P10). Undoing a correction ("undo the edit") is left for phase 1b, where edits are built.
-- Checkout ranking, as built: fewest darts; preferred double; the override table (Double out); fewest bulls; no doubles as set-up darts; fewest trebles as set-up darts (so 60 is S20 D20, not a treble); most common double (D16, D20, D8, D12, D10, D18…); T20/T19 set-ups first. The result is in `docs/CHECKOUTS.md`, which a test keeps in step with the code. Five overrides so far (121, 124, 127, 133, 136).
+- Checkout ranking, as built: fewest darts; preferred double; the override table (Double out); fewest bulls; no doubles as set-up darts; fewest trebles as set-up darts (so 60 is S20 D20, not a treble); most common double (D16, D20, D8, D12, D10, D18…); T20/T19 set-ups first. The result is in `docs/CHECKOUTS.md`, which a test keeps in step with the code. The override table now holds 26 routes: 25 from two published checkout charts and 121 from the spec (see `docs/CHECKOUTS.md` for the sources and rule).
 - The "darts at a double?" question (R1) is also skipped when the visit started above 170 (180 for Master out), since no dart in it could have been at a finish.
 - Vite 8, Vitest 5, React 19.3, TypeScript 6.0 (typescript-eslint doesn't support 7 yet), Playwright 1.63, vite-plugin-pwa 2.0.
 
@@ -239,5 +239,4 @@ Each becomes one named test (e.g. `[AC1] 9-dart leg averages 167.00`). The rest 
 **Deployment note:** the `github-pages` environment is set to "No restriction" for deployment branches. Its first rule only allowed the old session branch, which blocked the first deploy.
 
 **Carried into phase 1a:**
-- A look at `docs/CHECKOUTS.md` (the override table can change at any time).
 - Any change you want to the P1–P10 defaults.
