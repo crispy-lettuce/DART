@@ -10,8 +10,6 @@ import ui from '../ui.module.css';
 import styles from './HomeScreen.module.css';
 import { BackupReminder } from './BackupReminder';
 
-const LATER = ['Killer'];
-
 function when(ms: number | undefined): string {
   if (ms === undefined) return '';
   const d = new Date(ms);
@@ -109,12 +107,10 @@ export function HomeScreen() {
             <span className={styles.tileName}>Practice</span>
             <span>Games</span>
           </Link>
-          {LATER.map((name) => (
-            <div key={name} className={styles.tileLater}>
-              <span className={styles.tileName}>{name}</span>
-              <span>Coming soon</span>
-            </div>
-          ))}
+          <Link to="/play/killer" className={styles.tileMain}>
+            <span className={styles.tileName}>Killer</span>
+            <span>Party game</span>
+          </Link>
         </div>
       </section>
 

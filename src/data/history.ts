@@ -1,4 +1,5 @@
 import {
+  describeKiller,
   describeRandomCheckout,
   describeScore,
   isRoundsGame,
@@ -40,6 +41,7 @@ export function matchTitle(game: GameRecord): string {
 
 /** "2–1" legs (or sets, for a match played in sets), in setup order. */
 export function scoreLine(state: AnyState): string {
+  if (state.kind === 'killer') return state.players.map((p) => (p.out ? 'out' : p.lives)).join(' · ');
   if (state.kind === 'randomcheckout') {
     return state.players
       .map((p) => (state.settings.mode === 'race' ? `${p.stage}/${state.sequence.length}` : p.points))
@@ -63,6 +65,7 @@ export function gameShort(game: GameRecord): string {
   if (game.type === 'checkout121') return describeCheckout(game.settings);
   if (game.type === 'score') return describeScore(game.settings);
   if (game.type === 'randomcheckout') return describeRandomCheckout(game.settings);
+  if (game.type === 'killer') return describeKiller(game.settings);
   return describePractice(game.type, game.settings);
 }
 
@@ -75,5 +78,6 @@ export function gameLabel(game: GameRecord): string {
   if (game.type === 'checkout121') return describeCheckout(game.settings);
   if (game.type === 'score') return describeScore(game.settings);
   if (game.type === 'randomcheckout') return describeRandomCheckout(game.settings);
+  if (game.type === 'killer') return describeKiller(game.settings);
   return describePractice(game.type, game.settings);
 }

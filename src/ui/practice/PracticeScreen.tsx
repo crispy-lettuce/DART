@@ -78,7 +78,8 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
       game.type === 'cricket' ||
       game.type === 'checkout121' ||
       game.type === 'score' ||
-      game.type === 'randomcheckout'
+      game.type === 'randomcheckout' ||
+      game.type === 'killer'
     )
       return;
     const g = await createGame(db, {

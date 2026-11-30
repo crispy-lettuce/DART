@@ -208,6 +208,9 @@ export function SetupScreen() {
         <Link to="/play/practice" className={ui.button}>
           Practice games
         </Link>
+        <Link to="/play/killer" className={ui.button}>
+          Party games: Killer
+        </Link>
       </section>
 
       <PlayerSeats seats={seats} setSeats={setSeats} />

@@ -9,6 +9,7 @@ import { PlayersScreen } from '../ui/screens/PlayersScreen';
 import { HistoryScreen } from '../ui/history/HistoryScreen';
 import { MatchReport } from '../ui/history/MatchReport';
 import { Placeholder } from '../ui/screens/Placeholder';
+import { KillerSetup } from '../ui/practice/KillerSetup';
 import { PracticeHub } from '../ui/practice/PracticeHub';
 import { PracticeSetup } from '../ui/practice/PracticeSetup';
 import { SetupScreen } from '../ui/screens/SetupScreen';
@@ -26,6 +27,7 @@ const router = createHashRouter([
     children: [
       { index: true, element: <HomeScreen /> },
       { path: 'play', element: <SetupScreen /> },
+      { path: 'play/killer', element: <KillerSetup /> },
       { path: 'play/practice', element: <PracticeHub /> },
       { path: 'play/practice/:game', element: <PracticeSetup /> },
       {

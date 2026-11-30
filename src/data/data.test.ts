@@ -376,3 +376,39 @@ describe('Random Checkout games and seeds', () => {
     expect((await db.events.get([g.id, 1]))?.event).toMatchObject({ kind: 'start', seed: expect.any(Number) });
   });
 });
+
+describe('Killer games', () => {
+  const killer = (o: Record<string, unknown> = {}) =>
+    ({
+      type: 'killer',
+      settings: {
+        numbers: [20, 19],
+        lives: 2,
+        hitsToKill: 1,
+        ring: 'doubles',
+        ownNumber: 'costsLife',
+        loseStatus: false,
+        firstStarter: { kind: 'chosen', index: 0 },
+        ...o,
+      },
+      participants: setup().participants,
+      names: setup().names,
+    }) as unknown as Parameters<typeof createGame>[1];
+  const throwDarts = async (id: string, darts: string) => {
+    for (const d of darts.split(' ')) {
+      if (d === '/') await appendInput(db, id, { kind: 'submit' });
+      else await appendInput(db, id, { kind: 'dart', dart: parseDart(d) });
+    }
+  };
+
+  test('is saved, replayed by the Killer rules, summarised by lives, and records its winner', async () => {
+    const g = await createGame(db, killer());
+    expect(g).toMatchObject({ type: 'killer', summary: 'Alex 2 ♥ · Sam 2 ♥' });
+    await throwDarts(g.id, 'D20 D19 M /');
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 2 ♥ · Sam 1 ♥');
+    expect((await loadGame(db, g.id))?.replay.state.kind).toBe('killer');
+    await throwDarts(g.id, 'M M M / D19 /');
+    expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a', summary: 'Alex 2 ♥ · Sam out' });
+    expect(await appendInput(db, g.id, { kind: 'visit', total: 60 })).toMatchObject({ ok: false });
+  });
+});
