@@ -6,6 +6,7 @@ import { appendInput, participantName } from '../../data/games';
 import type { GameRecord } from '../../data/db';
 import ui from '../ui.module.css';
 import styles from './HomeScreen.module.css';
+import { BackupReminder } from './BackupReminder';
 
 const LATER = ['Cricket', 'Practice', 'Killer'];
 
@@ -86,6 +87,8 @@ export function HomeScreen() {
           </ul>
         </section>
       )}
+
+      <BackupReminder />
 
       <section className={ui.section} aria-labelledby="quick">
         <h2 id="quick" className={ui.label}>

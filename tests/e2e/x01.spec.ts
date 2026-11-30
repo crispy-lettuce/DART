@@ -693,3 +693,86 @@ test.describe('tap the board', () => {
     await expect(page.locator('[data-testid="board"] path[stroke-width="3"]')).toHaveCount(1);
   });
 });
+
+test.describe('your data', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'phone layout only');
+
+  test('save a backup file, import it on a second device, export a CSV, delete everything', async ({
+    page,
+    browser,
+  }) => {
+    await startMatch(page, ['Alex', 'Sam']);
+    await useKeypad(page);
+    await visit(page, 100);
+    await visit(page, 60);
+    await page.getByRole('button', { name: 'Leave game' }).click();
+
+    await page.goto('./#/more');
+    const download = page.waitForEvent('download');
+    await page
+      .getByRole('button', { name: /backup file/ })
+      .first()
+      .click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^dart-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    const path = await file.path();
+
+    const csvDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download every visit (CSV)' }).click();
+    const csv = await csvDownload;
+    expect(csv.suggestedFilename()).toMatch(/\.csv$/);
+    const { readFile } = await import('node:fs/promises');
+    const csvText = await readFile(await csv.path(), 'utf8');
+    expect(csvText.split('\r\n').filter(Boolean)).toHaveLength(3);
+
+    // A second device imports the file.
+    const ctx2 = await browser.newContext();
+    const second = await ctx2.newPage();
+    await second.goto('./#/more');
+    await second.getByLabel('Backup file to import').setInputFiles(path);
+    const ask = second.getByRole('dialog', { name: 'Import this backup?' });
+    await expect(ask).toContainText('1 match');
+    await ask.getByRole('button', { name: 'Import' }).click();
+    await expect(second.getByRole('status').filter({ hasText: 'Imported' })).toContainText('Imported 1 match');
+    await second.goto('./');
+    await expect(second.getByRole('link', { name: /Resume X01/ })).toContainText('Alex 401 · Sam 441');
+    // Importing a non-backup file is refused.
+    await second.goto('./#/more');
+    await second
+      .getByLabel('Backup file to import')
+      .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
+    await expect(second.getByRole('alert')).toContainText("isn't a DART backup");
+    await ctx2.close();
+
+    // Delete everything, only after typing DELETE.
+    await page.getByRole('button', { name: 'Delete all data…' }).click();
+    const del = page.getByRole('dialog', { name: 'Delete all data?' });
+    await expect(del.getByRole('button', { name: 'Delete everything' })).toBeDisabled();
+    await del.getByLabel('Type DELETE to confirm').fill('delete');
+    await expect(del.getByRole('button', { name: 'Delete everything' })).toBeDisabled();
+    await del.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await del.getByRole('button', { name: 'Delete everything' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'deleted' })).toBeVisible();
+    await page.goto('./');
+    await expect(page.getByRole('link', { name: /Resume X01/ })).toHaveCount(0);
+  });
+
+  test('Home reminds you to back up once a match is finished, until you do', async ({ page }) => {
+    await page.goto('./#/play');
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByLabel('New name').fill('Alex');
+    await page.getByRole('button', { name: 'Guest, this game' }).click();
+    await page.getByRole('button', { name: 'Custom' }).click();
+    await page.getByLabel(/Custom score/).fill('101');
+    await page.getByRole('button', { name: 'Fewer legs' }).click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await useKeypad(page);
+    await visit(page, 60);
+    await checkout(page, 41, 2, 1);
+    await page.getByRole('button', { name: 'Home' }).click();
+    const reminder = page.getByRole('region', { name: 'Backup reminder' });
+    await expect(reminder).toContainText('never saved a backup');
+    await reminder.getByRole('button', { name: 'Remind me later' }).click();
+    await expect(reminder).toHaveCount(0);
+  });
+});

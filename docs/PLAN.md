@@ -246,7 +246,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - **Tap-the-board entry (board component in mm, magnifier, dot positions saved) and the match heatmap: done, see `docs/BOARD.md`.**
 - Match stats screen: summary, heatmap and score bands.
 - **History with the full scoresheet; editing a visit, with a warning when the outcome changes (R7): done, see `docs/HISTORY.md`.**
-- **Automatic backup (done: `docs/SYNC.md`)**; manual backup export/import (schema version and confirm before replace), CSV export, typed DELETE reset.
+- **Automatic backup, manual backup file (export/import, merge), CSV export, typed DELETE reset and the 30-day reminder: done, see `docs/SYNC.md`.**
 - **Exit:** every phase 1 spec check passes; a backup made on the phone restores on the tablet.
 
 ### Phase 2 · Cricket/Tactics, Killer and the 9 practice games
