@@ -143,3 +143,52 @@ test('the dartboard works for practice games, and settings offer it', async ({ p
   await expect(page.getByText('Dartboard', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Show checkout')).toHaveCount(0);
 });
+
+test('121 Checkout: finish and the target goes up, a bust, a failed attempt, the result and the report', async ({
+  page,
+}) => {
+  await page.goto('./#/play/practice/checkout121');
+  await addGuests(page, ['Alex']);
+  await expect(page.getByRole('spinbutton', { name: 'Start score' })).toHaveValue('121');
+  // A short game: 3 darts an attempt, 2 attempts, no safehouse.
+  await page.getByRole('group', { name: 'Darts per attempt' }).getByText('3', { exact: true }).click();
+  await page.getByRole('group', { name: 'Safehouse' }).getByText('Off').click();
+  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Fewer attempts' }).click(); // 10 → 2
+  await start(page);
+  await expect(page.getByTestId('remaining')).toHaveText('121');
+  await expect(page.getByLabel('Checkout suggestion')).toContainText('T20');
+
+  // Attempt 1: finish 121 with T20 T11 D14. The visit locks until Submit.
+  await visit(page, ['T20', 'T11', 'D14'], false);
+  await expect(page.getByText('Finished: Submit')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('122');
+  await expect(page.getByTestId('remaining')).toHaveText('122');
+
+  // Attempt 2 (122): 60 + 60 leaves 2, and the third T20 goes below zero: a bust, which uses the attempt up.
+  await visit(page, ['T20', 'T20', 'T20'], false);
+  await expect(page.getByLabel('Entry', { exact: true }).getByText('Bust')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Highest target/ })).toContainText('121');
+  await page.getByRole('button', { name: 'Home' }).click();
+
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /121 Checkout/ }).click();
+  await expect(page.getByRole('heading', { name: 'Attempts' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'T20 T11 D14' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Edit visit/ })).toHaveCount(0);
+});
+
+test('121 Checkout shows on the hub and survives closing the app mid-visit', async ({ page }) => {
+  await page.goto('./#/play/practice');
+  await expect(page.getByRole('link', { name: /121 Checkout/ })).toBeVisible();
+  await page.getByRole('link', { name: /121 Checkout/ }).click();
+  await addGuests(page, ['Alex']);
+  await start(page);
+  await dart(page, 'T20');
+  await expect(page.getByTestId('remaining')).toHaveText('61');
+  await page.reload();
+  await expect(page.getByTestId('remaining')).toHaveText('61');
+  await expect(page.getByLabel('This visit').getByText('T20')).toBeVisible();
+});

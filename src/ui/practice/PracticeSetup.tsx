@@ -9,10 +9,12 @@ import {
   type AtcSettings,
   ALL_DOUBLES,
   type BobsSettings,
+  type CheckoutSettings,
+  CHECKOUT_TARGET_MAX,
+  CHECKOUT_TARGET_MIN,
   type DoublesSettings,
   type Participant,
   type PracticeSettings,
-  type PracticeType,
 } from '../../engine';
 import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
@@ -24,11 +26,12 @@ import {
   InProgressSheet,
   PlayerSeats,
   type Seat,
+  Stepper,
   randomIndex,
   restoreSeats,
 } from '../screens/setupParts';
 import styles from './practice.module.css';
-import { helpCard, practiceTitle, PRACTICE_HELP } from './text';
+import { type PracticeGameId, helpCard, practiceTitle, PRACTICE_HELP } from './text';
 
 type StarterMode = 'first' | 'random' | 'bullUp';
 
@@ -44,6 +47,11 @@ interface Saved {
   picked: number[];
   order: 'ascending' | 'random';
   endBelowZero: boolean;
+  start: number;
+  dartsPerAttempt: number;
+  safehouse: number | null;
+  increase: number;
+  attempts: number;
 }
 
 const DEFAULTS: Saved = {
@@ -57,11 +65,16 @@ const DEFAULTS: Saved = {
   picked: [...ALL_DOUBLES],
   order: 'ascending',
   endBelowZero: true,
+  start: 121,
+  dartsPerAttempt: 9,
+  safehouse: 3,
+  increase: 1,
+  attempts: 10,
 };
 
 export function PracticeSetup() {
   const { game } = useParams();
-  const kind = (['atc', 'doubles', 'bobs27'] as const).find((k) => k === game);
+  const kind = (['atc', 'doubles', 'bobs27', 'checkout121'] as const).find((k) => k === game);
   if (!kind) {
     return (
       <>
@@ -75,7 +88,7 @@ export function PracticeSetup() {
   return <Setup key={kind} kind={kind} />;
 }
 
-function Setup({ kind }: { kind: PracticeType }) {
+function Setup({ kind }: { kind: PracticeGameId }) {
   const navigate = useNavigate();
   const players = usePlayers();
   const unfinished = useUnfinished();
@@ -101,7 +114,10 @@ function Setup({ kind }: { kind: PracticeType }) {
   }, [players, loaded, savedKey]);
 
   const doublesOk = kind !== 'doubles' || s.which === 'all' || s.picked.length > 0;
-  const canStart = seats.length > 0 && doublesOk && !busy;
+  const startOk =
+    kind !== 'checkout121' ||
+    (Number.isInteger(s.start) && s.start >= CHECKOUT_TARGET_MIN && s.start <= CHECKOUT_TARGET_MAX);
+  const canStart = seats.length > 0 && doublesOk && startOk && !busy;
   const first = seats[0]?.name ?? 'First player';
 
   const start = async () => {
@@ -114,6 +130,14 @@ function Setup({ kind }: { kind: PracticeType }) {
         members: [{ id: x.id, ...(x.preferredDouble === undefined ? {} : { preferredDouble: x.preferredDouble }) }],
       }));
       const firstStarter = s.starter === 'first' ? ({ kind: 'chosen', index: 0 } as const) : { kind: s.starter };
+      const checkout: CheckoutSettings = {
+        start: s.start,
+        dartsPerAttempt: s.dartsPerAttempt,
+        safehouse: s.safehouse,
+        increase: s.increase,
+        attempts: s.attempts,
+        firstStarter,
+      };
       const settings: PracticeSettings =
         kind === 'atc'
           ? ({
@@ -132,7 +156,12 @@ function Setup({ kind }: { kind: PracticeType }) {
             : ({ endBelowZero: s.endBelowZero, firstStarter } satisfies BobsSettings);
       const names = Object.fromEntries(seats.map((x) => [x.id, x.name]));
       const created = await withTimeout(
-        createGame(db, { type: kind, settings, participants, names }),
+        createGame(
+          db,
+          kind === 'checkout121'
+            ? { type: kind, settings: checkout, participants, names }
+            : { type: kind, settings, participants, names },
+        ),
         'Saving the new game',
       );
       if (s.starter === 'random' && seats.length > 1) {
@@ -277,6 +306,60 @@ function Setup({ kind }: { kind: PracticeType }) {
             />
           </label>
         </section>
+      )}
+
+      {kind === 'checkout121' && (
+        <>
+          <Group title="Start score" onHelp={() => setHelp(true)}>
+            <label className={screens.inline}>
+              <span>
+                {CHECKOUT_TARGET_MIN}–{CHECKOUT_TARGET_MAX}
+              </span>
+              <input
+                className={`${ui.input} ${screens.number}`}
+                type="number"
+                inputMode="numeric"
+                min={CHECKOUT_TARGET_MIN}
+                max={CHECKOUT_TARGET_MAX}
+                value={Number.isNaN(s.start) ? '' : s.start}
+                aria-label="Start score"
+                aria-invalid={!startOk}
+                onChange={(e) => set('start', e.target.valueAsNumber)}
+              />
+            </label>
+          </Group>
+          <Group title="Darts per attempt" onHelp={() => setHelp(true)}>
+            <Segmented<'3' | '6' | '9' | '12' | '15'>
+              label="Darts per attempt"
+              value={String(s.dartsPerAttempt) as '3' | '6' | '9' | '12' | '15'}
+              onChange={(v) => set('dartsPerAttempt', Number(v))}
+              options={[
+                { value: '3', label: '3' },
+                { value: '6', label: '6' },
+                { value: '9', label: '9' },
+                { value: '12', label: '12' },
+                { value: '15', label: '15' },
+              ]}
+            />
+          </Group>
+          <Group title="Safehouse" onHelp={() => setHelp(true)}>
+            <Segmented<'off' | '3' | '6' | '9'>
+              label="Safehouse"
+              value={s.safehouse === null ? 'off' : (String(s.safehouse) as '3' | '6' | '9')}
+              onChange={(v) => set('safehouse', v === 'off' ? null : Number(v))}
+              options={[
+                { value: 'off', label: 'Off' },
+                { value: '3', label: '3 darts' },
+                { value: '6', label: '6 darts' },
+                { value: '9', label: '9 darts' },
+              ]}
+            />
+          </Group>
+          <section className={ui.section} aria-label="Ladder">
+            <Stepper label="Increase" value={s.increase} min={1} max={10} onChange={(v) => set('increase', v)} />
+            <Stepper label="Attempts" value={s.attempts} min={1} max={99} onChange={(v) => set('attempts', v)} />
+          </section>
+        </>
       )}
 
       {seats.length > 1 && (

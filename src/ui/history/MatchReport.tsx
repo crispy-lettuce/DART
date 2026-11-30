@@ -7,6 +7,8 @@ import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history
 import { x01Log } from '../../data/rules';
 import { type GameEvent, type X01Settings, type X01State, type X01Visit } from '../../engine';
 import { CricketReport, cricketReportText } from '../cricket/CricketReport';
+import { CheckoutReport, checkoutReportText } from '../practice/CheckoutReport';
+import { checkoutResultLine } from '../practice/CheckoutStats';
 import { PracticeReport, practiceReportText } from '../practice/PracticeReport';
 import { resultLine } from '../practice/PracticeStats';
 import { Header } from '../components/Header';
@@ -56,7 +58,9 @@ export function MatchReport() {
         ? reportText(game, state, heading)
         : state.kind === 'cricket'
           ? cricketReportText(game, state, heading)
-          : practiceReportText(game, state, heading);
+          : state.kind === 'checkout121'
+            ? checkoutReportText(game, state, heading)
+            : practiceReportText(game, state, heading);
     try {
       if (typeof navigator.share === 'function') await navigator.share({ title: heading, text });
       else {
@@ -78,7 +82,11 @@ export function MatchReport() {
         </p>
         {game.status === 'finished' && (
           <p className={styles.resultLine}>
-            {state.kind === 'atc' || state.kind === 'doubles' || state.kind === 'bobs27' ? (
+            {state.kind === 'checkout121' ? (
+              <>
+                {checkoutResultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
+              </>
+            ) : state.kind === 'atc' || state.kind === 'doubles' || state.kind === 'bobs27' ? (
               <>
                 {resultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
               </>
@@ -110,6 +118,8 @@ export function MatchReport() {
         />
       ) : state.kind === 'cricket' ? (
         <CricketReport state={state} names={names} rejected={replay.rejected.length} />
+      ) : state.kind === 'checkout121' ? (
+        <CheckoutReport state={state} names={names} rejected={replay.rejected.length} />
       ) : (
         <PracticeReport state={state} names={names} rejected={replay.rejected.length} />
       )}

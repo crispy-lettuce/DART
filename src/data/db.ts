@@ -2,6 +2,7 @@ import { Dexie, type EntityTable, type Table } from 'dexie';
 import type {
   AtcSettings,
   BobsSettings,
+  CheckoutSettings,
   CricketSettings,
   DoublesSettings,
   GameEvent,
@@ -49,13 +50,14 @@ export type GameRecord =
   | (GameRecordBase & { type: 'cricket'; settings: CricketSettings })
   | (GameRecordBase & { type: 'atc'; settings: AtcSettings })
   | (GameRecordBase & { type: 'doubles'; settings: DoublesSettings })
-  | (GameRecordBase & { type: 'bobs27'; settings: BobsSettings });
+  | (GameRecordBase & { type: 'bobs27'; settings: BobsSettings })
+  | (GameRecordBase & { type: 'checkout121'; settings: CheckoutSettings });
 
 /** One event of a game's log. The log is append-only. */
 export interface EventRecord {
   gameId: string;
   seq: number;
-  event: GameEvent<X01Settings | CricketSettings | AtcSettings | DoublesSettings | BobsSettings>;
+  event: GameEvent<X01Settings | CricketSettings | AtcSettings | DoublesSettings | BobsSettings | CheckoutSettings>;
 }
 
 /** Half-typed keypad digits, saved on every key press. */
