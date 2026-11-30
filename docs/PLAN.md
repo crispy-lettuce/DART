@@ -251,6 +251,8 @@ Each phase ends with something you can install and use, and its acceptance check
 
 ### Phase 2 · Cricket/Tactics, Killer and the 9 practice games
 - Engines first, each with its spec checks as tests, then the screens.
+- **Cricket and Tactics (Standard, Cut-throat, No score), with the marks grid as the entry pad, the dartboard, leg and match results, MPR stats and history: done, see `docs/CRICKET.md`.**
+- Order agreed for the rest: Around the Clock, Bob's 27, 121 Checkout and Doubles training; then the other five practice games; then Killer. Then DartBot (phase 3) and the stats dashboard, before team setup and remote play.
 - Practice games share one "session" screen pattern with per-game panels.
 - Design first: Option B Killer, practice hub and session screens.
 

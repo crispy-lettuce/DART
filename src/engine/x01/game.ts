@@ -79,6 +79,8 @@ export interface PendingVisit {
 export type X01Status = 'awaitingStarter' | 'playing' | 'finished' | 'abandoned';
 
 export interface X01State {
+  /** Which game's state this is. */
+  readonly kind: 'x01';
   readonly settings: X01Settings;
   readonly participants: readonly Participant[];
   readonly status: X01Status;
@@ -128,6 +130,7 @@ export function startX01(e: StartEvent<X01Settings>): Result<X01State, string[]>
   const count = e.participants.length;
   const s = e.settings;
   const base: X01State = {
+    kind: 'x01',
     settings: s,
     participants: e.participants,
     status: 'awaitingStarter',

@@ -10,6 +10,7 @@ import {
 } from '../engine';
 import type { DartDb, GameRecord } from './db';
 import { loadEvents, refreshRecord } from './games';
+import { x01Log } from './rules';
 import { eventKey, markDirty } from './sync/outbox';
 
 /** What a visit becomes: new darts (for a visit entered dart by dart), or a new total (for a keypad visit). */
@@ -93,8 +94,8 @@ export async function commitEdit(
 ): Promise<EditResult> {
   return db.transaction('rw', db.games, db.events, db.outbox, async (): Promise<EditResult> => {
     const game = await db.games.get(gameId);
-    if (!game) return { ok: false, error: 'notFound' };
-    const events = await loadEvents(db, gameId);
+    if (!game || game.type !== 'x01') return { ok: false, error: 'notFound' };
+    const events = x01Log(await loadEvents(db, gameId));
     const preview = previewEdit(events, visit, replacement, now);
     if (!preview.ok) return preview;
     if (preview.changesOutcome && !confirmed) return { ok: false, error: 'needsConfirm' };

@@ -1,24 +1,36 @@
-import {
-  type GameEvent,
-  type Participant,
-  type X01Error,
-  type X01Replay,
-  type X01Settings,
-  type X01State,
-  applyX01,
-  replayX01,
-  resolve,
-  startX01,
-} from '../engine';
+import { type CricketSettings, type GameEvent, type Participant, type X01Settings, resolve } from '../engine';
 import type { DartDb, GameRecord, GameStatus } from './db';
+import {
+  type AnyReplay,
+  type AnySettings,
+  type AnyState,
+  type GameType,
+  type RuleError,
+  applyGame,
+  replayGame,
+  startGame,
+  summaryLine,
+} from './rules';
 import { eventKey, markDirty } from './sync/outbox';
 
-export interface NewX01Game {
-  settings: X01Settings;
+interface NewGameBase {
   participants: Participant[];
   /** Display names by member id. */
   names: Record<string, string>;
 }
+
+/** A new X01 match (the default, so `type` can be left out). */
+export interface NewX01Game extends NewGameBase {
+  type?: 'x01';
+  settings: X01Settings;
+}
+
+export interface NewCricketGame extends NewGameBase {
+  type: 'cricket';
+  settings: CricketSettings;
+}
+
+export type NewGame = NewX01Game | NewCricketGame;
 
 /** An input the player makes; the session adds seq and createdAt. */
 export type GameInput =
@@ -29,28 +41,31 @@ export type GameInput =
   | { kind: 'undo' }
   | { kind: 'abandon' };
 
-export type AppendError = X01Error | 'nothingToUndo' | 'notFound';
+export type AppendError = RuleError | 'nothingToUndo' | 'notFound';
 
 export type AppendResult =
-  | { ok: true; game: GameRecord; events: GameEvent<X01Settings>[]; replay: X01Replay }
+  | { ok: true; game: GameRecord; events: GameEvent<AnySettings>[]; replay: AnyReplay }
   | { ok: false; error: AppendError };
 
 export function participantName(names: Record<string, string>, p: Participant): string {
   return p.members.map((m) => names[m.id] ?? '?').join(' & ');
 }
 
-function summarise(names: Record<string, string>, state: X01State): string {
-  return state.participants.map((p, i) => `${participantName(names, p)} ${state.remaining[i] ?? ''}`).join(' · ');
+function summarise(names: Record<string, string>, state: AnyState): string {
+  return summaryLine(
+    state.participants.map((p) => participantName(names, p)),
+    state,
+  );
 }
 
-function statusOf(state: X01State): GameStatus {
+function statusOf(state: AnyState): GameStatus {
   if (state.status === 'finished') return 'finished';
   if (state.status === 'abandoned') return 'abandoned';
   return 'inProgress';
 }
 
 /** The game record as it should be after the log changed: status, winner, summary. */
-export function refreshRecord(game: GameRecord, state: X01State, now: number): GameRecord {
+export function refreshRecord(game: GameRecord, state: AnyState, now: number): GameRecord {
   const status = statusOf(state);
   const winnerIndex = state.score.winner;
   const winner = winnerIndex === null ? undefined : state.participants[winnerIndex]?.id;
@@ -68,28 +83,31 @@ export function refreshRecord(game: GameRecord, state: X01State, now: number): G
 }
 
 /** Creates a game and its start event in one transaction. Throws if the setup is invalid. */
-export async function createGame(db: DartDb, input: NewX01Game, now = Date.now()): Promise<GameRecord> {
+export async function createGame(db: DartDb, input: NewGame, now = Date.now()): Promise<GameRecord> {
   const id = crypto.randomUUID();
-  const start: GameEvent<X01Settings> = {
+  const type: GameType = input.type ?? 'x01';
+  const start: GameEvent<AnySettings> = {
     kind: 'start',
     seq: 1,
     createdAt: now,
     settings: input.settings,
     participants: input.participants,
   };
-  const started = startX01(start);
+  const started = startGame(type, start);
   if (!started.ok) throw new Error(started.error.join('; '));
-  const game: GameRecord = {
+  const typed = (
+    input.type === 'cricket' ? { type: 'cricket', settings: input.settings } : { type: 'x01', settings: input.settings }
+  ) as Pick<GameRecord, 'type' | 'settings'>;
+  const game = {
     id,
-    type: 'x01',
-    settings: input.settings,
+    ...typed,
     participants: input.participants,
     names: input.names,
     status: 'inProgress',
     startedAt: now,
     updatedAt: now,
     summary: summarise(input.names, started.value),
-  };
+  } as GameRecord;
   await db.transaction('rw', db.games, db.events, db.outbox, async () => {
     await db.games.add(game);
     await db.events.add({ gameId: id, seq: 1, event: start });
@@ -101,7 +119,7 @@ export async function createGame(db: DartDb, input: NewX01Game, now = Date.now()
   return game;
 }
 
-export async function loadEvents(db: DartDb, gameId: string): Promise<GameEvent<X01Settings>[]> {
+export async function loadEvents(db: DartDb, gameId: string): Promise<GameEvent<AnySettings>[]> {
   const rows = await db.events.where('[gameId+seq]').between([gameId, -Infinity], [gameId, Infinity]).toArray();
   return rows.map((r) => r.event);
 }
@@ -109,11 +127,11 @@ export async function loadEvents(db: DartDb, gameId: string): Promise<GameEvent<
 export async function loadGame(
   db: DartDb,
   gameId: string,
-): Promise<{ game: GameRecord; events: GameEvent<X01Settings>[]; replay: X01Replay } | undefined> {
+): Promise<{ game: GameRecord; events: GameEvent<AnySettings>[]; replay: AnyReplay } | undefined> {
   const game = await db.games.get(gameId);
   if (!game) return undefined;
   const events = await loadEvents(db, gameId);
-  return { game, events, replay: replayX01(events) };
+  return { game, events, replay: replayGame(game.type, events) };
 }
 
 /**
@@ -131,9 +149,9 @@ export async function appendInput(
     const game = await db.games.get(gameId);
     if (!game) return { ok: false, error: 'notFound' };
     const events = await loadEvents(db, gameId);
-    const before = replayX01(events);
+    const before = replayGame(game.type, events);
     const seq = (events.at(-1)?.seq ?? 0) + 1;
-    const event = { ...input, seq, createdAt: now } as GameEvent<X01Settings>;
+    const event = { ...input, seq, createdAt: now } as GameEvent<AnySettings>;
 
     if (event.kind === 'undo') {
       if (before.state.status === 'abandoned') return { ok: false, error: 'gameOver' };
@@ -142,13 +160,13 @@ export async function appendInput(
     } else if (event.kind === 'start' || event.kind === 'correction' || event.kind === 'truncate') {
       return { ok: false, error: 'gameOver' };
     } else {
-      const r = applyX01(before.state, event);
+      const r = applyGame(before.state, event);
       if (!r.ok) return { ok: false, error: r.error };
     }
 
     await db.events.add({ gameId, seq, event });
     const all = [...events, event];
-    const replay = replayX01(all);
+    const replay = replayGame(game.type, all);
     const updated = refreshRecord(game, replay.state, now);
     await db.games.put(updated);
     await markDirty(db, [

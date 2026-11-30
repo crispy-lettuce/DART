@@ -180,33 +180,44 @@ export function StarterSheet({ names, onPick }: { names: string[]; onPick: (i: n
   );
 }
 
-export function SettingsSheet({ onClose, onAbandon }: { onClose: () => void; onAbandon: () => void }) {
+export function SettingsSheet({
+  onClose,
+  onAbandon,
+  game = 'x01',
+}: {
+  onClose: () => void;
+  onAbandon: () => void;
+  /** Cricket has no visit-total entry and no checkouts. */
+  game?: 'x01' | 'cricket';
+}) {
   const [mode, setMode] = useSetting('x01.entryMode');
-  const [style, setStyle] = useSetting('x01.dartStyle');
+  const [style, setStyle] = useSetting(game === 'cricket' ? 'cricket.dartStyle' : 'x01.dartStyle');
   const [theme, setTheme] = useSetting('theme');
   const [confirming, setConfirming] = useState(false);
   return (
     <Sheet title="Settings" onClose={onClose}>
+      {game === 'x01' && (
+        <fieldset className={styles.fieldset}>
+          <legend className={ui.label}>Entry</legend>
+          <Segmented<EntryMode>
+            label="Entry"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'keypad', label: 'Visit total' },
+              { value: 'darts', label: 'Dart by dart' },
+            ]}
+          />
+        </fieldset>
+      )}
       <fieldset className={styles.fieldset}>
-        <legend className={ui.label}>Entry</legend>
-        <Segmented<EntryMode>
-          label="Entry"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'keypad', label: 'Visit total' },
-            { value: 'darts', label: 'Dart by dart' },
-          ]}
-        />
-      </fieldset>
-      <fieldset className={styles.fieldset}>
-        <legend className={ui.label}>Dart by dart</legend>
+        <legend className={ui.label}>{game === 'x01' ? 'Dart by dart' : 'Entry'}</legend>
         <Segmented<DartStyle>
-          label="Dart by dart"
+          label={game === 'x01' ? 'Dart by dart' : 'Entry'}
           value={style}
           onChange={setStyle}
           options={[
-            { value: 'grid', label: 'Number grid' },
+            { value: 'grid', label: game === 'x01' ? 'Number grid' : 'Marks grid' },
             { value: 'board', label: 'Dartboard' },
           ]}
         />
@@ -224,7 +235,7 @@ export function SettingsSheet({ onClose, onAbandon }: { onClose: () => void; onA
           ]}
         />
       </fieldset>
-      <GameToggles />
+      <GameToggles checkout={game === 'x01'} />
       {confirming ? (
         <div className={styles.twoOne}>
           <button type="button" className={ui.primary} onClick={onAbandon}>

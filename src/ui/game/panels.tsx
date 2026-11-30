@@ -1,4 +1,4 @@
-import { type VisitDart, type X01Leg, label as dartLabel } from '../../engine';
+import { type Dart, type X01Leg, label as dartLabel } from '../../engine';
 import ui from '../ui.module.css';
 import styles from './game.module.css';
 import type { BoardView, PlayerView } from './view';
@@ -178,7 +178,16 @@ function Cells({ pts, left }: { pts: number | null; left: number | null }) {
 }
 
 /** Per-dart entry: the three darts of this visit. */
-export function DartSlots({ darts, locked }: { darts: readonly VisitDart[]; locked: 'bust' | 'checkout' | null }) {
+export function DartSlots({
+  darts,
+  locked,
+  value = (d) => d.segment * d.multiplier,
+}: {
+  darts: readonly { dart: Dart }[];
+  locked: 'bust' | 'checkout' | null;
+  /** What is shown under each dart: its score by default. */
+  value?: (d: Dart, i: number) => string | number;
+}) {
   return (
     <div className={styles.slots} aria-label="This visit">
       {[0, 1, 2].map((i) => {
@@ -189,7 +198,7 @@ export function DartSlots({ darts, locked }: { darts: readonly VisitDart[]; lock
             {d ? (
               <>
                 <span className={styles.slotDart}>{dartLabel(d.dart)}</span>
-                <span className={`${ui.muted} ${ui.num}`}>{d.dart.segment * d.dart.multiplier}</span>
+                <span className={`${ui.muted} ${ui.num}`}>{value(d.dart, i)}</span>
               </>
             ) : (
               <span className={ui.label}>{locked ? '' : `Dart ${i + 1}`}</span>

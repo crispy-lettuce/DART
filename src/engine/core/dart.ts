@@ -72,15 +72,15 @@ export function label(d: Dart): string {
 }
 
 /**
- * Parses a label. Accepts S/D/T + 1–20, a bare number 1–20 (single), "25", "OB",
- * "SB" (outer bull), "BULL", "DB", "50" (bull), and "M", "MISS", "0" (miss). Case-insensitive.
+ * Parses a label. Accepts S/D/T + 1–20, a bare number 1–20 (single), "25", "S25", "OB",
+ * "SB" (outer bull), "BULL", "D25", "DB", "50" (bull), and "M", "MISS", "0" (miss). Case-insensitive.
  * Throws on anything else; it is meant for tests, fixtures and the override table.
  */
 export function parseDart(text: string): Dart {
   const t = text.trim().toUpperCase();
   if (t === 'M' || t === 'MISS' || t === '0') return MISS;
-  if (t === '25' || t === 'OB' || t === 'SB') return OUTER_BULL;
-  if (t === 'BULL' || t === 'DB' || t === '50' || t === 'BULLSEYE') return BULLSEYE;
+  if (t === '25' || t === 'S25' || t === 'OB' || t === 'SB') return OUTER_BULL;
+  if (t === 'BULL' || t === 'D25' || t === 'DB' || t === '50' || t === 'BULLSEYE') return BULLSEYE;
   const m = /^([SDT]?)(\d{1,2})$/.exec(t);
   if (m) {
     const n = Number(m[2]);

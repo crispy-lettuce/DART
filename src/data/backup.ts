@@ -1,6 +1,7 @@
 import { describeFormat, describeRules, label, replayX01 } from '../engine';
 import type { DartDb, EventRecord, GameRecord, PlayerRecord } from './db';
 import { loadEvents, participantName } from './games';
+import { x01Log } from './rules';
 import { matchTitle } from './history';
 import { type ApplyResult, applyPulled } from './sync/engine';
 import { eventKey } from './sync/outbox';
@@ -131,9 +132,11 @@ export async function buildCsv(db: DartDb): Promise<string> {
     .filter((g) => g.deletedAt === undefined)
     .sort((a, b) => a.startedAt - b.startedAt);
   for (const g of games) {
+    // The CSV is a visit-by-visit X01 scoresheet; other games are in the JSON backup.
+    if (g.type !== 'x01') continue;
     let state;
     try {
-      state = replayX01(await loadEvents(db, g.id)).state;
+      state = replayX01(x01Log(await loadEvents(db, g.id))).state;
     } catch {
       continue;
     }

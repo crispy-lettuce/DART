@@ -6,7 +6,7 @@ import { useSetting } from '../../data/hooks';
 import { VIBRATE_BUST, VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
-import { type Dart, keypadHint } from '../../engine';
+import { type CricketReplay, type Dart, type X01Replay, keypadHint } from '../../engine';
 import { IconBoard, IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
 import { BoardPad } from '../board/BoardPad';
 import ui from '../ui.module.css';
@@ -24,7 +24,8 @@ import {
   StatsSheet,
 } from './sheets';
 import { MESSAGES } from './errors';
-import { useGame } from './useGame';
+import { type GameSession, useGame } from './useGame';
+import { CricketScreen } from '../cricket/CricketScreen';
 import { boardView } from './view';
 
 type SheetState =
@@ -34,10 +35,33 @@ type SheetState =
   | { kind: 'atDouble'; total: number }
   | null;
 
+/** Opens a game by id and shows the screen for its type. */
 export function GameScreen() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
   const { loaded, send, digits, setDigits, failure } = useGame(id);
+  if (failure) return <Failure text={failure} />;
+  if (loaded === undefined) return <Opening />;
+  if (loaded === null) return <NotHere />;
+  if (loaded.game.type === 'cricket') {
+    return <CricketScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<CricketReplay>} />;
+  }
+  return <X01Screen key={id} session={{ loaded, send, digits, setDigits } as GameSession<X01Replay>} />;
+}
+
+function NotHere() {
+  return (
+    <main className={ui.section}>
+      <p>That game isn&rsquo;t on this device.</p>
+      <Link to="/" className={ui.button}>
+        Home
+      </Link>
+    </main>
+  );
+}
+
+function X01Screen({ session }: { session: GameSession<X01Replay> }) {
+  const { loaded, send, digits, setDigits } = session;
+  const navigate = useNavigate();
   const [savedMode, setMode, modeLoaded] = useSetting('x01.entryMode');
   const [style, setStyle] = useSetting('x01.dartStyle');
   const [showCheckout] = useSetting('showCheckout');
@@ -49,15 +73,13 @@ export function GameScreen() {
   const [message, setMessage] = useState('');
   const [ackLegs, setAckLegs] = useState<number | null>(null);
 
-  const state = loaded?.replay.state;
-  const completed = state ? state.legs.filter((l) => l.winner !== null).length : 0;
-  useWakeLock(state?.status === 'playing');
+  const state = loaded.replay.state;
+  const completed = state.legs.filter((l) => l.winner !== null).length;
+  useWakeLock(state.status === 'playing');
 
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
-  if (state) {
-    const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
-    if (ack !== ackLegs) setAckLegs(ack);
-  }
+  const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
+  if (ack !== ackLegs) setAckLegs(ack);
 
   useEffect(() => {
     if (!message) return;
@@ -65,18 +87,7 @@ export function GameScreen() {
     return () => clearTimeout(t);
   }, [message]);
 
-  if (failure) return <Failure text={failure} />;
-  if (loaded === undefined || !modeLoaded) return <Opening />;
-  if (loaded === null || !state) {
-    return (
-      <main className={ui.section}>
-        <p>That game isn&rsquo;t on this device.</p>
-        <Link to="/" className={ui.button}>
-          Home
-        </Link>
-      </main>
-    );
-  }
+  if (!modeLoaded) return <Opening />;
 
   const { game } = loaded;
   // A visit entered dart by dart stays on the dart grid until it is submitted or undone,
@@ -164,6 +175,7 @@ export function GameScreen() {
   };
 
   const rematch = async () => {
+    if (game.type !== 'x01') return;
     const g = await createGame(db, { settings: game.settings, participants: game.participants, names: game.names });
     void navigate(`/game/${g.id}`, { replace: true });
   };
@@ -367,7 +379,7 @@ export function GameScreen() {
 }
 
 /** Shown while a game opens; says so if it takes a while instead of staying blank. */
-function Opening() {
+export function Opening() {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 1500);
@@ -391,7 +403,7 @@ function Opening() {
 }
 
 /** A load or save failed. Shows what went wrong so it can be reported. */
-function Failure({ text }: { text: string }) {
+export function Failure({ text }: { text: string }) {
   return (
     <main className={ui.section}>
       <h1 className={ui.sheetTitle}>Something went wrong</h1>

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { STORAGE_HELP, db, withTimeout } from '../../data';
 import { appendInput, createGame, listUnfinished } from '../../data/games';
 import { usePlayers, useUnfinished } from '../../data/hooks';
 import { addPlayer, cleanName } from '../../data/players';
 import { getValue, setValue } from '../../data/settings';
 import {
+  type CricketScoring,
+  type CricketSettings,
+  type CricketVariant,
   type FinishRule,
   type FormatRule,
   type MatchFormat,
@@ -34,10 +37,14 @@ interface Seat {
 
 type StartPreset = '301' | '501' | '701' | 'custom';
 type StarterMode = 'first' | 'random' | 'bullUp';
+type GameKind = 'x01' | 'cricket';
 
 /** What the setup screen remembers between games (R: last-used settings per game). */
 interface SavedSetup {
+  game: GameKind;
   seats: { id: string; guest: boolean; name: string }[];
+  variant: CricketVariant;
+  scoring: CricketScoring;
   preset: StartPreset;
   custom: number;
   startRule: StartRule;
@@ -48,7 +55,10 @@ interface SavedSetup {
 }
 
 const DEFAULTS: SavedSetup = {
+  game: 'x01',
   seats: [],
+  variant: 'cricket',
+  scoring: 'standard',
   preset: '501',
   custom: 501,
   startRule: 'straight',
@@ -87,9 +97,14 @@ function randomIndex(n: number): number {
 
 export function SetupScreen() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const asked = params.get('game');
   const players = usePlayers();
   const [loaded, setLoaded] = useState(false);
   const [seats, setSeats] = useState<Seat[]>([]);
+  const [kind, setKind] = useState<GameKind>(DEFAULTS.game);
+  const [variant, setVariant] = useState<CricketVariant>(DEFAULTS.variant);
+  const [scoring, setScoring] = useState<CricketScoring>(DEFAULTS.scoring);
   const [preset, setPreset] = useState<StartPreset>(DEFAULTS.preset);
   const [custom, setCustom] = useState(DEFAULTS.custom);
   const [startRule, setStartRule] = useState<StartRule>(DEFAULTS.startRule);
@@ -117,6 +132,9 @@ export function SetupScreen() {
           return p ? [{ id: p.id, name: p.name, guest: false, preferredDouble: p.preferredDouble }] : [];
         }),
       );
+      setKind(asked === 'x01' || asked === 'cricket' ? asked : s.game);
+      setVariant(s.variant);
+      setScoring(s.scoring);
       setPreset(s.preset);
       setCustom(s.custom);
       setStartRule(s.startRule);
@@ -126,12 +144,12 @@ export function SetupScreen() {
       setStarter(s.starter);
       setLoaded(true);
     });
-  }, [players, loaded]);
+  }, [players, loaded, asked]);
 
   const startScore = preset === 'custom' ? custom : Number(preset);
   const customValid = Number.isInteger(custom) && custom >= START_SCORE_MIN && custom <= START_SCORE_MAX;
   const format: MatchFormat = sets ? { sets, legs } : { legs };
-  const canStart = seats.length > 0 && (preset !== 'custom' || customValid) && !busy;
+  const canStart = seats.length > 0 && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
 
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
@@ -150,20 +168,27 @@ export function SetupScreen() {
         id: s.id,
         members: [{ id: s.id, ...(s.preferredDouble === undefined ? {} : { preferredDouble: s.preferredDouble }) }],
       }));
-      const settings: X01Settings = {
-        startScore,
-        startRule,
-        finishRule,
-        format,
-        firstStarter: starter === 'first' ? { kind: 'chosen', index: 0 } : { kind: starter },
-      };
+      const firstStarter = starter === 'first' ? ({ kind: 'chosen', index: 0 } as const) : { kind: starter };
       const names = Object.fromEntries(seats.map((s) => [s.id, s.name]));
-      const game = await withTimeout(createGame(db, { settings, participants, names }), 'Saving the new game');
+      const settings: X01Settings = { startScore, startRule, finishRule, format, firstStarter };
+      const cricket: CricketSettings = { variant, scoring, format, firstStarter };
+      const game = await withTimeout(
+        createGame(
+          db,
+          kind === 'cricket'
+            ? { type: 'cricket', settings: cricket, participants, names }
+            : { settings, participants, names },
+        ),
+        'Saving the new game',
+      );
       if (starter === 'random' && seats.length > 1) {
         const pick = seats[randomIndex(seats.length)] as Seat;
         await withTimeout(appendInput(db, game.id, { kind: 'starter', participantId: pick.id }), 'Choosing who starts');
       }
       const saved: SavedSetup = {
+        game: kind,
+        variant,
+        scoring,
         seats: seats.map((s) => ({ id: s.id, guest: s.guest, name: s.name })),
         preset,
         custom,
@@ -194,7 +219,19 @@ export function SetupScreen() {
 
   return (
     <>
-      <Header title="X01 match" />
+      <Header title="New match" />
+
+      <section className={ui.section} aria-label="Game">
+        <Segmented<GameKind>
+          label="Game"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'x01', label: 'X01' },
+            { value: 'cricket', label: 'Cricket' },
+          ]}
+        />
+      </section>
 
       <section className={ui.section} aria-labelledby="players-h">
         <h2 id="players-h" className={ui.label}>
@@ -250,62 +287,92 @@ export function SetupScreen() {
         </button>
       </section>
 
-      <Group title="Start score" onHelp={() => setHelp('start')}>
-        <Segmented<StartPreset>
-          label="Start score"
-          value={preset}
-          onChange={setPreset}
-          options={[
-            { value: '301', label: '301' },
-            { value: '501', label: '501' },
-            { value: '701', label: '701' },
-            { value: 'custom', label: 'Custom' },
-          ]}
-        />
-        {preset === 'custom' && (
-          <label className={styles.inline}>
-            <span>
-              Custom score ({START_SCORE_MIN}–{START_SCORE_MAX})
-            </span>
-            <input
-              className={`${ui.input} ${styles.number}`}
-              type="number"
-              inputMode="numeric"
-              min={START_SCORE_MIN}
-              max={START_SCORE_MAX}
-              value={Number.isNaN(custom) ? '' : custom}
-              onChange={(e) => setCustom(e.target.valueAsNumber)}
-              aria-invalid={!customValid}
+      {kind === 'x01' ? (
+        <>
+          <Group title="Start score" onHelp={() => setHelp('start')}>
+            <Segmented<StartPreset>
+              label="Start score"
+              value={preset}
+              onChange={setPreset}
+              options={[
+                { value: '301', label: '301' },
+                { value: '501', label: '501' },
+                { value: '701', label: '701' },
+                { value: 'custom', label: 'Custom' },
+              ]}
             />
-          </label>
-        )}
-      </Group>
+            {preset === 'custom' && (
+              <label className={styles.inline}>
+                <span>
+                  Custom score ({START_SCORE_MIN}–{START_SCORE_MAX})
+                </span>
+                <input
+                  className={`${ui.input} ${styles.number}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={START_SCORE_MIN}
+                  max={START_SCORE_MAX}
+                  value={Number.isNaN(custom) ? '' : custom}
+                  onChange={(e) => setCustom(e.target.valueAsNumber)}
+                  aria-invalid={!customValid}
+                />
+              </label>
+            )}
+          </Group>
 
-      <Group title="Start" onHelp={() => setHelp('in')}>
-        <Segmented<StartRule>
-          label="Start rule"
-          value={startRule}
-          onChange={setStartRule}
-          options={[
-            { value: 'straight', label: 'Straight in' },
-            { value: 'double', label: 'Double in' },
-            { value: 'master', label: 'Master in' },
-          ]}
-        />
-      </Group>
+          <Group title="Start" onHelp={() => setHelp('in')}>
+            <Segmented<StartRule>
+              label="Start rule"
+              value={startRule}
+              onChange={setStartRule}
+              options={[
+                { value: 'straight', label: 'Straight in' },
+                { value: 'double', label: 'Double in' },
+                { value: 'master', label: 'Master in' },
+              ]}
+            />
+          </Group>
 
-      <Group title="Finish" onHelp={() => setHelp('out')}>
-        <Segmented<FinishRule>
-          label="Finish rule"
-          value={finishRule}
-          onChange={setFinishRule}
-          options={[
-            { value: 'double', label: 'Double out' },
-            { value: 'master', label: 'Master out' },
-            { value: 'straight', label: 'Straight out' },
-          ]}
-        />
-      </Group>
+          <Group title="Finish" onHelp={() => setHelp('out')}>
+            <Segmented<FinishRule>
+              label="Finish rule"
+              value={finishRule}
+              onChange={setFinishRule}
+              options={[
+                { value: 'double', label: 'Double out' },
+                { value: 'master', label: 'Master out' },
+                { value: 'straight', label: 'Straight out' },
+              ]}
+            />
+          </Group>
+        </>
+      ) : (
+        <>
+          <Group title="Numbers" onHelp={() => setHelp('variant')}>
+            <Segmented<CricketVariant>
+              label="Numbers"
+              value={variant}
+              onChange={setVariant}
+              options={[
+                { value: 'cricket', label: 'Cricket 15–20' },
+                { value: 'tactics', label: 'Tactics 10–20' },
+              ]}
+            />
+          </Group>
+          <Group title="Scoring" onHelp={() => setHelp('scoring')}>
+            <Segmented<CricketScoring>
+              label="Scoring"
+              value={scoring}
+              onChange={setScoring}
+              options={[
+                { value: 'standard', label: 'Standard' },
+                { value: 'cutthroat', label: 'Cut-throat' },
+                { value: 'noscore', label: 'No score' },
+              ]}
+            />
+          </Group>
+        </>
+      )}
 
       <Group title="Format" onHelp={() => setHelp('format')}>
         <FormatPicker unit="leg" rule={legs} onChange={setLegs} />
@@ -550,6 +617,23 @@ const HELP: Record<string, { title: string; text: string[] }> = {
       'First to N: first to win N.',
       'With sets, each set is played as legs, and sets decide the match.',
       'The player who starts changes every leg, right through the match.',
+    ],
+  },
+  variant: {
+    title: 'Numbers',
+    text: [
+      'Cricket uses 15 to 20 and the bull. Tactics uses 10 to 20 and the bull.',
+      'Three marks close a number: a single is one mark, a double two, a treble three. The outer bull is one mark, the bull two.',
+      'Close every number to win, as long as you are not behind on points.',
+    ],
+  },
+  scoring: {
+    title: 'Scoring',
+    text: [
+      'Standard: once you have closed a number, more hits on it score its value for you, while anyone still has it open. Most points wins, once you have closed everything.',
+      'Cut-throat: those hits add points to every opponent who still has the number open instead. Fewest points wins.',
+      'No score: no points at all. The first to close every number wins.',
+      'A number everyone has closed is out of play.',
     ],
   },
   starter: {
