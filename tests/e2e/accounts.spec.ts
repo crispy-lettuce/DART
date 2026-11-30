@@ -28,17 +28,20 @@ async function savePlayer(page: Page, name: string) {
   await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
 }
 
-async function signIn(page: Page, server: FakeAccountServer, email: string) {
+const PASSWORD = 'correct horse';
+
+/** Signs in on the People screen; `create` makes the account first. */
+async function signIn(page: Page, email: string, create = false) {
   await page.goto('./#/more/people');
   await page.getByRole('button', { name: '+ Sign in a person' }).click();
+  if (create) await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Send me a code' }).click();
-  await page.getByLabel('Code', { exact: true }).fill(server.code);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: create ? 'Create account' : 'Sign in', exact: true }).click();
 }
 
 test.describe('people and sign-in', () => {
-  test('sign in with an emailed code, then sign in on a second device', async ({ page, browser }) => {
+  test('create an account, then sign in on a second device', async ({ page, browser }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
 
@@ -46,22 +49,26 @@ test.describe('people and sign-in', () => {
     await expect(page.getByText('What is stored')).toBeVisible();
     expect(server.calls).toEqual([]); // nothing leaves the device until someone signs in
 
-    // A wrong code is refused with a plain message.
+    // A wrong password is refused with a plain message.
     await page.getByRole('button', { name: '+ Sign in a person' }).click();
+    await page.getByRole('button', { name: 'Create an account' }).click();
     await page.getByLabel('Email').fill('robin@example.com');
-    await page.getByRole('button', { name: 'Send me a code' }).click();
-    await page.getByLabel('Code', { exact: true }).fill('000000');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText("isn't right");
-
-    // The right one signs in, then asks who this is.
-    await page.getByLabel('Code', { exact: true }).fill(server.code);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
     await expect(row).toContainText('Robin');
+    await row.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Sign in again' }).click();
+    await page.getByLabel('Password', { exact: true }).fill('not my password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText("don't match");
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
     await expect(row).toContainText('robin@example.com');
     await expect(row.getByRole('status')).toContainText('Synced', { timeout: 15_000 });
 
@@ -69,7 +76,7 @@ test.describe('people and sign-in', () => {
     const ctx2 = await browser.newContext();
     await wire(ctx2, server);
     const second = await ctx2.newPage();
-    await signIn(second, server, 'robin@example.com');
+    await signIn(second, 'robin@example.com');
     const row2 = second.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
     await expect(row2).toContainText('Robin');
     await second.goto('./#/more/players');
@@ -87,7 +94,7 @@ test.describe('people and sign-in', () => {
       ['alex@example.com', 'Alex'],
       ['sam@example.com', 'Sam'],
     ] as const) {
-      await signIn(page, server, email);
+      await signIn(page, email, true);
       await page.getByRole('button', { name: `I’m ${who}` }).click();
       await expect(page.getByRole('list', { name: 'People on this device' })).toContainText(email);
     }
@@ -128,7 +135,7 @@ test.describe('people and sign-in', () => {
   test('sign out, sign in again, and delete the account', async ({ page }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
-    await signIn(page, server, 'robin@example.com');
+    await signIn(page, 'robin@example.com', true);
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
@@ -139,7 +146,7 @@ test.describe('people and sign-in', () => {
     await expect(row.getByRole('status')).toContainText('Signed out');
     await expect(row).toContainText('Robin'); // the person stays on this device
 
-    await signIn(page, server, 'robin@example.com');
+    await signIn(page, 'robin@example.com');
     await expect(row.getByRole('status')).toContainText('Synced', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Who are you?' })).toHaveCount(0);
 
@@ -154,7 +161,7 @@ test.describe('people and sign-in', () => {
   test('offline: the app says so and keeps working', async ({ page }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
-    await signIn(page, server, 'robin@example.com');
+    await signIn(page, 'robin@example.com', true);
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');

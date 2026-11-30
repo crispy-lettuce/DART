@@ -21,10 +21,10 @@ export interface AccountSyncer {
   /** True if any account last failed or was offline. */
   needsRetry(): boolean;
   subscribe(fn: () => void): () => void;
-  /** Emails a one-time code. */
-  sendCode(email: string): Promise<void>;
-  /** Signs a person in with the emailed code, and fetches what their account already holds. */
-  signIn(email: string, code: string): Promise<{ account: AccountRecord; needsPerson: boolean }>;
+  /** Creates an account with an email and password, signs it in, and fetches what it holds (nothing yet). */
+  createAccount(email: string, password: string): Promise<{ account: AccountRecord; needsPerson: boolean }>;
+  /** Signs a person in, and fetches what their account already holds. */
+  signIn(email: string, password: string): Promise<{ account: AccountRecord; needsPerson: boolean }>;
   /** Says which local player is this person. */
   linkPerson(userId: string, choice: PersonChoice): Promise<void>;
   /** Stops syncing for this person on this device. Their data stays here and in their account. */
@@ -256,6 +256,33 @@ export function createAccountSyncer(
     });
   }
 
+  /** Remembers a new session on this device and fetches what the account already holds. */
+  async function startSession(
+    email: string,
+    session: Session,
+  ): Promise<{ account: AccountRecord; needsPerson: boolean }> {
+    const existing = await db.accounts.get(session.userId);
+    const mine = (await db.players.toArray()).find((p) => p.userId === session.userId);
+    const record: AccountRecord = {
+      userId: session.userId,
+      email: session.email || normaliseEmail(email),
+      playerId: existing?.playerId ?? mine?.id ?? null,
+      session: {
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        expiresAt: session.expiresAt,
+      },
+      cursor: existing?.cursor ?? 0,
+      lastSync: existing?.lastSync ?? null,
+      addedAt: existing?.addedAt ?? now(),
+    };
+    await db.accounts.put(record);
+    // On a new device this brings the person and their matches.
+    await syncAccount(session.userId);
+    const account = (await db.accounts.get(session.userId)) ?? record;
+    return { account, needsPerson: account.playerId === null };
+  }
+
   return {
     getStatus: (userId) => statuses.get(userId) ?? IDLE,
     needsRetry: () => [...statuses.values()].some((s) => s.phase === 'offline' || s.phase === 'error'),
@@ -263,30 +290,8 @@ export function createAccountSyncer(
       subs.add(fn);
       return () => subs.delete(fn);
     },
-    sendCode: (email) => auth.sendCode(email),
-    async signIn(email, code) {
-      const session = await auth.verifyCode(email, code);
-      const existing = await db.accounts.get(session.userId);
-      const mine = (await db.players.toArray()).find((p) => p.userId === session.userId);
-      const record: AccountRecord = {
-        userId: session.userId,
-        email: session.email || normaliseEmail(email),
-        playerId: existing?.playerId ?? mine?.id ?? null,
-        session: {
-          accessToken: session.accessToken,
-          refreshToken: session.refreshToken,
-          expiresAt: session.expiresAt,
-        },
-        cursor: existing?.cursor ?? 0,
-        lastSync: existing?.lastSync ?? null,
-        addedAt: existing?.addedAt ?? now(),
-      };
-      await db.accounts.put(record);
-      // Fetch what the account already holds: on a new device this brings the person and their matches.
-      await syncAccount(session.userId);
-      const account = (await db.accounts.get(session.userId)) ?? record;
-      return { account, needsPerson: account.playerId === null };
-    },
+    createAccount: async (email, password) => startSession(email, await auth.signUp(email, password)),
+    signIn: async (email, password) => startSession(email, await auth.signInWithPassword(email, password)),
     async linkPerson(userId, choice) {
       const acct = await db.accounts.get(userId);
       if (!acct) throw new Error('That person is not signed in');

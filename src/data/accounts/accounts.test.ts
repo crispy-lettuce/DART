@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { type DartDb, createDb } from '../db';
 import { createGame, type NewX01Game } from '../games';
 import { addPlayer, listPlayers } from '../players';
-import { createAuthClient, looksLikeEmail, normaliseCode, normaliseEmail } from './auth';
+import { createAuthClient, looksLikeEmail, normaliseEmail } from './auth';
 import { FakeAccountServer } from './fake-server';
 import { createAccountRemote } from './remote';
 import { type AccountSyncer, createAccountSyncer } from './sync';
@@ -11,6 +11,7 @@ import { type AccountSyncer, createAccountSyncer } from './sync';
 let n = 0;
 const dbs: DartDb[] = [];
 const clock = 1_000_000;
+const PW = 'correct horse';
 function device(server: FakeAccountServer): { db: DartDb; syncer: AccountSyncer } {
   const db = createDb(`acct-${++n}`);
   dbs.push(db);
@@ -44,42 +45,58 @@ const setup = (a: string, b?: string): NewX01Game => ({
   names: b ? { [a]: 'A', [b]: 'B' } : { [a]: 'A' },
 });
 
-describe('email and code helpers', () => {
+describe('email helpers', () => {
   test('emails are tidied and checked', () => {
     expect(normaliseEmail('  Robin@Example.COM ')).toBe('robin@example.com');
     expect(looksLikeEmail('robin@example.com')).toBe(true);
     expect(looksLikeEmail('robin@')).toBe(false);
     expect(looksLikeEmail('robin example.com')).toBe(false);
   });
-  test('codes keep only digits', () => {
-    expect(normaliseCode('123 456')).toBe('123456');
-    expect(normaliseCode(' 12-34-56 ')).toBe('123456');
-  });
 });
 
 describe('signing in', () => {
-  test('a code is sent, a wrong one is refused, the right one signs in', async () => {
+  test('an account is created, a wrong password is refused, the right one signs in', async () => {
     const server = new FakeAccountServer();
     const { syncer } = device(server);
-    await syncer.sendCode('Robin@Example.com');
-    expect(server.sent).toEqual(['robin@example.com']);
-    await expect(syncer.signIn('robin@example.com', '000000')).rejects.toMatchObject({ kind: 'badCode' });
-    const r = await syncer.signIn('robin@example.com', '123 456');
-    expect(r.needsPerson).toBe(true);
-    expect(r.account.email).toBe('robin@example.com');
+    const created = await syncer.createAccount('Robin@Example.com', PW);
+    expect(created.needsPerson).toBe(true);
+    expect(created.account.email).toBe('robin@example.com');
+    expect(created.account.session).not.toBeNull();
+    await expect(syncer.signIn('robin@example.com', 'wrong password')).rejects.toMatchObject({ kind: 'badLogin' });
+    await expect(syncer.signIn('nobody@example.com', PW)).rejects.toMatchObject({ kind: 'badLogin' });
+    const r = await syncer.signIn(' ROBIN@example.com ', PW);
+    expect(r.account.userId).toBe(created.account.userId);
     expect(r.account.session).not.toBeNull();
   });
 
-  test('a bad email is refused by the server', async () => {
+  test('an email can only be used for one account', async () => {
+    const server = new FakeAccountServer();
+    const { syncer } = device(server);
+    await syncer.createAccount('robin@example.com', PW);
+    await expect(syncer.createAccount('robin@example.com', 'another password')).rejects.toMatchObject({
+      kind: 'exists',
+    });
+  });
+
+  test('a bad email or a short password is refused by the server', async () => {
     const { syncer } = device(new FakeAccountServer());
-    await expect(syncer.sendCode('nonsense')).rejects.toMatchObject({ kind: 'invalidEmail' });
+    await expect(syncer.createAccount('nonsense', PW)).rejects.toMatchObject({ kind: 'invalidEmail' });
+    await expect(syncer.createAccount('a@b.co', 'short')).rejects.toMatchObject({ kind: 'weakPassword' });
+  });
+
+  test('if the server wants the email confirmed first, the person is told and not signed in', async () => {
+    const server = new FakeAccountServer();
+    server.requireConfirmation = true;
+    const { db, syncer } = device(server);
+    await expect(syncer.createAccount('a@b.co', PW)).rejects.toMatchObject({ kind: 'confirmEmail' });
+    expect(await db.accounts.count()).toBe(0);
   });
 
   test('offline is reported as offline', async () => {
     const server = new FakeAccountServer();
     server.online = false;
     const { syncer } = device(server);
-    await expect(syncer.sendCode('a@b.co')).rejects.toMatchObject({ kind: 'offline' });
+    await expect(syncer.signIn('a@b.co', PW)).rejects.toMatchObject({ kind: 'offline' });
   });
 });
 
@@ -87,8 +104,7 @@ describe('who a person is', () => {
   test('a name makes a new player linked to the account', async () => {
     const server = new FakeAccountServer();
     const { db, syncer } = device(server);
-    await syncer.sendCode('robin@example.com');
-    const { account } = await syncer.signIn('robin@example.com', server.code);
+    const { account } = await syncer.createAccount('robin@example.com', PW);
     await syncer.linkPerson(account.userId, { name: '  Robin ' });
     const players = await listPlayers(db);
     expect(players).toHaveLength(1);
@@ -102,11 +118,9 @@ describe('who a person is', () => {
     const server = new FakeAccountServer();
     const { db, syncer } = device(server);
     const alex = await addPlayer(db, { name: 'Alex' });
-    await syncer.sendCode('one@example.com');
-    const one = (await syncer.signIn('one@example.com', server.code)).account;
+    const one = (await syncer.createAccount('one@example.com', PW)).account;
     await syncer.linkPerson(one.userId, { playerId: alex.id });
-    await syncer.sendCode('two@example.com');
-    const two = (await syncer.signIn('two@example.com', server.code)).account;
+    const two = (await syncer.createAccount('two@example.com', PW)).account;
     await expect(syncer.linkPerson(two.userId, { playerId: alex.id })).rejects.toThrow(/already/);
     await expect(syncer.linkPerson(two.userId, { name: '   ' })).rejects.toThrow();
   });
@@ -119,11 +133,9 @@ describe('matches reach each participant, and a second device', () => {
     const a = await addPlayer(db, { name: 'Alex' });
     const b = await addPlayer(db, { name: 'Sam' });
     const g = await addPlayer(db, { name: 'Guest' });
-    await syncer.sendCode('a@example.com');
-    const accA = (await syncer.signIn('a@example.com', server.code)).account;
+    const accA = (await syncer.createAccount('a@example.com', PW)).account;
     await syncer.linkPerson(accA.userId, { playerId: a.id });
-    await syncer.sendCode('b@example.com');
-    const accB = (await syncer.signIn('b@example.com', server.code)).account;
+    const accB = (await syncer.createAccount('b@example.com', PW)).account;
     await syncer.linkPerson(accB.userId, { playerId: b.id });
 
     const gameAB = await createGame(db, setup(a.id, b.id));
@@ -143,15 +155,13 @@ describe('matches reach each participant, and a second device', () => {
     const server = new FakeAccountServer();
     const one = device(server);
     const a = await addPlayer(one.db, { name: 'Alex' });
-    await one.syncer.sendCode('a@example.com');
-    const acc = (await one.syncer.signIn('a@example.com', server.code)).account;
+    const acc = (await one.syncer.createAccount('a@example.com', PW)).account;
     await one.syncer.linkPerson(acc.userId, { playerId: a.id });
     const game = await createGame(one.db, setup(a.id));
     await one.syncer.syncAll();
 
     const two = device(server);
-    await two.syncer.sendCode('a@example.com');
-    const r = await two.syncer.signIn('a@example.com', server.code);
+    const r = await two.syncer.signIn('a@example.com', PW);
     expect(r.needsPerson).toBe(false);
     expect(r.account.playerId).toBe(a.id);
     expect((await listPlayers(two.db)).map((p) => p.name)).toEqual(['Alex']);
@@ -162,8 +172,7 @@ describe('matches reach each participant, and a second device', () => {
     const server = new FakeAccountServer();
     const { db, syncer } = device(server);
     const a = await addPlayer(db, { name: 'Alex' });
-    await syncer.sendCode('a@example.com');
-    const acc = (await syncer.signIn('a@example.com', server.code)).account;
+    const acc = (await syncer.createAccount('a@example.com', PW)).account;
     await syncer.linkPerson(acc.userId, { playerId: a.id });
     await createGame(db, setup(a.id));
     await syncer.syncAll();
@@ -177,8 +186,7 @@ describe('tokens and failures', () => {
   async function signedIn() {
     const server = new FakeAccountServer();
     const d = device(server);
-    await d.syncer.sendCode('a@example.com');
-    const acc = (await d.syncer.signIn('a@example.com', server.code)).account;
+    const acc = (await d.syncer.createAccount('a@example.com', PW)).account;
     return { server, ...d, acc };
   }
 
@@ -222,8 +230,7 @@ describe('signing out and deleting', () => {
   test('signing out stops syncing but keeps everything', async () => {
     const server = new FakeAccountServer();
     const { db, syncer } = device(server);
-    await syncer.sendCode('a@example.com');
-    const acc = (await syncer.signIn('a@example.com', server.code)).account;
+    const acc = (await syncer.createAccount('a@example.com', PW)).account;
     await syncer.linkPerson(acc.userId, { name: 'Alex' });
     await syncer.signOut(acc.userId);
     expect((await db.accounts.get(acc.userId))?.session).toBeNull();
@@ -232,16 +239,14 @@ describe('signing out and deleting', () => {
     await syncer.syncAccount(acc.userId);
     expect(server.calls).toEqual([]);
     // Signing in again picks up where it left off.
-    await syncer.sendCode('a@example.com');
-    const again = await syncer.signIn('a@example.com', server.code);
+    const again = await syncer.signIn('a@example.com', PW);
     expect(again.needsPerson).toBe(false);
   });
 
   test('deleting removes the online account and unlinks the player, which stays on the device', async () => {
     const server = new FakeAccountServer();
     const { db, syncer } = device(server);
-    await syncer.sendCode('a@example.com');
-    const acc = (await syncer.signIn('a@example.com', server.code)).account;
+    const acc = (await syncer.createAccount('a@example.com', PW)).account;
     await syncer.linkPerson(acc.userId, { name: 'Alex' });
     await syncer.deleteAccount(acc.userId);
     expect(server.items.has(acc.userId)).toBe(false);

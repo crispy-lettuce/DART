@@ -21,4 +21,4 @@ export function useAccountStatus(userId: string) {
 }
 
 export { startAccountSync, type AccountStatus, type AccountSyncer, type PersonChoice } from './sync';
-export { AuthError, looksLikeEmail, normaliseCode, normaliseEmail } from './auth';
+export { AuthError, looksLikeEmail, MIN_PASSWORD_LENGTH, normaliseEmail } from './auth';

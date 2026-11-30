@@ -10,7 +10,19 @@ export interface Session {
   expiresAt: number;
 }
 
-export type AuthErrorKind = 'offline' | 'rateLimited' | 'badCode' | 'invalidEmail' | 'expired' | 'other';
+export type AuthErrorKind =
+  | 'offline'
+  | 'rateLimited'
+  | 'badLogin'
+  | 'invalidEmail'
+  | 'weakPassword'
+  | 'exists'
+  | 'confirmEmail'
+  | 'expired'
+  | 'other';
+
+/** Shortest password the app accepts. Set the same minimum in the Supabase dashboard. */
+export const MIN_PASSWORD_LENGTH = 8;
 
 /** A failure of sign-in, with something the person can be told. */
 export class AuthError extends Error {
@@ -25,10 +37,10 @@ export class AuthError extends Error {
 }
 
 export interface AuthClient {
-  /** Emails a one-time code. Creates the account on first use. */
-  sendCode(email: string): Promise<void>;
-  /** Exchanges the emailed code for a session. */
-  verifyCode(email: string, code: string): Promise<Session>;
+  /** Creates an account and signs it in. */
+  signUp(email: string, password: string): Promise<Session>;
+  /** Signs in to an existing account. */
+  signInWithPassword(email: string, password: string): Promise<Session>;
   /** Gets a new session from a refresh token. A refresh token can be used once. */
   refresh(refreshToken: string): Promise<Session>;
   /** Ends the session on the server. Best effort. */
@@ -37,8 +49,6 @@ export interface AuthClient {
 
 export const normaliseEmail = (s: string): string => s.trim().toLowerCase();
 export const looksLikeEmail = (s: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normaliseEmail(s));
-/** Digits only: the code may be pasted with spaces. */
-export const normaliseCode = (s: string): string => s.replace(/\D/g, '');
 
 interface TokenResponse {
   access_token?: string;
@@ -82,6 +92,8 @@ export function createAuthClient(
     return j?.msg ?? j?.message ?? j?.error_description ?? j?.error ?? 'Something went wrong';
   };
 
+  const errorCode = (json: unknown): string => (json as { error_code?: string } | null)?.error_code ?? '';
+
   function toSession(json: unknown, fallbackEmail: string): Session {
     const t = json as TokenResponse | null;
     if (!t?.access_token || !t.refresh_token || !t.user?.id) {
@@ -97,25 +109,35 @@ export function createAuthClient(
   }
 
   return {
-    async sendCode(email) {
-      const { status, json } = await call('otp', { email: normaliseEmail(email), create_user: true });
-      if (status === 429) {
-        throw new AuthError('Too many codes have been asked for. Wait a minute and try again.', 'rateLimited', 429);
-      }
-      if (status === 400 || status === 422) {
-        throw new AuthError(message(json), 'invalidEmail', status);
-      }
-      if (status < 200 || status >= 300) throw new AuthError(message(json), 'other', status);
-    },
-    async verifyCode(email, code) {
-      const { status, json } = await call('verify', {
-        type: 'email',
-        email: normaliseEmail(email),
-        token: normaliseCode(code),
-      });
+    async signUp(email, password) {
+      const { status, json } = await call('signup', { email: normaliseEmail(email), password });
       if (status === 429) throw new AuthError('Too many tries. Wait a minute and try again.', 'rateLimited', 429);
+      if (status === 422 && errorCode(json) === 'user_already_registered') {
+        throw new AuthError('There is already an account for that email. Use Sign in instead.', 'exists', status);
+      }
+      if (status === 422 && errorCode(json) === 'weak_password') {
+        throw new AuthError(message(json), 'weakPassword', status);
+      }
+      if (status === 400 || status === 422) throw new AuthError(message(json), 'invalidEmail', status);
+      if (status < 200 || status >= 300) throw new AuthError(message(json), 'other', status);
+      // With "Confirm email" switched on in Supabase, no session comes back until the link is clicked.
+      if (!(json as TokenResponse | null)?.access_token) {
+        throw new AuthError('Check your email and confirm your address, then sign in.', 'confirmEmail', status);
+      }
+      return toSession(json, normaliseEmail(email));
+    },
+    async signInWithPassword(email, password) {
+      const { status, json } = await call('token?grant_type=password', { email: normaliseEmail(email), password });
+      if (status === 429) throw new AuthError('Too many tries. Wait a minute and try again.', 'rateLimited', 429);
+      if (status === 400 && errorCode(json) === 'email_not_confirmed') {
+        throw new AuthError(
+          'Confirm your email address first (check your inbox), then sign in.',
+          'confirmEmail',
+          status,
+        );
+      }
       if (status === 400 || status === 401 || status === 403 || status === 422) {
-        throw new AuthError("That code isn't right, or it has run out. Ask for a new one.", 'badCode', status);
+        throw new AuthError("That email and password don't match. Check them and try again.", 'badLogin', status);
       }
       if (status < 200 || status >= 300) throw new AuthError(message(json), 'other', status);
       return toSession(json, normaliseEmail(email));

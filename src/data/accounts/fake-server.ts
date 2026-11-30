@@ -6,20 +6,18 @@ interface Reply {
 }
 
 /**
- * An in-memory stand-in for the account side of the server (email-code sign-in and the three
+ * An in-memory stand-in for the account side of the server (email and password sign-in and the three
  * `acct_*` functions), with the same rules as the real ones. Used by the unit and browser tests.
  * `handle` is the HTTP surface, so the real clients run against it unchanged.
  */
 export class FakeAccountServer {
-  /** The code every email gets. */
-  code = '123456';
   online = true;
-  /** Emails that codes were sent to, in order. */
-  sent: string[] = [];
+  /** Like Supabase's "Confirm email" setting: sign-ups get no session until confirmed. */
+  requireConfirmation = false;
   calls: string[] = [];
   private seq = 0;
   private users = new Map<string, string>(); // email → id
-  private codes = new Map<string, string>(); // email → code
+  private passwords = new Map<string, string>(); // email → password
   private access = new Map<string, string>(); // access token → user id
   private refresh = new Map<string, string>(); // refresh token → user id
   private tokenCount = 0;
@@ -59,19 +57,24 @@ export class FakeAccountServer {
   handle(path: string, headers: Record<string, string>, body: unknown): Reply {
     this.calls.push((path.split('?')[0] ?? path).replace(/^\/(auth|rest)\/v1\/(rpc\/)?/, ''));
     const b = (body ?? {}) as Record<string, string | undefined>;
-    if (path.startsWith('/auth/v1/otp')) {
+    if (path.startsWith('/auth/v1/signup')) {
       const email = (b.email ?? '').toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        return { status: 422, body: { msg: 'Unable to validate email address' } };
-      if (!this.users.has(email)) this.users.set(email, crypto.randomUUID());
-      this.codes.set(email, this.code);
-      this.sent.push(email);
-      return { status: 200, body: {} };
+        return { status: 422, body: { error_code: 'validation_failed', msg: 'Unable to validate email address' } };
+      if ((b.password ?? '').length < 8)
+        return { status: 422, body: { error_code: 'weak_password', msg: 'Password should be at least 8 characters.' } };
+      if (this.users.has(email))
+        return { status: 422, body: { error_code: 'user_already_registered', msg: 'User already registered' } };
+      const id = crypto.randomUUID();
+      this.users.set(email, id);
+      this.passwords.set(email, b.password ?? '');
+      if (this.requireConfirmation) return { status: 200, body: { id, email } };
+      return this.newSession(id, email);
     }
-    if (path.startsWith('/auth/v1/verify')) {
+    if (path.startsWith('/auth/v1/token') && path.includes('grant_type=password')) {
       const email = (b.email ?? '').toLowerCase();
-      if (this.codes.get(email) !== b.token) return { status: 403, body: { msg: 'Token has expired or is invalid' } };
-      this.codes.delete(email);
+      if (!this.users.has(email) || this.passwords.get(email) !== b.password)
+        return { status: 400, body: { error_code: 'invalid_credentials', msg: 'Invalid login credentials' } };
       return this.newSession(this.users.get(email) as string, email);
     }
     if (path.startsWith('/auth/v1/token')) {

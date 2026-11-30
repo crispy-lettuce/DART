@@ -118,7 +118,7 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 
 **R22 · Accounts by email code (Decided).** Each person can have their own passwordless account (Supabase Auth email code) that keeps their profile across devices; several people can be signed in on one device and each match is copied to every participant's account. Guests stay local. This replaces the spec's "no user accounts in version 1" non-goal and is the base for remote play. Design, privacy and the manual Supabase email setup are in `docs/ACCOUNTS.md`.
 
-**Parked: Supabase dashboard steps for accounts.** Add `{{ .Token }}` to the Magic Link and Confirm signup email templates, check code length 6 and expiry, and set up custom SMTP. Sign-in codes won't arrive reliably until these are done; then try a real sign-in on a phone. Details in `docs/ACCOUNTS.md`.
+**Parked: Supabase dashboard steps for accounts.** Sign-in is now email + password (no emails). In Authentication → Providers → Email switch *Confirm email* off and set minimum password length 8; then try a real sign-up and sign-in on a phone. A forgotten-password flow needs custom SMTP and is not built. Details in `docs/ACCOUNTS.md`.
 
 **R23 · Rule versions (Decided).** After an external review of the rules document, each game records the rules version it was started under (rules 1 = before; rules 2 = now) so a rule fix never changes a game already played. See `docs/RULES-VERIFICATION.md` section 8A.
 
