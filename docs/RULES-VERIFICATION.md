@@ -283,6 +283,43 @@ Statistics: **place** (1st for the winner; the others the place they went out in
 
 ---
 
+## 6A. Player profile statistics
+
+A player's profile (More → Players → Profile) adds up their finished matches. Source: `src/engine/profile.ts`.
+
+| # | Rule |
+| --- | --- |
+| PF-1 | **Which matches count.** Finished matches that were not deleted, in which the player is a member of a participant (alone or in a team). Abandoned and unfinished matches are left out of every statistic, including averages *(assumption A13)*. Guests have no profile. |
+| PF-2 | **Period.** *All time*, *Past year* (matches that ended in the last 365 days) or *Past 30 days*. The matches are chosen by when they ended. *(assumption A15)* |
+| PF-3 | **Combining matches.** Statistics are added up from raw totals (points, darts, marks, attempts, hits) and then divided once. They are never averages of match averages. Test `[PR2]`. |
+| PF-4 | **Wins, losses and draws** are counted only in matches with two or more participants: a win if the player's participant won, a loss if another won, a draw if there was no winner. A solo session counts as played but is not a win or a loss. **Win rate** = wins ÷ (wins + losses + draws) × 100. Tests `[PR1]` and `[PR6]`. |
+| PF-5 | **Head to head.** For every other saved player in those matches (single-player participants only; guests and teams are left out): *played* = matches against them, *won* = matches the player won, *lost* = matches that opponent won, *drawn* = matches with no winner. A match won by a third player counts as played only. Test `[PR3]`. |
+| PF-6 | **Sections.** One section per game, with Cricket and Tactics kept apart. A section shows only if the player has finished that game in the period. |
+
+Statistics by game (all formulas use raw totals as in PF-3):
+
+| Game | Statistic | How it is worked out |
+| --- | --- | --- |
+| X01 | Three-dart average | Σ points ÷ Σ darts × 3 |
+| X01 | First 9 average | Σ first-nine points ÷ Σ first-nine darts × 3 |
+| X01 | Best match average | The highest three-dart average in a single match |
+| X01 | Checkout % | Σ checkouts ÷ Σ attempts × 100 (not shown if every match was Straight out) |
+| X01 | Highest checkout, highest score | The largest value in any match (as in 2.4) |
+| X01 | 100+ checkouts, 180s | Totals over all matches. 100+ visits counts every non-bust visit of 100 or more |
+| X01 | Legs won, darts per leg won, best leg | Totals over matches played as an individual (leg results belong to the team in a team match): Σ darts in won legs ÷ legs won; the fewest darts in a won leg |
+| Cricket, Tactics | Marks per round | Σ marks ÷ Σ darts × 3 |
+| Cricket, Tactics | Best match MPR, best leg | The highest MPR in a single match; the fewest darts in a won leg |
+| Cricket, Tactics | Rounds of 5 or more marks, 9-mark rounds | Totals of visits scoring 5 to 9 marks, and exactly 9 |
+| Around the Clock, Doubles training | Finished, fewest darts to finish, average darts to finish | Games finished; the lowest and the mean of darts to finish over games the player finished |
+| Around the Clock, Doubles training | Hit rate | Σ hits ÷ Σ darts × 100 |
+| Bob's 27, Singles training | Best score, average score, hit rate | The highest final total; the mean final total; Σ hits ÷ Σ darts × 100 |
+| Shanghai | Best score, average score, Shanghais | As above; the number of visits that completed a Shanghai |
+| Halve It | Best score, average score | The highest and the mean final total |
+| 121 Checkout | Highest target finished, success rate, darts per finish, best streak, attempts | The highest target finished in any session; Σ finishes ÷ Σ attempts × 100; Σ darts in finished attempts ÷ Σ finishes; the longest run of consecutive finishes in any session; total attempts |
+| Random Checkout | Best points (points mode), success rate, darts per finish, attempts | The highest points in a points-mode session; as in 121 Checkout |
+| Score training | Three-dart average, best visit, 100+ visits, 180s | Σ totals ÷ Σ visits; the highest visit; totals |
+| Killer | Kills, lives taken, darts per kill, average place | Totals; Σ darts ÷ Σ kills; the mean place (1st is the winner) |
+
 ## 7. Worked examples and the tests that check them
 
 | Example | Expected | Test |
@@ -307,6 +344,11 @@ Statistics: **place** (1st for the winner; the others the place they went out in
 | 180, 100, then a bust on dart 1 | 280 points in 7 darts, average 120.00 | `[V2]` |
 | 180, 180, 118, then 1 | First 9 average 159.33, overall 119.75 | `[V3]` |
 | Cricket T20 T20 T19 | 9 marks in 3 darts, MPR 9.00 | `[V4]` |
+| Two matches, one win and one loss | Matches 2, wins 1, losses 1, win rate 50% | `[PR1]` |
+| Scores of 101 and 0 in 3 darts each | Profile average 50.5 (raw totals), not a mean of means | `[PR2]` |
+| A guest opponent | Counts as a match; no head-to-head row | `[PR3]` |
+| Unfinished game, or a player not in it | Left out | `[PR4]` |
+| Draw in a two-player game | Counts as a draw, not a loss | `[PR6]` |
 | Cricket Standard, behind on points | Closing everything does not win | `[CC1]` |
 | 2 marks on 20, T20, opponent open | 20 closed, +40 points | `[CC2]` |
 | Level on points | Standard wins; Cut-throat level-lowest wins | `[CC3]` |
@@ -352,12 +394,15 @@ These are places where the specification was silent or ambiguous and a decision 
 | A10 | Darts not entered at Submit are counted as **darts thrown** (misses) in every average, MPR and "darts to finish". | G-3 |
 | A11 | Cricket: after a leg is won the next starts with the next starter; marks and points reset. Extra marks on a number every opponent has closed score nothing in Standard (no one has it open). | CR-4, CR-10 |
 | A12 | In race games, a player who finishes ends their own visit, and the round is completed for the others before the winner is decided. | RC-7 |
+| A13 | Profiles use **finished matches only** for every statistic, including averages. The specification only says abandoned matches are left out of win/loss statistics; leaving their darts out of averages too is my decision. | PF-1 |
+| A14 | Win rate counts draws in the denominator (wins ÷ wins, losses and draws). | PF-4 |
+| A15 | Profile periods are rolling windows (30 and 365 days back from now), not calendar months or years. | PF-2 |
 
 ---
 
 ## 10. What is not covered yet
 
-- **DartBot** (a simulated opponent), the **statistics dashboard** and personal records, **team setup** screens, and **remote play** are not built. The X01 and Cricket engines already handle teams.
+- **DartBot** (a simulated opponent), the **statistics dashboard** (trends, filters and charts across all players), **team setup** screens, and **remote play** are not built. Each player's profile does give lifetime statistics for every game (section 6A). The X01 and Cricket engines already handle teams.
 - Editing a past visit is built for X01 only. Cricket, practice games and Killer scoresheets are read-only.
 - The CSV export covers X01 matches only; every game is in the JSON backup.
 
