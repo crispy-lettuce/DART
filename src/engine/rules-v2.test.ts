@@ -5,7 +5,8 @@ import { cricketWinner, startCricket } from './cricket/game';
 import type { CricketSettings } from './cricket/rules';
 import { type CheckoutSettings, playableTarget, startCheckout } from './practice/checkout';
 import { replayPractice } from './practice/game';
-import type { BobsSettings, PracticeSettings } from './practice/rules';
+import { DEFAULT_BRACKETS, startRandomCheckout } from './practice/randomcheckout';
+import { type BobsSettings, type PracticeSettings, sequenceFor } from './practice/rules';
 import { Script, players } from './test-utils';
 import { classifyTotal, dartsUsedOptions, isPossibleOpeningTotal } from './x01/keypad';
 import { keypadHint } from './x01/game';
@@ -240,5 +241,79 @@ describe('Cut-throat: two other players qualify at once (CR-8, rules 2)', () => 
     expect(
       cricketWinner({ ...s, marks: [s.marks[0] as number[], closed, closed, closed], points: [60, 40, 40, 40] }, 2),
     ).toBe(2);
+  });
+});
+
+describe('Around the Clock: finishing on the bull takes a bull hit (RC-4, rules 2)', () => {
+  const atc: PracticeSettings = {
+    ring: 'any',
+    hitsNeeded: 1,
+    moveOn: true,
+    bull: true,
+    firstStarter: { kind: 'chosen', index: 0 },
+  };
+  const reach20 = (rules: number | undefined) => {
+    const log: GameEvent<PracticeSettings>[] = [
+      { kind: 'start', seq: 1, settings: atc, participants: players('A'), ...(rules ? { rules } : {}) },
+    ];
+    let seq = 1;
+    for (let n = 1; n <= 19; n++) {
+      log.push(
+        { kind: 'dart', seq: ++seq, dart: parseDart(`S${n}`) } as never,
+        { kind: 'submit', seq: ++seq } as never,
+      );
+    }
+    return { log, next: () => ++seq };
+  };
+  test('[RV7] D20 on 20 lands on the bull instead of winning; the bull then wins', () => {
+    const { log, next } = reach20(2);
+    log.push({ kind: 'dart', seq: next(), dart: parseDart('D20') } as never);
+    let s = replayPractice('atc', log).state;
+    expect(s.players[0]).toMatchObject({ done: false, index: 20 });
+    log.push({ kind: 'submit', seq: next() } as never, { kind: 'dart', seq: next(), dart: parseDart('BULL') } as never);
+    s = replayPractice('atc', log).state;
+    expect(s.players[0]?.done).toBe(true);
+  });
+  test('rules 1 finished on the D20', () => {
+    const { log, next } = reach20(undefined);
+    log.push({ kind: 'dart', seq: next(), dart: parseDart('D20') } as never);
+    expect(replayPractice('atc', log).state.players[0]?.done).toBe(true);
+  });
+});
+
+describe('seeded games replay the same targets under rules 2', () => {
+  // Dealt targets are worked out from the saved seed, not stored per dart. These values are frozen:
+  // if one of these tests fails, the dealing has changed. Do not edit the expectations. Make the
+  // change apply only to a new rules version, so games already played keep their targets.
+  const first = { kind: 'chosen', index: 0 } as const;
+  test('[RV8] Singles and Doubles training random orders for a given seed', () => {
+    expect(sequenceFor('singles', { order: 'random', bull: true, firstStarter: first } as never, 12345).join(',')).toBe(
+      '1,4,20,14,3,18,5,8,17,12,16,19,13,11,2,6,9,15,10,7,25',
+    );
+    expect(
+      sequenceFor(
+        'doubles',
+        { targets: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], order: 'random', firstStarter: first } as never,
+        12345,
+      ).join(','),
+    ).toBe('7,5,9,1,2,8,6,4,3,10');
+  });
+  test('[RV9] Random Checkout bracket order and first dealt target for a given seed', () => {
+    const s = startRandomCheckout({
+      kind: 'start',
+      seq: 1,
+      rules: 2,
+      seed: 1234,
+      participants: players('A'),
+      settings: {
+        brackets: DEFAULT_BRACKETS,
+        order: 'easy',
+        dartsPerAttempt: 6,
+        mode: 'points',
+        attempts: 7,
+        firstStarter: first,
+      },
+    });
+    expect(s.ok && [s.value.sequence.join(','), s.value.current.target]).toEqual(['0,1,2,3,4,5,6', 4]);
   });
 });

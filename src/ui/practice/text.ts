@@ -127,7 +127,7 @@ export const PRACTICE_HELP: Record<PracticeGameId, { what: string; how: string; 
   },
   checkout121: {
     what: 'Finish the target score with a double inside a dart limit. Finish it and the target goes up; fail and it drops back.',
-    how: 'Each attempt has a set number of darts, in visits of three. A bust ends that visit, not the attempt: the score goes back to where the visit began. A finish in the safehouse limit or fewer darts makes that target your safehouse. After a failed attempt you drop back to your safehouse, or the start score.',
+    how: "Each attempt has a set number of darts, in visits of three. A bust ends that visit, not the attempt: the score goes back to where the visit began. A finish in the safehouse limit or fewer darts makes that target your safehouse. After a failed attempt you drop back to your safehouse, or the start score (not just one lower). With 3 darts, targets that three darts can't finish (159, 162, 163, 165, 166, 168, 169) are skipped.",
     win: 'The highest target finished wins, and more finishes break a tie. Alone, aim to beat your highest target next time.',
   },
   singles: {
@@ -147,7 +147,7 @@ export const PRACTICE_HELP: Record<PracticeGameId, { what: string; how: string; 
   },
   atc: {
     what: 'Hit every number from 1 to 20 in order, then the bull. You cannot skip a number.',
-    how: 'Throw three darts a visit at the number shown. When you hit it, the next dart goes at the next number. Rings, hits needed and bonus moves are set up below.',
+    how: 'Throw three darts a visit at the number shown. When you hit it, the next dart goes at the next number. Rings, hits needed and bonus moves are set up below. With the bull on, a bonus move can take you as far as the bull but you still have to hit it to finish.',
     win: 'The first to finish. When someone finishes, everyone else completes that round, and the fewest darts wins. Equal darts is a draw.',
   },
   doubles: {
