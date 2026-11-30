@@ -116,6 +116,8 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 
 **R21 · Backup by automatic sync (Decided: option A).** Manual export isn't enough, so matches are backed up automatically to the DART Supabase project, opt-in, with a recovery code and no accounts. Design, protection and limits are in `docs/SYNC.md`. Manual export (JSON/CSV) is kept as a second line of defence in the rest of phase 1b. This brings part of the Supabase work forward from phase 4.
 
+**R22 · Accounts by email code (Decided).** Each person can have their own passwordless account (Supabase Auth email code) that keeps their profile across devices; several people can be signed in on one device and each match is copied to every participant's account. Guests stay local. This replaces the spec's "no user accounts in version 1" non-goal and is the base for remote play. Design, privacy and the manual Supabase email setup are in `docs/ACCOUNTS.md`.
+
 **R19 · Small points, taken as written (No action).** These are clear enough to build as written:
 - 5 people per game
 - teams only in X01 and Cricket

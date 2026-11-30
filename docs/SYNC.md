@@ -2,6 +2,8 @@
 
 29 Nov 2026 · decided: option A (backup to the DART Supabase project), from the question "can we auto save data rather than rely on manual export".
 
+> Accounts are a separate, optional way to carry a person's profile between devices: see `docs/ACCOUNTS.md`.
+
 ## What it does
 
 Matches are always saved on the device as you play. Backup adds a second copy online, automatically, so a cleared browser, a lost phone or a new tablet doesn't lose your history. It is **opt-in**: nothing leaves the device until you turn it on (More → Backup).
@@ -21,7 +23,7 @@ The `DART` Supabase project (eu-west-1, Ireland), tables `sync_vaults` and `sync
 - The tables have row-level security on, no policies, and no privileges for the public roles, so they **cannot be read or written through the API directly**. The only way in is three functions (`sync_push`, `sync_pull`, `sync_delete`), each of which needs the key. Without a valid key, nothing can be listed, read or deleted; with 160 bits of randomness the key can't be guessed.
 - Limits: 500 items and 1 MB per call, 100,000 items per vault.
 - The Supabase security advisor reports "anon can execute SECURITY DEFINER function" for the three functions. That is intentional: the key is the gate.
-- **Whoever has the recovery code can read and change the backup.** There is no account and no way to recover a lost code (the device keeps its copy and can show the code again from More → Backup while backup is on).
+- **Whoever has the recovery code can read and change the backup.** There is no account for this and no way to recover a lost code (the device keeps its copy and can show the code again from More → Backup while backup is on).
 - The publishable key in `src/data/sync/config.ts` is public by design (it is also in the keep-alive workflow).
 
 ## How merging works

@@ -27,6 +27,8 @@ export interface PlayerRecord {
   createdAt: number;
   /** Last change, for backup merging. Older records fall back to createdAt. */
   updatedAt?: number;
+  /** The account this player is linked to, once someone signs in as them. */
+  userId?: string;
 }
 
 export type GameStatus = 'inProgress' | 'finished' | 'abandoned';
@@ -100,6 +102,30 @@ export interface OutboxRecord {
   rev: number;
 }
 
+/** A person signed in on this device. Their matches sync to their own account. */
+export interface AccountRecord {
+  userId: string;
+  email: string;
+  /** The local player that is this person, once they have been linked to one. */
+  playerId: string | null;
+  /** Null while signed out (the person stays linked, and can sign in again). */
+  session: { accessToken: string; refreshToken: string; expiresAt: number } | null;
+  /** How far through the account's changes this device has pulled. */
+  cursor: number;
+  lastSync: number | null;
+  addedAt: number;
+}
+
+/** What has already been sent to an account, so only changes go up next time. */
+export interface PushedRecord {
+  /** `${userId}|player:${id}` or `${userId}|game:${id}` */
+  id: string;
+  /** The client timestamp of the record last sent or received (players and games). */
+  ts: number;
+  /** For games: the highest event number sent or received. */
+  seq: number;
+}
+
 export interface SettingRecord {
   key: string;
   value: unknown;
@@ -112,6 +138,8 @@ export type DartDb = Dexie & {
   drafts: EntityTable<DraftRecord, 'gameId'>;
   settings: EntityTable<SettingRecord, 'key'>;
   outbox: EntityTable<OutboxRecord, 'id'>;
+  accounts: EntityTable<AccountRecord, 'userId'>;
+  acctPushed: EntityTable<PushedRecord, 'id'>;
 };
 
 export function createDb(name = 'dart'): DartDb {
@@ -124,5 +152,6 @@ export function createDb(name = 'dart'): DartDb {
     settings: 'key',
   });
   db.version(2).stores({ outbox: 'id' });
+  db.version(3).stores({ accounts: 'userId, addedAt', acctPushed: 'id' });
   return db;
 }

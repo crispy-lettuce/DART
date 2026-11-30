@@ -17,6 +17,9 @@ export function MoreScreen() {
         <Link to="/more/players" className={ui.button}>
           Players
         </Link>
+        <Link to="/more/people" className={ui.button}>
+          People and sign-in
+        </Link>
       </section>
       <section className={ui.section} aria-labelledby="look">
         <h2 id="look" className={ui.label}>

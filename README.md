@@ -1,6 +1,6 @@
 # DART
 
-A free darts scorekeeper for a real board: X01, Cricket, practice games and Killer, with full stats, on your phone or a tablet by the board. No accounts, no adverts, works offline.
+A free darts scorekeeper for a real board: X01, Cricket, practice games and Killer, with full stats, on your phone or a tablet by the board. No adverts, works offline. Optional email-code accounts keep your profile across devices.
 
 Live at <https://crispy-lettuce.github.io/DART/> once deployed.
 
