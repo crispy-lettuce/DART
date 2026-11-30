@@ -58,8 +58,35 @@ describe('participants', () => {
     expect(() => nextThrower(team('x'), 0)).toThrow();
   });
 
-  test('starters rotate across the whole match', () => {
-    expect([0, 1, 2, 3, 4, 5].map((i) => legStarter(1, i, 3))).toEqual([1, 2, 0, 1, 2, 0]);
+  test('legs only: starters rotate through the match', () => {
+    const at = (i: number) => ({ legIndex: i, setNo: 1, legNo: i + 1 });
+    expect([0, 1, 2, 3, 4, 5].map((i) => legStarter(1, at(i), 3))).toEqual([1, 2, 0, 1, 2, 0]);
+    expect([0, 1, 2, 3, 4, 5].map((i) => legStarter(1, at(i), 3, 1))).toEqual([1, 2, 0, 1, 2, 0]);
+  });
+
+  test('sets (rules 2): the first leg of each set alternates by set, legs alternate within a set', () => {
+    const format: MatchFormat = { sets: { kind: 'bestOf', n: 3 }, legs: { kind: 'bestOf', n: 3 } };
+    // Set 1 won 2-0 by A (legs 0 and 1), then set 2 begins: B starts it, not A.
+    let score = newMatchScore(2);
+    const starters: number[] = [];
+    for (const winner of [0, 0, 1, 0, 1, 1]) {
+      starters.push(legStarter(0, score, 2));
+      score = recordLegWin(score, format, winner);
+    }
+    // Set 1: A, B (A won both). Set 2: B, A, B. Set 3 (if reached) starts with A.
+    expect(starters).toEqual([0, 1, 1, 0, 1, 0]);
+    expect(legStarter(0, { legIndex: 6, setNo: 3, legNo: 1 }, 2)).toBe(0);
+  });
+
+  test('sets (rules 1, kept for old games): starters count legs across set boundaries', () => {
+    const format: MatchFormat = { sets: { kind: 'bestOf', n: 3 }, legs: { kind: 'bestOf', n: 3 } };
+    let score = newMatchScore(2);
+    const starters: number[] = [];
+    for (const winner of [0, 0, 1, 1]) {
+      starters.push(legStarter(0, score, 2, 1));
+      score = recordLegWin(score, format, winner);
+    }
+    expect(starters).toEqual([0, 1, 0, 1]); // A starts set 1 and set 2: the old behaviour
   });
 });
 

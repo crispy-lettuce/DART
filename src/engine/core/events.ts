@@ -33,7 +33,16 @@ export interface StartEvent<Settings = unknown> extends EventMeta {
   readonly participants: readonly Participant[];
   /** Seed for anything random later (DartBot). */
   readonly seed?: number;
+  /**
+   * Which version of the rules this game was started under. Absent means 1, the rules
+   * before versions were recorded. A game is always replayed under its own version, so a
+   * rule fix never changes a game that was already played.
+   */
+  readonly rules?: number;
 }
+
+/** The rules version new games are started under (see docs/RULES-VERIFICATION.md, "Rule versions"). */
+export const RULES_VERSION = 2;
 
 /** Who throws first in the match (bull-up or random draw result). */
 export interface StarterEvent extends EventMeta {

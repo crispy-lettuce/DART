@@ -121,6 +121,8 @@ export type KillerStatus = 'awaitingStarter' | 'playing' | 'finished' | 'abandon
 
 export interface KillerState {
   readonly kind: 'killer';
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: KillerSettings;
   readonly participants: readonly Participant[];
   readonly status: KillerStatus;
@@ -154,6 +156,7 @@ export function startKiller(e: StartEvent<KillerSettings>): Result<KillerState, 
   const s = e.settings;
   const base: KillerState = {
     kind: 'killer',
+    rules: e.rules ?? 1,
     settings: s,
     participants: e.participants,
     status: 'awaitingStarter',

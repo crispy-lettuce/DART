@@ -25,9 +25,9 @@
 | G-3 | **Visits.** A visit is up to three darts, entered one at a time, then confirmed with Submit. Darts that were not entered when Submit is pressed are recorded as misses. They count as darts thrown. This affects every average and every "darts" count. (The exception is a visit that ended early, such as a checkout; see each game.) |
 | G-4 | **Order of play.** Players throw in the order set up, starting with the chosen starter. The starter is the first player, a random pick, or the winner of a bull-up that the players enter. With one player the game starts at once. |
 | G-5 | **Match format** (X01 and Cricket). "Best of N" (N odd) needs ⌊N ÷ 2⌋ + 1 wins. "First to N" needs N wins. Best of an even number is refused. With sets, a set is won by winning the legs needed, and the match by winning the sets needed. `src/engine/core/match.ts` |
-| G-6 | **Who starts each leg.** The starter of leg *k* (counting from 0 across the whole match, ignoring set boundaries) is player number (first starter + *k*) mod (number of players). Two players over two sets of best of 3 legs: A, B, A, then B, A, B. `[RC8]` |
+| G-6 | **Who starts each leg.** The first leg of each set is started by the player (first starter + set number − 1) mod (number of players), and the legs within a set then alternate: (set starter + leg number − 1) mod (number of players). So the starter of the first leg of a set always passes on, even when the previous set ended after an even number of legs. Two players over two sets of best of 3 legs: A, B, A, then B, A, B `[RC8]`; if A wins set 1 by two legs to none (A, B), set 2 still begins with B `[RV1]`. With legs only (no sets) this is simply (first starter + leg number − 1) mod players. *Rules 1 (games played before rule versions were recorded) counted legs across the whole match and ignored set boundaries; see "Rule versions".* |
 | G-7 | **Teams** (engine only). Members of a team take their visits in turn: member number (visits the team has thrown) mod (team size). The counter never resets, even between legs. Personal stats use only that person's darts; leg wins belong to the team. `[RC11]` |
-| G-8 | **Undo and edits.** Every entry is stored in an append-only log; undo adds an event that cancels the latest dart or typed visit (and a Submit after it). All state and statistics are recalculated by replaying the log, so a corrected rule also corrects old games. |
+| G-8 | **Undo and edits.** Every entry is stored in an append-only log; undo adds an event that cancels the latest dart or typed visit (and a Submit after it). All state and statistics are recalculated by replaying the log, so a corrected rule *could* correct old games. To keep a rule fix from changing a game that was already played, every game records the **rules version** it was started under and is always replayed under it (see "Rule versions"). Dealt targets in seeded games (Singles training, Doubles training, Random Checkout) are worked out from the saved seed under that same version, so they replay identically. |
 | G-9 | **Draws.** In every game that compares totals, equal results are a draw: no winner is recorded. A one-player game that is completed counts as finished with that player as the result. |
 | G-10 | **Board geometry** (tap-the-board entry only). Measured in millimetres from the centre: bull to 6.35, outer bull to 15.9, treble ring 99 to 107, double ring 162 to 170. Numbers run clockwise from the top: 20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5. A point exactly on a wire counts as the area inside it; beyond 170 mm is a miss. `src/engine/core/board.ts` |
 
@@ -54,17 +54,17 @@ Source: `src/engine/x01/`.
 | X01-6 | **Score left** is the score before the visit minus the points scored. |
 | X01-7 | **Bust.** A dart is a bust if it takes the score below zero, or leaves 1 (Double and Master out), or reaches exactly zero with a dart that cannot finish under the finish rule. Straight out may leave 1. A bust scores nothing: the score returns to what it was at the start of the visit, and a player who had not opened before the visit has still not opened. A bust ends the visit at once. Examples: 32 left, S20 then S12 is a bust and the score stays 32 `[AC2]`. 2 left, S1 is a bust under double out `[AC3]`. Straight out, 2 left, S1 leaves 1 and is not a bust `[RC5]`. |
 | X01-8 | **Checkout.** Reaching exactly zero with a finishing dart wins the leg. Master out: 60 left, T20 wins; 50 left, BULL wins; 20 left, S20 is a bust `[RC4]`. The visit locks until Submit confirms it (or Undo takes the dart back). |
-| X01-9 | **Darts counted for a visit.** A visit that ends in a bust or a checkout counts the darts actually entered (a bust on the first dart counts **1 dart** `[RC9]`). A visit that ends without busting or finishing is padded to three darts with misses (G-3). |
+| X01-9 | **Darts counted for a visit.** A visit that ends in a bust or a checkout counts the darts actually entered, except that a bust always counts **3 darts** and scores 0, as in tournament averages `[RV2]`. A bust on the first dart counted 1 dart under rules 1 `[RC9]`. A visit that ends without busting or finishing is padded to three darts with misses (G-3). |
 | X01-10 | **Example of a whole leg.** 501, double out, T20 T20 T20 / T20 T20 T20 / T20 T19 D12: 180 + 180 + 141 leaves 0. The leg is won in 9 darts and the three-dart average is 501 ÷ 9 × 3 = **167.00** `[AC1]`. |
 
 ### 2.3 Scoring a visit by typing its total (keypad)
 
 | # | Rule |
 |---|---|
-| X01-11 | **Possible totals.** A visit total must be a whole number from 0 to 180 that three darts can make. The totals 163, 166, 169, 172, 173, 175, 176, 178 and 179 cannot be made and are refused; 181 or more is refused. 180 is accepted `[AC4]`. |
-| X01-12 | **Outcome of a typed total.** If the total takes the score below zero or leaves 1 (Double and Master out) it is a bust: the score is unchanged and the visit counts 3 darts. If the total equals the score left and that score can be finished in three darts, the app asks "Game shot?": Yes is a checkout, No is a bust (a typed total equal to the score left but not finishable in three darts is a bust). Straight out needs no question. Otherwise the score goes down by the total. |
+| X01-11 | **Possible totals.** A visit total must be a whole number from 0 to 180 that three darts can make. The totals 163, 166, 169, 172, 173, 175, 176, 178 and 179 cannot be made and are refused; 181 or more is refused. 180 is accepted `[AC4]`. **Before a Double or Master in player has opened** (rules 2), darts before the opening dart score nothing, so fewer totals are possible: at most 170 under Double in (BULL, T20, T20), and none of 1, 162, 165, 168, 171, 174, 177 or 180 `[RV3]`; under Master in, 1 is also impossible, and 180 is possible (three opening trebles). Any non-zero accepted total opens the player; 0 does not. |
+| X01-12 | **Outcome of a typed total.** If the total takes the score below zero or leaves 1 (Double and Master out) it is a bust: the score is unchanged and the visit counts 3 darts. If the total equals the score left and that score can be finished in three darts, the app asks "Game shot?": Yes is a checkout, No is a bust (a typed total equal to the score left but not finishable in three darts is a bust). Before opening, "finishable" means one visit can both open and finish: under Double in with Double out the most is 160 (BULL, T20, BULL), so a start of 161 to 170 can't be checked out in the opening visit `[RV3]`. Straight out needs no question. Otherwise the score goes down by the total. |
 | X01-13 | **Darts used in a checkout.** After a typed checkout the app asks how many darts the finish used (1, 2 or 3, limited to what the score allows). The visit counts that many darts. |
-| X01-14 | **Darts at a double.** For the checkout percentage the app also asks how many darts were thrown at a finishing double (or treble under Master out) when the visit could have contained one: always after a checkout; after a bust, or when the visit ended within reach of a finish, if the visit started on 170 or less (180 or less under Master out) and the player had opened. Never under Straight out. The answer is recorded as the visit's checkout attempts. `src/engine/x01/keypad.ts` |
+| X01-14 | **Darts at a double.** For the checkout percentage the app also asks how many darts were thrown at a finishing double (or treble under Master out) when the visit could have contained one: always after a checkout; after a bust, or when the visit ended within reach of a finish, if the visit started on 170 or less (180 or less under Master out) and the player had opened. Never under Straight out. The answer is recorded as the visit's checkout attempts. The answer is at least 1 after a checkout and at most the darts in the visit (so a one-dart checkout has exactly 1); after a bust or a non-finishing visit it is 0 to 3. When the visit started on a score three darts can't reach a double from, the question is still asked, and "0" is the answer. `src/engine/x01/keypad.ts` |
 
 ### 2.4 Statistics (per player, and per team)
 
@@ -83,15 +83,15 @@ All are recalculated from the log. `src/engine/x01/stats.ts`
 | **Legs won / sets won** | As the match shows. For a person in a team of two or more these are not kept (leg results belong to the team). |
 | **Darts per leg, best leg, worst leg** | Over the legs won: the mean, the fewest and the most darts the player threw in them. |
 
-Worked examples: visits of 100 and 60 in six darts give an average of 160 ÷ 6 × 3 = **80.00** `[V1]`. 180, 100, then a bust on the first dart (T20 on 21 left) is 280 points in 3 + 3 + 1 = 7 darts, an average of **120.00** `[V2]`. For the first 9 average, 180, 180, 118 and then a visit of 1 (479 in 12 darts) give a first 9 average of 478 ÷ 9 × 3 = **159.33** and an overall average of **119.75** `[V3]`. Keypad 40 left, a visit of 20 with 2 darts at a double, then D10 to finish with 1 dart at a double: **checkouts 1 from 3 attempts** `[RC6]`.
+Worked examples: visits of 100 and 60 in six darts give an average of 160 ÷ 6 × 3 = **80.00** `[V1]`. 180, 100, then a bust on the first dart (T20 on 21 left) is 280 points in 3 + 3 + 1 = 7 darts, an average of **120.00** under rules 1 `[V2]`. Under rules 2 the bust counts 3 darts: 280 points in 9 darts, an average of **93.33** `[RV2b]`. For the first 9 average, 180, 180, 118 and then a visit of 1 (479 in 12 darts) give a first 9 average of 478 ÷ 9 × 3 = **159.33** and an overall average of **119.75** `[V3]`. Keypad 40 left, a visit of 20 with 2 darts at a double, then D10 to finish with 1 dart at a double: **checkouts 1 from 3 attempts** `[RC6]`.
 
 ### 2.5 Checkout suggestions
 
-The app shows the best route for the score left with the darts left in the visit (Double out).
+The app shows the best route for the score left with the darts left in the visit. The rules below apply in this order, for Double out; **Master out and Straight out use only rules 1, 2 and 4** (there is no hand-picked chart for them).
 
 1. The route with the **fewest darts** (up to three).
 2. A route ending on the player's **preferred double**, if set.
-3. For Double out, a hand-picked route from published checkout charts, when no preferred double applies and the route fits in the darts left (it may use one dart more than the fewest, to avoid needing the bull). `docs/CHECKOUTS.md` lists every route and marks each override; the sources are the Darts501 and William Hill charts.
+3. For Double out, a hand-picked route from published checkout charts, used **instead of** rules 1 and 2 when no fewest-darts route ends on the player's preferred double (or none is set) and the route fits in the darts left. It may use one dart more than the fewest, to avoid needing the bull on 101, 104, 107 and 110 with three darts in hand. A listed route is never used when the player's preferred double finishes the score in the fewest darts. The scores in the table are the only ones affected: for example 50 is always BULL (one dart), with a preferred double or without. `docs/CHECKOUTS.md` lists every route and marks each override; the sources are the Darts501 and William Hill charts.
 4. Otherwise the route with fewest bulls, then no double as a set-up dart, then fewest trebles as set-ups, then the most commonly used finishing double (D16, D20, D8, D12, D10, D18, D4, D6, D14, D2, then the rest, bull last), then T20 and T19 first as set-ups with the biggest set-up dart thrown first.
 5. The highest finish is 170 (T20 T20 BULL). The scores with no three-dart finish are 159, 162, 163, 165, 166, 168 and 169, and show "no checkout" `[RC10]`.
 
@@ -110,7 +110,7 @@ Source: `src/engine/cricket/`.
 | CR-5 | **Points: Cut-throat.** Each extra mark adds the number's value to **every opponent who still has it open**, not to the thrower. Fewest points wins. |
 | CR-6 | **Points: No score.** Nothing is ever scored. The first to close everything wins. |
 | CR-7 | **Dead numbers.** A number closed by every player is out of play: hits on it score no marks and no points. They are still recorded as the dart thrown. `[CC4]`: a number that one player has closed stays in play until all have closed it. |
-| CR-8 | **Winning.** After every dart, in order thrower first and then the other players: a player wins if they have closed every number and (Standard) their points are equal to or more than every opponent's, or (Cut-throat) equal to or fewer than every opponent's, or (No score) simply closed everything. A player who has closed everything but is behind in Standard does not win and keeps scoring on numbers opponents still have open `[CC1]`. Level on points wins in Standard, and level-lowest wins in Cut-throat `[CC3]`. |
+| CR-8 | **Winning.** After every dart, in order thrower first and then the other players (from rules 2, the other players in the order they closed every number this leg; before, in seat order): a player wins if they have closed every number and (Standard) their points are equal to or more than every opponent's, or (Cut-throat) equal to or fewer than every opponent's, or (No score) simply closed everything. A player who has closed everything but is behind in Standard does not win and keeps scoring on numbers opponents still have open `[CC1]`. Level on points wins in Standard, and level-lowest wins in Cut-throat `[CC3]`. If two other players both qualify at once (possible in Cut-throat with four players: two have closed everything and are level on the lowest points, and the thrower's points then push a third player above them), the one who closed everything first wins `[RV6]`. |
 | CR-9 | **The winning dart** ends the visit: it locks until Submit confirms ("Leg won?") or Undo takes the dart back. Darts after it are not thrown and not counted. |
 | CR-10 | **Format.** Legs and sets as in G-5 and G-6. Marks and points start from zero in every leg. |
 
@@ -118,7 +118,7 @@ Source: `src/engine/cricket/`.
 
 | Statistic | Formula |
 |---|---|
-| **Marks per round (MPR)** | all marks hit on numbers in play (extra marks included, even if they scored nothing) ÷ darts thrown × 3. |
+| **Marks per round (MPR)** | all marks hit on numbers not yet closed by every player (extra marks beyond the third included, even if nobody could be scored on, as in No score) ÷ darts thrown × 3. Hits on a number everyone has closed are out of play (CR-7) and count nothing, so they never raise MPR or a mark round. "In play" here always means "not closed by all"; the seven (or twelve) numbers of the game are called *targets*. |
 | **Mark rounds** | Visits that scored exactly 5, 6, 7, 8 or 9 marks, counted separately. |
 | **Best leg** | The fewest darts the player threw in a leg they won. |
 | **Legs / sets won** | As in X01. |
@@ -168,7 +168,7 @@ In these a visit is three darts at one target, then the next target. Players tak
 | BB-1 | Start on **27**. Targets D1 to D20, then the bull (D25, worth 50): 21 visits. |
 | BB-2 | A dart counts only if it is exactly the double (D1 is 2, D20 is 40, the bull is 50). Each double hit adds its value. `[B1]`: two hits on D1 take 27 to 31. |
 | BB-3 | If all three darts miss the double, its value is **taken away, once**. `[B2]`: three misses on D2 take off 4. |
-| BB-4 | **Ends below zero** (standard): if the total goes below zero after a visit, that player is out and stops with that total. Switched off, play continues in the red. |
+| BB-4 | **Ends below zero** (standard): if the total goes below zero after a visit, that player is out and stops with that total. Switched off, play continues in the red. **Ranking** (rules 2): a player who got through every double outranks one who went out; among players who went out, the one who got further outranks the other, then the higher total. So a player who busts out early on a small negative total does not beat one who survived longer and busted out later on a larger one `[RV5]`. Equal on all three is a draw. Rules 1 simply took the highest total. |
 | BB-5 | A perfect game (three hits on every double, including the bull) totals **1,437**: 27 + 6 × (1 + 2 + … + 20) + 3 × 50. `[B3]` |
 
 **Singles training**
@@ -184,19 +184,19 @@ In these a visit is three darts at one target, then the next target. Players tak
 | # | Rule |
 |---|---|
 | SH-1 | Rounds 1 to 7 (or 1 to 20). In round *r* only darts on the number *r* score, at the number × the ring: a treble 5 in round 5 is 15. |
-| SH-2 | **Shanghai:** a single, a double and a treble of the round's number in the same visit, in any order (extra hits do not matter). With the instant win on, the game ends on the dart that completes it, with that player the winner. The visit locks until Submit confirms it. With it off, those darts are just scored. `[SH]` |
+| SH-2 | **Shanghai:** a single, a double and a treble of the round's number in the same visit, in any order (darts that score nothing do not matter; a miss is allowed). With the instant win on, the game ends on the dart that completes it, with that player the winner. The visit locks until Submit confirms it. With it off, those darts are just scored. `[SH]` |
 | SH-3 | Otherwise the highest total after the last round wins. |
 
 **Halve It**
 
 | # | Rule |
 |---|---|
-| HI-1 | The standard list is 20, 16, any double, 17, 18, any treble, 19, 15, bull. A custom list of 1 to 30 targets may be made from the numbers 1 to 20, "any double", "any treble" and the bull. |
+| HI-1 | The standard list is 20, 16, any double, 17, 18, any treble, 19, 15, bull. A custom list of 1 to 30 targets may be made from the numbers 1 to 20, "any double", "any treble" and the bull; the same target may appear more than once, and each round is scored on its own. The per-target table groups the rounds that share a target. |
 | HI-2 | A number scores the sum of the darts that hit it (S20 is 20, T20 is 60). *Any double* and *any treble* score the actual value of the ring hit (D16 is 32, T19 is 57); the bull counts as a double (50). In the bull round the outer bull (25) and the bull (50) both count. |
 | HI-3 | If none of the three darts is a valid hit, the total is **halved, rounding down**: 37 becomes 18. `[HI]` Halving 0 leaves 0. |
 | HI-4 | The total starts at 40 *(assumption A1)*. |
 
-Statistics for these games: **final score**, targets played, darts hit ÷ darts, hit rate, and **best target**: Bob's 27 the double hit most (ties: higher hit rate, then higher number); the others the target that added the most points. The report also shows points at each target (hits and darts for Bob's 27).
+Statistics for these games: **final score**, targets played, darts hit ÷ darts, hit rate, and **best target**: Bob's 27 the double hit most (ties: the higher number, since every double is aimed at with the same three darts, so hit rates are always equal); the others the target that added the most points. The report also shows points at each target (hits and darts for Bob's 27).
 
 ### 4.3 121 Checkout
 
@@ -206,7 +206,7 @@ Source: `src/engine/practice/checkout.ts`.
 |---|---|
 | CO-1 | The player must finish a **target** with double out inside the **dart limit** (3, 6, 9, 12 or 15 darts, in visits of three). |
 | CO-2 | **A bust ends that visit only.** The score returns to where the visit began, and the visit counts all three darts towards the limit. If the limit is used up the attempt fails. |
-| CO-3 | **A finish** moves the target up by the **increase** (1 to 10, never above 170). |
+| CO-3 | **A finish** moves the target up by the **increase** (1 to 10, never above 170). With a **dart limit of 3** (rules 2) a target that three darts can't finish (159, 162, 163, 165, 166, 168, 169) is skipped up to the next one that can, so an attempt is never impossible; a start score on one of them begins at the next playable target `[RV4]`. With 6 or more darts every target can be set up. |
 | CO-4 | **Safehouse.** A finish in the safehouse limit (3, 6 or 9 darts) or fewer makes that target the player's new safehouse. The darts counted are those used in the attempt, including a bust visit's three. Safehouse off: there is none. |
 | CO-5 | **A failed attempt** returns the target to the latest safehouse, or to the start score if there is none. `[121]`: finish 121 in 3 darts, 122 in 7, then fail 123 → the next attempt is 121. |
 | CO-6 | Each player has their own ladder, and players take one attempt each in turn. The game ends when everyone has had the set number of attempts. |
@@ -254,9 +254,9 @@ Source: `src/engine/practice/killer.ts`. For 2 to 5 individual players.
 | KI-2 | **Hits.** *Doubles only* (default): a double on a number is 1 hit and nothing else counts. *Any ring*: a single is 1 hit, a double 2, a treble 3. |
 | KI-3 | **Becoming a Killer.** Hits on your own number add up to the number needed (1, 2 or 3). Hits beyond that are **thrown away**. `[K1]`: any ring, 1 hit needed, a treble on your own number makes you a Killer and no more. |
 | KI-4 | **Attacking.** A Killer takes lives from a player for each hit on that player's number (any ring: 1, 2 or 3). Lives never go below 0. Before you are a Killer, hits on other players' numbers do nothing. A player already out cannot be hit. |
-| KI-5 | **Out.** A player on 0 lives is out at once. Their number is dead and they are skipped. The dart that puts a player out is a **kill** for the thrower. |
-| KI-6 | **Your own number as a Killer.** Either it costs lives the same way (any ring: a treble is 3) and removing your own last life puts you out, or it has no effect. |
-| KI-7 | **Losing status.** With this on, any life lost (to yourself or an opponent) removes Killer status. One qualifying hit on your own number gets it back (whatever the hits normally needed), and costs nothing. `[K3]` |
+| KI-5 | **Out.** A player on 0 lives is out at once. Their number is dead and they are skipped. The dart that puts a player out is a **kill** for the thrower, unless the thrower put themselves out with their own number, which is never a kill. |
+| KI-6 | **Your own number as a Killer.** Either it costs lives the same way (any ring: a treble is 3) and removing your own last life puts you out, or it has no effect. A treble on your own number as a Killer, in Any ring, takes 3 lives in one dart and removes Killer status once, not three times. |
+| KI-7 | **Losing status.** With this on, any life lost (to yourself or an opponent) removes Killer status. One qualifying hit on your own number gets it back (whatever the hits normally needed), and costs nothing; any further hits in the same dart are thrown away, like KI-3. Losing a life before becoming a Killer leaves your progress towards it as it was. `[K3]` |
 | KI-8 | **The end.** The game ends as soon as one player is left: the visit locks until Submit confirms the winner. A visit also ends early if the thrower puts themselves out. `[K2]` |
 
 Statistics: **place** (1st for the winner; the others the place they went out in, 5th for the first out of five), kills, lives taken, lives left, darts, and **darts per kill** = darts ÷ kills.
@@ -376,6 +376,23 @@ Statistics by game (all formulas use raw totals as in PF-3):
 
 ---
 
+## 8A. Rule versions
+
+Every game records the rules version it was started under, and is always replayed under that version. This is so a rule fix never changes a game that was already played: a corrected starter order, a different count of darts for a bust or a changed pool of dealt targets would otherwise silently re-score history. Games saved before versions were recorded are **rules 1**; every game started now is **rules 2**.
+
+| Rule | Rules 1 | Rules 2 | Test |
+|---|---|---|---|
+| G-6 starter of each leg | counts legs across the whole match | first leg of each set alternates by set | `[RV1]` |
+| X01-9 a bust in per-dart entry | counts the darts entered | counts 3 darts | `[RV2]` |
+| X01-11/12 totals before opening (Double/Master in) | any total three darts can make | only totals that include an opening dart | `[RV3]` |
+| CO-3 121 Checkout with 3 darts | a bogey target is played | a bogey target is skipped up | `[RV4]` |
+| BB-4 Bob's 27 ranking when players go out | highest total | survivors, then furthest, then total | `[RV5]` |
+| CR-8 two others qualify at once (Cut-throat) | first in seat order | first to close everything | `[RV6]` |
+
+Everything else is the same in both. The worked examples in section 7 marked `[V2]`, `[RC8]` and `[RC9]` describe rules 1; the matching rules 2 results are the `[RV…]` tests above.
+
+---
+
 ## 9. Assumptions to confirm
 
 These are places where the specification was silent or ambiguous and a decision was made. Please say if any is wrong.
@@ -390,9 +407,16 @@ These are places where the specification was silent or ambiguous and a decision 
 | A6 | Random Checkout: with **6 or more darts every score from 2 to 170** may be dealt, because a first visit can set up a finishable score. With 3 darts, bogey numbers are never dealt. Points mode has a setting "attempts each" (default 10), and attempt *n* uses bracket *n* in the order, cycling. Race mode ignores the attempts setting. | RA-2, RA-6 |
 | A7 | Score training: only totals three darts can make are accepted (X01-11). | SC-2 |
 | A8 | Killer: a **kill** is the dart that puts a player out (not the number of lives taken). A hit that regains Killer status costs nothing. Numbers are fixed at setup; the "throw a dart" option is only a way of entering them. | KI-5, KI-7, KI-1 |
-| A9 | X01: a bust in **per-dart** entry counts the darts actually entered; a bust in **typed** entry counts 3 darts. In the practice checkout games a bust always counts the full visit of 3 darts. | X01-9, X01-12, CO-2 |
+| A9 | X01: a bust counts **3 darts** in both per-dart and typed entry (rules 2; rules 1 counted only the darts entered in per-dart entry). In the practice checkout games a bust always counts the full visit of 3 darts. | X01-9, X01-12, CO-2 |
 | A10 | Darts not entered at Submit are counted as **darts thrown** (misses) in every average, MPR and "darts to finish". | G-3 |
 | A11 | Cricket: after a leg is won the next starts with the next starter; marks and points reset. Extra marks on a number every opponent has closed score nothing in Standard (no one has it open). | CR-4, CR-10 |
+| A16 | **Checkout attempts count every dart thrown at a one-dart finish**, as DartCounter does, whatever the player was aiming at. The app has no way to know a dart was a deliberate set-up dart (for example S18 on 50 to leave D16, which DART does not suggest: it suggests BULL), so such a dart counts as a missed attempt. | X01-14, §2.4 |
+| A17 | **Killer starts each player on 3 lives** (setup lets you choose 1 to 9; 3 is the default). A treble on your own number as a Killer takes 3 lives at once. | KI-6 |
+| A18 | **Around the Clock with the bull and "doubles and trebles move you on":** a dart that carries past the last number finishes the game, so D20 on 20 wins without a dart at the bull. Switch off "move you on" or the bull to require a bull hit. Whether a bull is required to finish is an open question; say if you would rather it were. | RC-4 |
+| A19 | **Statistics with nothing to divide by** (no kills, no finishes, no darts at a target) show "–" in the app and are left out of totals and averages, never counted as zero. | §2.4, §4, §5 |
+| A20 | **Individual statistics in a team match** use only that player's own darts: first 9 is their own first nine darts in the leg, and darts per leg, best and worst leg are shown for the team only, since a leg is a team result. | G-7, §2.4 |
+| A21 | **Random Checkout, Points mode:** each attempt deals its own random target from its bracket, so two players can be dealt different finishes for the same points. Race mode ends in a draw if two players finish the last bracket in the same round (it does not compare darts). | RA-6, RA-7 |
+| A22 | **121 Checkout restarts from the safehouse** (or the start score) after a failed attempt, not one lower. | CO-5 |
 | A12 | In race games, a player who finishes ends their own visit, and the round is completed for the others before the winner is decided. | RC-7 |
 | A13 | Profiles use **finished matches only** for every statistic, including averages. The specification only says abandoned matches are left out of win/loss statistics; leaving their darts out of averages too is my decision. | PF-1 |
 | A14 | Win rate counts draws in the denominator (wins ÷ wins, losses and draws). | PF-4 |

@@ -67,7 +67,7 @@ function firstNine(visits: readonly X01Visit[]): { points: number; darts: number
     if (room <= 0) break;
     if (v.entry === 'darts') {
       for (const d of v.darts.slice(0, room)) points += v.bust ? 0 : d.points;
-      darts += Math.min(room, v.darts.length);
+      darts += Math.min(room, v.dartsThrown);
     } else if (v.dartsThrown <= room) {
       points += v.points;
       darts += v.dartsThrown;
