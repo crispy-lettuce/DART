@@ -184,7 +184,7 @@ In these a visit is three darts at one target, then the next target. Players tak
 | # | Rule |
 |---|---|
 | SH-1 | Rounds 1 to 7 (or 1 to 20). In round *r* only darts on the number *r* score, at the number × the ring: a treble 5 in round 5 is 15. |
-| SH-2 | **Shanghai:** a single, a double and a treble of the round's number in the same visit, in any order (darts that score nothing do not matter; a miss is allowed). With the instant win on, the game ends on the dart that completes it, with that player the winner. The visit locks until Submit confirms it. With it off, those darts are just scored. `[SH]` |
+| SH-2 | **Shanghai:** a single, a double and a treble of the round's number in the same visit, in any order. With the instant win on, the game ends on the dart that completes it, with that player the winner. The visit locks until Submit confirms it. With it off, those darts are just scored. `[SH]` |
 | SH-3 | Otherwise the highest total after the last round wins. |
 
 **Halve It**
@@ -272,7 +272,7 @@ Statistics: **place** (1st for the winner; the others the place they went out in
 | Checkout % | checkouts ÷ attempts × 100 | 2.4 |
 | Marks per round | marks on numbers in play ÷ darts × 3 | 3 |
 | Wins needed | Best of N: ⌊N ÷ 2⌋ + 1; First to N: N | G-5 |
-| Leg starter | (first starter + leg index) mod players | G-6 |
+| Leg starter | first leg of each set: (first starter + set number − 1) mod players; then (set starter + leg number − 1) mod players (rules 1: (first starter + leg index) mod players across the whole match) | G-6 |
 | Bob's 27 total | 27 + Σ(hits × 2n on a hit visit) − Σ(2n on a visit of three misses) | 4.2 |
 | Singles training total | Σ multiplier of every dart that hits the target | 4.2 |
 | Halve It halving | ⌊total ÷ 2⌋ | 4.2 |
