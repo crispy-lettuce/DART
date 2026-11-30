@@ -11,7 +11,7 @@
   - **Standard:** score its value for you, while any opponent still has it open. Most points wins.
   - **Cut-throat:** add its value to every opponent who still has it open. Fewest points wins.
   - **No score:** count for nothing. The first to close everything wins.
-- **Dead numbers.** A number everyone has closed is out of play. It is struck through on the grid and its buttons are disabled.
+- **Dead numbers.** A number everyone has closed is out of play. It is struck through and greyed on the grid. Its buttons still work, so a dart thrown at it is recorded as thrown (it shows in the scoresheet), but it scores no marks and no points.
 - **Winning a leg.** You win when you have closed every number and are not behind on points: no one ahead in Standard, no one lower in Cut-throat.
   - This is checked after every dart, so a leg can end on the first or second dart of a visit.
   - Only the thrower can win on their own dart. If no one else has closed everything, the others are not checked.

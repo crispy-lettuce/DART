@@ -152,7 +152,8 @@
   cursor: default;
 }
 
-/* A target everyone has closed is out of play. */
+/* A target everyone has closed is out of play. Its buttons still work, so the dart you threw is
+   recorded, but it scores nothing. */
 .dead .target {
   color: var(--color-muted);
   text-decoration: line-through;
@@ -165,4 +166,5 @@
 
 .dead .key {
   background: var(--color-surface);
+  color: var(--color-muted);
 }
