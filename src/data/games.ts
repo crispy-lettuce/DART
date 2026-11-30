@@ -2,6 +2,7 @@ import {
   type CheckoutSettings,
   type CricketSettings,
   type GameEvent,
+  type KillerSettings,
   type Participant,
   type PracticeSettings,
   type PracticeType,
@@ -62,8 +63,19 @@ export interface NewRandomCheckoutGame extends NewGameBase {
   settings: RandomCheckoutSettings;
 }
 
+export interface NewKillerGame extends NewGameBase {
+  type: 'killer';
+  settings: KillerSettings;
+}
+
 export type NewGame =
-  NewX01Game | NewCricketGame | NewPracticeGame | NewCheckoutGame | NewScoreGame | NewRandomCheckoutGame;
+  | NewX01Game
+  | NewCricketGame
+  | NewPracticeGame
+  | NewCheckoutGame
+  | NewScoreGame
+  | NewRandomCheckoutGame
+  | NewKillerGame;
 
 /** An input the player makes; the session adds seq and createdAt. */
 export type GameInput =

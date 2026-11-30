@@ -9,6 +9,8 @@ import { type GameEvent, type X01Settings, type X01State, type X01Visit } from '
 import { CricketReport, cricketReportText } from '../cricket/CricketReport';
 import { CheckoutReport, checkoutReportText } from '../practice/CheckoutReport';
 import { checkoutResultLine } from '../practice/CheckoutStats';
+import { KillerReport, killerReportText } from '../practice/KillerReport';
+import { killerResultLine } from '../practice/KillerStats';
 import { RandomReport, randomReportText } from '../practice/RandomReport';
 import { randomResultLine } from '../practice/RandomStats';
 import { ScoreReport, scoreReportText } from '../practice/ScoreReport';
@@ -62,13 +64,15 @@ export function MatchReport() {
         ? reportText(game, state, heading)
         : state.kind === 'cricket'
           ? cricketReportText(game, state, heading)
-          : state.kind === 'randomcheckout'
-            ? randomReportText(game, state, heading)
-            : state.kind === 'score'
-              ? scoreReportText(game, state, heading)
-              : state.kind === 'checkout121'
-                ? checkoutReportText(game, state, heading)
-                : practiceReportText(game, state, heading);
+          : state.kind === 'killer'
+            ? killerReportText(game, state, heading)
+            : state.kind === 'randomcheckout'
+              ? randomReportText(game, state, heading)
+              : state.kind === 'score'
+                ? scoreReportText(game, state, heading)
+                : state.kind === 'checkout121'
+                  ? checkoutReportText(game, state, heading)
+                  : practiceReportText(game, state, heading);
     try {
       if (typeof navigator.share === 'function') await navigator.share({ title: heading, text });
       else {
@@ -90,7 +94,11 @@ export function MatchReport() {
         </p>
         {game.status === 'finished' && (
           <p className={styles.resultLine}>
-            {state.kind === 'randomcheckout' ? (
+            {state.kind === 'killer' ? (
+              <>
+                {killerResultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
+              </>
+            ) : state.kind === 'randomcheckout' ? (
               <>
                 {randomResultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
               </>
@@ -134,6 +142,8 @@ export function MatchReport() {
         />
       ) : state.kind === 'cricket' ? (
         <CricketReport state={state} names={names} rejected={replay.rejected.length} />
+      ) : state.kind === 'killer' ? (
+        <KillerReport state={state} names={names} rejected={replay.rejected.length} />
       ) : state.kind === 'randomcheckout' ? (
         <RandomReport state={state} names={names} rejected={replay.rejected.length} />
       ) : state.kind === 'score' ? (

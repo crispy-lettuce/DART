@@ -1,4 +1,10 @@
 import {
+  type KillerReplay,
+  type KillerSettings,
+  type KillerState,
+  applyKiller,
+  replayKiller,
+  startKiller,
   type RandomCheckoutReplay,
   type RandomCheckoutSettings,
   type RandomCheckoutState,
@@ -52,20 +58,36 @@ import {
 } from '../engine';
 
 /** Every game the app can play, and the engine for each. */
-export type GameType = 'x01' | 'cricket' | PracticeType | 'checkout121' | 'score' | 'randomcheckout';
-export type AnyState = X01State | CricketState | PracticeState | CheckoutState | ScoreState | RandomCheckoutState;
+export type GameType = 'x01' | 'cricket' | PracticeType | 'checkout121' | 'score' | 'randomcheckout' | 'killer';
+export type AnyState =
+  X01State | CricketState | PracticeState | CheckoutState | ScoreState | RandomCheckoutState | KillerState;
 export type AnyReplay =
-  X01Replay | CricketReplay | PracticeReplay | CheckoutReplay | ScoreReplay | RandomCheckoutReplay;
+  X01Replay | CricketReplay | PracticeReplay | CheckoutReplay | ScoreReplay | RandomCheckoutReplay | KillerReplay;
 export type AnySettings =
-  X01Settings | CricketSettings | PracticeSettings | CheckoutSettings | ScoreSettings | RandomCheckoutSettings;
+  | X01Settings
+  | CricketSettings
+  | PracticeSettings
+  | CheckoutSettings
+  | ScoreSettings
+  | RandomCheckoutSettings
+  | KillerSettings;
 export type RuleError = X01Error | CricketError | PracticeError | ScoreError;
 
 export const isPractice = (t: GameType): t is PracticeType => t in PRACTICE_NAMES;
-export type { AtcSettings, BobsSettings, DoublesSettings, CheckoutSettings, ScoreSettings, RandomCheckoutSettings };
+export type {
+  AtcSettings,
+  BobsSettings,
+  DoublesSettings,
+  CheckoutSettings,
+  ScoreSettings,
+  RandomCheckoutSettings,
+  KillerSettings,
+};
 
 type Log = readonly GameEvent<AnySettings>[];
 
 export function replayGame(type: GameType, log: Log): AnyReplay {
+  if (type === 'killer') return replayKiller(log as readonly GameEvent<KillerSettings>[]);
   if (type === 'randomcheckout') return replayRandomCheckout(log as readonly GameEvent<RandomCheckoutSettings>[]);
   if (type === 'score') return replayScore(log as readonly GameEvent<ScoreSettings>[]);
   if (type === 'checkout121') return replayCheckout(log as readonly GameEvent<CheckoutSettings>[]);
@@ -76,6 +98,7 @@ export function replayGame(type: GameType, log: Log): AnyReplay {
 }
 
 export function startGame(type: GameType, e: StartEvent<AnySettings>): Result<AnyState, string[]> {
+  if (type === 'killer') return startKiller(e as StartEvent<KillerSettings>);
   if (type === 'randomcheckout') return startRandomCheckout(e as StartEvent<RandomCheckoutSettings>);
   if (type === 'score') return startScore(e as StartEvent<ScoreSettings>);
   if (type === 'checkout121') return startCheckout(e as StartEvent<CheckoutSettings>);
@@ -84,6 +107,7 @@ export function startGame(type: GameType, e: StartEvent<AnySettings>): Result<An
 }
 
 export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Result<AnyState, RuleError> {
+  if (state.kind === 'killer') return applyKiller(state, e as ResolvedEvent<KillerSettings>);
   if (state.kind === 'randomcheckout') return applyRandomCheckout(state, e as ResolvedEvent<RandomCheckoutSettings>);
   if (state.kind === 'score') return applyScore(state, e as ResolvedEvent<ScoreSettings>);
   if (state.kind === 'checkout121') return applyCheckout(state, e as ResolvedEvent<CheckoutSettings>);
@@ -97,6 +121,11 @@ export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Resul
 
 /** "Alex 121 · Sam 87" for X01; points (or targets closed, for No score) for Cricket. */
 export function summaryLine(names: string[], state: AnyState): string {
+  if (state.kind === 'killer') {
+    return names
+      .map((n, i) => `${n} ${state.players[i]?.out ? 'out' : `${state.players[i]?.lives ?? 0} ♥`}`)
+      .join(' · ');
+  }
   if (state.kind === 'randomcheckout') {
     return names
       .map((n, i) => {
@@ -125,6 +154,7 @@ export function summaryLine(names: string[], state: AnyState): string {
 }
 
 export const gameName = (type: GameType, settings?: AnySettings): string => {
+  if (type === 'killer') return 'Killer';
   if (type === 'randomcheckout') return 'Random Checkout';
   if (type === 'score') return 'Score training';
   if (type === 'checkout121') return '121 Checkout';

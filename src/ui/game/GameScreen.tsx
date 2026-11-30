@@ -10,6 +10,7 @@ import {
   type CheckoutReplay,
   type CricketReplay,
   type Dart,
+  type KillerReplay,
   type PracticeReplay,
   type RandomCheckoutReplay,
   type ScoreReplay,
@@ -36,6 +37,7 @@ import { MESSAGES } from './errors';
 import { type GameSession, useGame } from './useGame';
 import { CricketScreen } from '../cricket/CricketScreen';
 import { CheckoutScreen } from '../practice/CheckoutScreen';
+import { KillerScreen } from '../practice/KillerScreen';
 import { RandomCheckoutScreen } from '../practice/RandomCheckoutScreen';
 import { ScoreScreen } from '../practice/ScoreScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
@@ -55,6 +57,9 @@ export function GameScreen() {
   if (failure) return <Failure text={failure} />;
   if (loaded === undefined) return <Opening />;
   if (loaded === null) return <NotHere />;
+  if (loaded.game.type === 'killer') {
+    return <KillerScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<KillerReplay>} />;
+  }
   if (loaded.game.type === 'randomcheckout') {
     return (
       <RandomCheckoutScreen

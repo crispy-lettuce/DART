@@ -188,13 +188,13 @@ export function SettingsSheet({
   onClose: () => void;
   onAbandon: () => void;
   /** Cricket has no visit-total entry and no checkouts. */
-  game?: 'x01' | 'cricket' | 'practice' | 'checkout' | 'score';
+  game?: 'x01' | 'cricket' | 'practice' | 'checkout' | 'score' | 'killer';
 }) {
   const [mode, setMode] = useSetting('x01.entryMode');
   const [style, setStyle] = useSetting(
     game === 'cricket'
       ? 'cricket.dartStyle'
-      : game === 'practice' || game === 'checkout'
+      : game === 'practice' || game === 'checkout' || game === 'killer'
         ? 'practice.dartStyle'
         : 'x01.dartStyle',
   );

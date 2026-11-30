@@ -196,3 +196,26 @@ button.chip {
   border-top: var(--rule-width) solid var(--color-rule-soft);
   padding-top: var(--space-2);
 }
+
+/* Killer */
+
+.hearts {
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.heartsGone {
+  opacity: 0.25;
+}
+
+.playerOut {
+  opacity: 0.45;
+}
+
+.playerOut .figure {
+  text-decoration: line-through;
+}

@@ -1,6 +1,6 @@
 # Practice games
 
-All nine practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai**, **Halve It**, **Score training** and **Random Checkout**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Killer comes next.
+All nine practice games and the party game Killer are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai**, **Halve It**, **Score training** and **Random Checkout**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Killer comes next.
 
 Open them from **Play → Practice games**, or the Practice tile on Home.
 
@@ -116,3 +116,29 @@ Darts and hit rate for each number or double, and the summary below. These show 
 - Spec checks are in `practice.test.ts` and `checkout.test.ts`, including Bob's 27 (two hits on D1 give 31, three misses on D2 give minus 4, a perfect game gives 1,437) Around the Clock (a D20 finishes on 20 with move-on) and 121 Checkout (finish 121 in 3 darts and 122 in 7, then fail 123: the next attempt is 121).
 
 Editing a practice visit afterwards isn't supported yet.
+
+## Killer
+
+Killer is a party game for 2 to 5 players, from **Home → Killer** or **Play → Party games: Killer**. It uses the same dart-by-dart entry and event log as the others.
+
+Each player owns a number from 1 to 20 (all different). Hit your own number to become a **Killer**, then hit the other players' numbers to take their lives. The last player with lives wins.
+
+| Setting | Options (default first) |
+|---|---|
+| Numbers | Random (with a Shuffle button), chosen by each player, or each player throws one dart with their weaker hand and you enter the number it hit |
+| Lives | 3, 5 or custom (1 to 9) |
+| Hits to become a Killer | 1, 2 or 3 |
+| Target ring | Doubles only, or any ring |
+| Your own number as a Killer | Costs a life, or no effect |
+| Losing a life removes Killer status | Off, or on |
+
+- **Hits:** with *doubles only*, a double on the number is 1 hit and nothing else counts. With *any ring*, a single is 1, a double 2 and a treble 3, for becoming a Killer and for attacking.
+- **Becoming a Killer:** hits on your own number add up to the number needed. Hits beyond that are thrown away, so a treble when you need 1 hit makes you a Killer and no more.
+- **Attacking:** a Killer takes one life (any ring: 1, 2 or 3) for each hit on an opponent's number. Before you are a Killer, hits on opponents do nothing. Lives never go below 0.
+- **Out:** a player on 0 lives is out at once. Their number is dead and they are skipped.
+- **Your own number as a Killer:** if it costs a life, it costs it the same way (a treble is 3 in any ring), and removing your own last life puts you out. Otherwise it does nothing.
+- **Losing status:** with this on, any life lost (to yourself or an opponent) removes Killer status. One qualifying hit on your own number gets it back, whatever the hits needed to become a Killer, and costs nothing.
+- **The end:** it ends as soon as one player is left. The visit locks with "Submit to confirm, or Undo", the same as a finish elsewhere. A visit also ends early if the thrower puts themselves out.
+- **Stats:** place (1st for the winner, and for the others the place they went out in), kills, lives taken, lives left, darts, and darts per kill (darts ÷ kills). A kill is the dart that puts a player out.
+
+The code is `src/engine/practice/killer.ts`, with the spec checks in `killer.test.ts`: any ring with a treble needing 1 hit, losing and regaining status, and the game ending the moment one player is left.

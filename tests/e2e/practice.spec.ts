@@ -356,3 +356,49 @@ test('Random Checkout setup: race mode hides the points, and a bracket can be le
   await start(page);
   await expect(page.getByText('bracket 1 of 1')).toBeVisible();
 });
+
+test('Killer: choose numbers, become a Killer, take lives, and win', async ({ page }) => {
+  await page.goto('./#/play/killer');
+  await addGuests(page, ['Alex', 'Sam', 'Jo']);
+  await expect(page.getByRole('button', { name: 'Give everyone a number' })).toHaveCount(0); // random numbers are drawn
+  await page.getByRole('group', { name: 'Numbers' }).getByText('Choose').click();
+  await expect(page.getByRole('button', { name: 'Give everyone a number' })).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Number for Alex' }).selectOption('20');
+  await page.getByRole('combobox', { name: 'Number for Sam' }).selectOption('19');
+  // A number already taken can't be picked again.
+  await expect(page.getByRole('combobox', { name: 'Number for Jo' }).locator('option[value="20"]')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Number for Jo' }).selectOption('18');
+  await page.getByRole('group', { name: 'Lives' }).getByText('Custom').click();
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer lives' }).click(); // 3 → 1
+  await start(page);
+  await expect(page.getByTestId('number-0')).toHaveText('20');
+  await expect(page.getByTestId('lives-1')).toHaveAttribute('aria-label', '1 lives');
+
+  // Before being a Killer, hits on others do nothing. Then D20 makes Alex a Killer.
+  await visit(page, ['D19', 'S20', 'D20'], false);
+  await expect(page.getByLabel('This visit')).toContainText('KILLER');
+  await expect(page.getByTestId('lives-1')).toHaveAttribute('aria-label', '1 lives');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  // Sam and Jo become Killers.
+  await visit(page, ['D19', 'M', 'M']);
+  await visit(page, ['D18', 'M', 'M']);
+  // Alex takes both lives: the visit locks and the game is over.
+  await visit(page, ['D19', 'D18'], false);
+  await expect(page.getByText('One player left')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /Alex wins/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Kills/ })).toContainText('2');
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /Alex v Sam v Jo/ }).click();
+  await expect(page.getByRole('heading', { name: 'Scoresheet' })).toBeVisible();
+});
+
+test('Killer shows on Home and on Play', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(page.getByRole('link', { name: /Killer/ })).toBeVisible();
+  await page.getByRole('link', { name: /Killer/ }).click();
+  await expect(page.getByRole('heading', { name: 'Killer', exact: true })).toBeVisible();
+  await page.goto('./#/play');
+  await expect(page.getByRole('link', { name: /Party games: Killer/ })).toBeVisible();
+});
