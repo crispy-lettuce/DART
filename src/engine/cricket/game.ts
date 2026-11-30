@@ -59,6 +59,8 @@ export type CricketStatus = 'awaitingStarter' | 'playing' | 'finished' | 'abando
 
 export interface CricketState {
   readonly kind: 'cricket';
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: CricketSettings;
   readonly participants: readonly Participant[];
   readonly targets: readonly number[];
@@ -69,6 +71,8 @@ export interface CricketState {
   /** Marks per participant per target (same order as `targets`), 0–3. */
   readonly marks: readonly (readonly number[])[];
   readonly points: readonly number[];
+  /** Participants in the order they closed every number this leg (breaks a tie in Cut-throat from rules 2). */
+  readonly closedOrder: readonly number[];
   readonly turn: number;
   readonly pending: CricketPending | null;
   readonly rotation: readonly number[];
@@ -102,6 +106,7 @@ export function startCricket(e: StartEvent<CricketSettings>): Result<CricketStat
   const targets = targetsFor(s.variant);
   const base: CricketState = {
     kind: 'cricket',
+    rules: e.rules ?? 1,
     settings: s,
     participants: e.participants,
     targets,
@@ -111,6 +116,7 @@ export function startCricket(e: StartEvent<CricketSettings>): Result<CricketStat
     legs: [],
     marks: e.participants.map(() => targets.map(() => 0)),
     points: e.participants.map(() => 0),
+    closedOrder: [],
     turn: 0,
     pending: null,
     rotation: e.participants.map(() => 0),
@@ -125,7 +131,7 @@ function beginMatch(state: CricketState, first: number): CricketState {
 }
 
 function beginLeg(state: CricketState): CricketState {
-  const starter = legStarter(state.firstStarter ?? 0, state.score.legIndex, state.participants.length);
+  const starter = legStarter(state.firstStarter ?? 0, state.score, state.participants.length, state.rules);
   const leg: CricketLeg = {
     legIndex: state.score.legIndex,
     setNo: state.score.setNo,
@@ -139,6 +145,7 @@ function beginLeg(state: CricketState): CricketState {
     legs: [...state.legs, leg],
     marks: state.participants.map(() => state.targets.map(() => 0)),
     points: state.participants.map(() => 0),
+    closedOrder: [],
     turn: starter,
     pending: null,
   };
@@ -159,20 +166,30 @@ export function closedEverything(state: Pick<CricketState, 'marks'>, p: number):
 /**
  * Who has won, if anyone. Standard: closed everything with points equal to or more than every
  * opponent. Cut-throat: closed everything with points equal to or fewer than every opponent.
- * No score: closed everything. The thrower is checked first.
+ * No score: closed everything. The thrower is checked first. If more than one of the others
+ * qualifies at once (possible in Cut-throat with three or more players, when the thrower's points
+ * push a rival above two tied players who have both closed everything), rules 2 give the leg to
+ * whoever closed everything first; rules 1 took the first in seat order.
  */
 export function cricketWinner(state: CricketState, thrower: number): number | null {
-  const order = [thrower, ...state.participants.map((_, i) => i).filter((i) => i !== thrower)];
+  const others = state.participants.map((_, i) => i).filter((i) => i !== thrower);
+  if (state.rules >= 2) others.sort((a, b) => rankClosed(state, a) - rankClosed(state, b));
+  const order = [thrower, ...others];
   for (const p of order) {
     if (!closedEverything(state, p)) continue;
     const mine = state.points[p] ?? 0;
-    const others = state.points.filter((_, i) => i !== p);
+    const rivals = state.points.filter((_, i) => i !== p);
     const { scoring } = state.settings;
     if (scoring === 'noscore') return p;
-    if (scoring === 'standard' && others.every((o) => mine >= o)) return p;
-    if (scoring === 'cutthroat' && others.every((o) => mine <= o)) return p;
+    if (scoring === 'standard' && rivals.every((o) => mine >= o)) return p;
+    if (scoring === 'cutthroat' && rivals.every((o) => mine <= o)) return p;
   }
   return null;
+}
+
+function rankClosed(state: Pick<CricketState, 'closedOrder'>, p: number): number {
+  const at = state.closedOrder.indexOf(p);
+  return at < 0 ? Number.MAX_SAFE_INTEGER : at;
 }
 
 /** Applies one dart's marks and points for participant p. Returns the new marks/points and the dart's record. */
@@ -269,7 +286,11 @@ function applyDart(state: CricketState, e: DartEvent): Result<CricketState, Cric
   if (p.winner !== null) return fail('visitLocked');
   if (p.darts.length >= 3) return fail('visitFull');
   const { marks, points, record } = scoreDart(state, p.participant, e.dart);
-  const next: CricketState = { ...state, marks, points };
+  const closedOrder =
+    state.closedOrder.includes(p.participant) || !closedEverything({ marks }, p.participant)
+      ? state.closedOrder
+      : [...state.closedOrder, p.participant];
+  const next: CricketState = { ...state, marks, points, closedOrder };
   const winner = cricketWinner(next, p.participant);
   return ok({ ...next, pending: { ...p, darts: [...p.darts, record], winner, seqs: [...p.seqs, e.seq] } });
 }

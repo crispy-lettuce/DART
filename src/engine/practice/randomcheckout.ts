@@ -140,6 +140,8 @@ export type RandomStatus = 'awaitingStarter' | 'playing' | 'finished' | 'abandon
 
 export interface RandomCheckoutState {
   readonly kind: 'randomcheckout';
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: RandomCheckoutSettings;
   readonly participants: readonly Participant[];
   /** The brackets in the order they come up: indexes into `settings.brackets`. */
@@ -183,6 +185,7 @@ export function startRandomCheckout(e: StartEvent<RandomCheckoutSettings>): Resu
   const seed = e.seed ?? 0;
   const base: RandomCheckoutState = {
     kind: 'randomcheckout',
+    rules: e.rules ?? 1,
     settings: s,
     participants: e.participants,
     sequence: bracketSequence(s, seed),

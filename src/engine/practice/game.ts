@@ -78,6 +78,8 @@ export type PracticeStatus = 'awaitingStarter' | 'playing' | 'finished' | 'aband
 
 interface Base<K extends PracticeType, S extends PracticeSettings> {
   readonly kind: K;
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: S;
   readonly participants: readonly Participant[];
   readonly sequence: readonly number[];
@@ -136,6 +138,7 @@ export function startPractice(kind: PracticeType, e: StartEvent<PracticeSettings
   const n = e.participants.length;
   const base = {
     kind,
+    rules: e.rules ?? 1,
     settings: e.settings,
     participants: e.participants,
     sequence: sequenceFor(kind, e.settings, e.seed ?? 0),
@@ -342,6 +345,16 @@ function advanceTurn(state: PracticeState): PracticeState {
       const wrapped = state.pos + k >= n;
       return { ...state, pos, turn: who, round: wrapped ? state.round + 1 : state.round };
     }
+  }
+  if (state.rules >= 2 && state.players.some((pl) => pl.out)) {
+    // Bob's 27: a player who survived every target outranks one who went below zero; among those
+    // who went out, the one who got furthest does, then the higher total (rules 2).
+    const rank = (pl: PracticePlayer): number[] => (pl.out ? [0, pl.index, pl.score] : [1, 0, pl.score]);
+    const cmp = (a: number[], b: number[]) => a.reduce((d, x, k) => d || x - (b[k] as number), 0);
+    const all = state.players.map((pl, i) => ({ i, r: rank(pl) }));
+    const top = all.reduce((best, x) => (cmp(x.r, best.r) > 0 ? x : best));
+    const tied = all.filter((x) => cmp(x.r, top.r) === 0);
+    return finish(state, tied.length === 1 ? top.i : null);
   }
   return finish(state, bestOf(state.players.map((pl, i) => ({ i, v: pl.score }))));
 }

@@ -2,7 +2,7 @@ import { type Dart, MISS, isValidDart, score } from '../core/dart';
 import type { DartEvent, GameEvent, Participant, ResolvedEvent, StartEvent } from '../core/events';
 import { nextThrower, validateParticipants } from '../core/match';
 import { resolve } from '../core/resolve';
-import { type Route, bestCheckout } from '../x01/checkout';
+import { type Route, bestCheckout, minDartsToFinish } from '../x01/checkout';
 import type { Result } from '../x01/game';
 import { type FirstStarter, isBustLeave, isFinishingDart } from '../x01/rules';
 import type { PracticeError } from './game';
@@ -106,6 +106,8 @@ export type CheckoutStatus = 'awaitingStarter' | 'playing' | 'finished' | 'aband
 
 export interface CheckoutState {
   readonly kind: 'checkout121';
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: CheckoutSettings;
   readonly participants: readonly Participant[];
   readonly status: CheckoutStatus;
@@ -129,6 +131,18 @@ export interface CheckoutState {
   readonly score: { readonly winner: number | null };
 }
 
+/**
+ * From rules 2, with only 3 darts, a target that three darts can't finish (the double-out bogey
+ * numbers 159, 162, 163, 165, 166, 168 and 169) is skipped up to the next one that can be, so an
+ * attempt is never impossible. With more darts a first visit can set up any target.
+ */
+export function playableTarget(target: number, s: CheckoutSettings, rules: number): number {
+  if (rules < 2 || s.dartsPerAttempt !== 3) return target;
+  let t = target;
+  while (t < CHECKOUT_TARGET_MAX && minDartsToFinish(t, 'double') === null) t++;
+  return t;
+}
+
 const ok = <T>(value: T): Result<T, never> => ({ ok: true, value });
 const fail = <E>(error: E): Result<never, E> => ({ ok: false, error });
 
@@ -145,6 +159,7 @@ export function startCheckout(e: StartEvent<CheckoutSettings>): Result<CheckoutS
   const n = e.participants.length;
   const base: CheckoutState = {
     kind: 'checkout121',
+    rules: e.rules ?? 1,
     settings: s,
     participants: e.participants,
     status: 'awaitingStarter',
@@ -153,7 +168,7 @@ export function startCheckout(e: StartEvent<CheckoutSettings>): Result<CheckoutS
     pos: 0,
     turn: 0,
     players: e.participants.map(() => ({
-      target: s.start,
+      target: playableTarget(s.start, s, e.rules ?? 1),
       safehouse: null,
       done: 0,
       successes: 0,
@@ -161,7 +176,7 @@ export function startCheckout(e: StartEvent<CheckoutSettings>): Result<CheckoutS
       bestStreak: 0,
       highest: null,
     })),
-    current: { remaining: s.start, used: 0, visits: [], seqs: [] },
+    current: { remaining: playableTarget(s.start, s, e.rules ?? 1), used: 0, visits: [], seqs: [] },
     attempts: [],
     pending: null,
     rotation: e.participants.map(() => 0),
@@ -302,7 +317,7 @@ function endAttempt(
     const streak = pl.streak + 1;
     next = {
       ...pl,
-      target: Math.min(CHECKOUT_TARGET_MAX, pl.target + s.increase),
+      target: playableTarget(Math.min(CHECKOUT_TARGET_MAX, pl.target + s.increase), s, state.rules),
       safehouse: s.safehouse !== null && darts <= s.safehouse ? pl.target : pl.safehouse,
       done: pl.done + 1,
       successes: pl.successes + 1,
@@ -311,7 +326,7 @@ function endAttempt(
       highest: Math.max(pl.highest ?? 0, pl.target),
     };
   } else {
-    next = { ...pl, target: pl.safehouse ?? s.start, done: pl.done + 1, streak: 0 };
+    next = { ...pl, target: pl.safehouse ?? playableTarget(s.start, s, state.rules), done: pl.done + 1, streak: 0 };
   }
   const players = state.players.map((x, i) => (i === who ? next : x));
   const rotation = state.rotation.map((n, j) => (j === who ? n + 1 : n));

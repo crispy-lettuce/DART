@@ -1,4 +1,5 @@
 import {
+  RULES_VERSION,
   type CheckoutSettings,
   type CricketSettings,
   type GameEvent,
@@ -143,6 +144,7 @@ export async function createGame(db: DartDb, input: NewGame, now = Date.now()): 
     createdAt: now,
     settings: input.settings,
     participants: input.participants,
+    rules: RULES_VERSION,
     // Random orders and dealt finishes are worked out from this, so a game replays the same every time.
     ...(type === 'doubles' || type === 'singles' || type === 'randomcheckout' ? { seed: randomSeed() } : {}),
   };

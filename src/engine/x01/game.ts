@@ -81,6 +81,8 @@ export type X01Status = 'awaitingStarter' | 'playing' | 'finished' | 'abandoned'
 export interface X01State {
   /** Which game's state this is. */
   readonly kind: 'x01';
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: X01Settings;
   readonly participants: readonly Participant[];
   readonly status: X01Status;
@@ -131,6 +133,7 @@ export function startX01(e: StartEvent<X01Settings>): Result<X01State, string[]>
   const s = e.settings;
   const base: X01State = {
     kind: 'x01',
+    rules: e.rules ?? 1,
     settings: s,
     participants: e.participants,
     status: 'awaitingStarter',
@@ -154,7 +157,7 @@ function beginMatch(state: X01State, first: number): X01State {
 
 function beginLeg(state: X01State): X01State {
   const count = state.participants.length;
-  const starter = legStarter(state.firstStarter ?? 0, state.score.legIndex, count);
+  const starter = legStarter(state.firstStarter ?? 0, state.score, count, state.rules);
   const leg: X01Leg = {
     legIndex: state.score.legIndex,
     setNo: state.score.setNo,
@@ -264,7 +267,8 @@ function applySubmit(state: X01State, seq: number): Result<X01State, X01Error> {
     thrower: p.thrower,
     entry: 'darts',
     darts,
-    dartsThrown: darts.length,
+    // A bust ends the visit and counts all three darts from rules 2 (rules 1 counted only those entered).
+    dartsThrown: bust && state.rules >= 2 ? 3 : darts.length,
     points: bust ? 0 : p.startScore - p.remaining,
     startScore: p.startScore,
     endScore: p.remaining,
@@ -283,7 +287,8 @@ function applyKeypad(state: X01State, e: VisitEvent): Result<X01State, X01Error>
   const rule = state.settings.finishRule;
   const left = state.remaining[state.turn] ?? 0;
   const wasOpened = state.opened[state.turn] ?? false;
-  const cls = classifyTotal(left, e.total, rule);
+  const opening = state.rules >= 2 && !wasOpened ? { start: state.settings.startRule } : undefined;
+  const cls = classifyTotal(left, e.total, rule, opening);
   if (cls.kind === 'invalid') return fail('impossibleTotal');
   let outcome;
   if (cls.kind === 'askGameShot') {
@@ -296,7 +301,7 @@ function applyKeypad(state: X01State, e: VisitEvent): Result<X01State, X01Error>
   let dartsThrown: number;
   if (outcome === 'checkout') {
     if (e.darts === undefined) return fail('needsDartsUsed');
-    if (!dartsUsedOptions(left, rule).includes(e.darts)) return fail('impossibleDartsUsed');
+    if (!dartsUsedOptions(left, rule, opening).includes(e.darts)) return fail('impossibleDartsUsed');
     dartsThrown = e.darts;
   } else {
     if (e.darts !== undefined && e.darts !== 3) return fail('impossibleDartsUsed');
@@ -439,7 +444,8 @@ export function keypadHint(state: X01State, total: number): KeypadHint {
   const rule = state.settings.finishRule;
   const left = state.remaining[state.turn] ?? 0;
   const opened = state.opened[state.turn] ?? false;
-  const cls = classifyTotal(left, total, rule);
+  const opening = state.rules >= 2 && !opened ? { start: state.settings.startRule } : undefined;
+  const cls = classifyTotal(left, total, rule, opening);
   if (cls.kind === 'invalid') {
     return { valid: false, askGameShot: false, outcome: null, askDartsAtDouble: false, dartsUsed: [] };
   }
@@ -449,7 +455,7 @@ export function keypadHint(state: X01State, total: number): KeypadHint {
     askGameShot: cls.kind === 'askGameShot',
     outcome,
     askDartsAtDouble: asksDartsAtDouble(left, total, outcome, rule, opened),
-    dartsUsed: outcome === 'checkout' ? dartsUsedOptions(left, rule) : [],
+    dartsUsed: outcome === 'checkout' ? dartsUsedOptions(left, rule, opening) : [],
   };
 }
 

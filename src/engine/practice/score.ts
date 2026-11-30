@@ -48,6 +48,8 @@ export type ScoreStatus = 'awaitingStarter' | 'playing' | 'finished' | 'abandone
 
 export interface ScoreState {
   readonly kind: 'score';
+  /** Rules version the game was started under (see StartEvent.rules). */
+  readonly rules: number;
   readonly settings: ScoreSettings;
   readonly participants: readonly Participant[];
   readonly status: ScoreStatus;
@@ -72,6 +74,7 @@ export function startScore(e: StartEvent<ScoreSettings>): Result<ScoreState, str
   const n = e.participants.length;
   const base: ScoreState = {
     kind: 'score',
+    rules: e.rules ?? 1,
     settings: e.settings,
     participants: e.participants,
     status: 'awaitingStarter',

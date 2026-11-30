@@ -1,4 +1,4 @@
-import type { Participant } from './events';
+import { type Participant, RULES_VERSION } from './events';
 
 /**
  * The match layer: legs, sets, who starts, who throws next, teams, and the match
@@ -59,11 +59,21 @@ export function validateParticipants(ps: readonly Participant[]): string[] {
 }
 
 /**
- * Starter of a leg, counting legs across the whole match and ignoring set boundaries:
- * order[(first + legIndex) mod count], with legIndex from 0.
+ * Starter of a leg.
+ * Rules 1 counted legs across the whole match and ignored set boundaries:
+ * order[(first + legIndex) mod count].
+ * From rules 2 the starter of the first leg of each set alternates by set, and legs alternate
+ * within a set, as in standard set play: set starter = (first + set index) mod count, then
+ * (set starter + leg index in the set) mod count. With legs only the two agree.
  */
-export function legStarter(firstStarter: number, legIndex: number, count: number): number {
-  return (firstStarter + legIndex) % count;
+export function legStarter(
+  firstStarter: number,
+  position: { readonly legIndex: number; readonly setNo: number; readonly legNo: number },
+  count: number,
+  rules = RULES_VERSION,
+): number {
+  if (rules < 2) return (firstStarter + position.legIndex) % count;
+  return (firstStarter + (position.setNo - 1) + (position.legNo - 1)) % count;
 }
 
 /** Which member of a team throws its next visit. The counter never resets, even across legs (P6). */
