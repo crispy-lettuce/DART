@@ -20,7 +20,7 @@ const run = <S>(settings: S, who: Participant[], text: string): GameEvent<S>[] =
   const log: GameEvent<S>[] = [{ kind: 'start', seq, settings, participants: who }];
   for (const t of text.split(/\s+/).filter(Boolean)) {
     seq += 1;
-    log.push((t === '/' ? { kind: 'submit', seq } : { kind: 'dart', seq, dart: parseDart(t) }));
+    log.push(t === '/' ? { kind: 'submit', seq } : { kind: 'dart', seq, dart: parseDart(t) });
   }
   return log;
 };
