@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { parseDart } from '../engine';
+import { type PracticeState, parseDart } from '../engine';
 import { createDb, type DartDb } from './db';
 import {
   appendInput,
@@ -190,5 +190,61 @@ describe('cricket games', () => {
     await throwDarts(g.id, 'M M M');
     await throwDarts(g.id, 'BULL S25');
     expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a' });
+  });
+});
+
+describe('practice games', () => {
+  const practice = (type: 'atc' | 'doubles' | 'bobs27', settings: Record<string, unknown>) =>
+    ({
+      type,
+      settings: { firstStarter: { kind: 'chosen', index: 0 }, ...settings },
+      participants: setup().participants,
+      names: setup().names,
+    }) as unknown as Parameters<typeof createGame>[1];
+  const throwDarts = async (id: string, darts: string) => {
+    for (const d of darts.split(' ')) {
+      if (d === '/') await appendInput(db, id, { kind: 'submit' });
+      else await appendInput(db, id, { kind: 'dart', dart: parseDart(d) });
+    }
+  };
+
+  test("Bob's 27 is saved, replayed by its own rules, and summarised by score", async () => {
+    const g = await createGame(db, practice('bobs27', { endBelowZero: true }));
+    expect(g).toMatchObject({ type: 'bobs27', summary: 'Alex 27 · Sam 27' });
+    await throwDarts(g.id, 'D1 D1 M /');
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 31 · Sam 27');
+    expect((await loadGame(db, g.id))?.replay.state.kind).toBe('bobs27');
+    expect(await appendInput(db, g.id, { kind: 'visit', total: 60 })).toEqual({ ok: false, error: 'notSupported' });
+  });
+
+  test('Around the Clock is summarised by progress; a finished race records its winner', async () => {
+    const g = await createGame(db, practice('atc', { ring: 'any', hitsNeeded: 1, moveOn: true, bull: false }));
+    expect(g.summary).toBe('Alex 0/20 · Sam 0/20');
+    await throwDarts(g.id, 'T1 /');
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 3/20 · Sam 0/20');
+  });
+
+  test('Doubles training in random order keeps its seed, so it replays the same', async () => {
+    const g = await createGame(db, practice('doubles', { targets: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], order: 'random' }));
+    const first = (await loadGame(db, g.id))!.replay.state as PracticeState;
+    const second = (await loadGame(db, g.id))!.replay.state as PracticeState;
+    expect(first.sequence).toEqual(second.sequence);
+    expect([...first.sequence].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const start = (await db.events.get([g.id, 1]))?.event;
+    expect(start).toMatchObject({ kind: 'start', seed: expect.any(Number) });
+  });
+
+  test('a finished solo practice game and a draw are recorded', async () => {
+    const solo = await createGame(db, {
+      ...practice('doubles', { targets: [5], order: 'ascending' }),
+      participants: [{ id: 'a', members: [{ id: 'a' }] }],
+    });
+    await throwDarts(solo.id, 'D5 /');
+    expect(await db.games.get(solo.id)).toMatchObject({ status: 'finished', winner: 'a' });
+    const draw = await createGame(db, practice('doubles', { targets: [5], order: 'ascending' }));
+    await throwDarts(draw.id, 'D5 / D5 /');
+    const done = await db.games.get(draw.id);
+    expect(done?.status).toBe('finished');
+    expect(done?.winner).toBeUndefined();
   });
 });

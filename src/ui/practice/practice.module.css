@@ -1,0 +1,163 @@
+/* Practice sessions: the players, the target panel, and the hub and setup pages. */
+
+.players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  flex-shrink: 0;
+  border-bottom: var(--rule-heavy) solid var(--color-rule);
+}
+
+.player {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  border-left: var(--rule-width) solid var(--color-rule-soft);
+}
+
+.player:first-child {
+  border-left: 0;
+}
+
+.playerActive {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-left-color: var(--color-accent);
+}
+
+.playerName {
+  font-weight: var(--weight-black);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figure {
+  font-size: clamp(1.75rem, 9vw, 3rem);
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05;
+}
+
+.sub {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.target {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--gutter);
+  border-bottom: var(--rule-heavy) solid var(--color-rule);
+}
+
+.targetLabel {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.targetBig {
+  font-size: clamp(3rem, 16vw, 5.5rem);
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+  color: var(--color-accent-text);
+}
+
+.targetNote {
+  text-align: right;
+  font-size: 0.9375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.compact .targetBig {
+  font-size: clamp(2rem, 10vw, 3rem);
+}
+
+/* Hub and setup */
+
+.tiles {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile,
+.tileLater {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: var(--rule-heavy) solid var(--color-rule);
+  color: inherit;
+  text-decoration: none;
+  min-height: 7rem;
+}
+
+.tile {
+  background: var(--color-bg);
+}
+
+.tileLater {
+  border-color: var(--color-rule-soft);
+  color: var(--color-muted);
+}
+
+.tileName {
+  font-size: 1.125rem;
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+}
+
+.doublesGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: var(--rule-width) solid var(--color-rule-soft);
+  border-left: var(--rule-width) solid var(--color-rule-soft);
+}
+
+.pick {
+  min-height: 44px;
+  border: 0;
+  border-right: var(--rule-width) solid var(--color-rule-soft);
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pick[aria-pressed='true'] {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+
+.checkBox {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-fg);
+}

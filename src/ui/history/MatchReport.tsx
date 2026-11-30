@@ -7,6 +7,8 @@ import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history
 import { x01Log } from '../../data/rules';
 import { type GameEvent, type X01Settings, type X01State, type X01Visit } from '../../engine';
 import { CricketReport, cricketReportText } from '../cricket/CricketReport';
+import { PracticeReport, practiceReportText } from '../practice/PracticeReport';
+import { resultLine } from '../practice/PracticeStats';
 import { Header } from '../components/Header';
 import { Sheet } from '../components/Sheet';
 import { Heatmap, positionsFor } from '../board/Heatmap';
@@ -49,7 +51,12 @@ export function MatchReport() {
   const winner = state.score.winner === null ? null : names[state.score.winner];
 
   const share = async () => {
-    const text = state.kind === 'x01' ? reportText(game, state, heading) : cricketReportText(game, state, heading);
+    const text =
+      state.kind === 'x01'
+        ? reportText(game, state, heading)
+        : state.kind === 'cricket'
+          ? cricketReportText(game, state, heading)
+          : practiceReportText(game, state, heading);
     try {
       if (typeof navigator.share === 'function') await navigator.share({ title: heading, text });
       else {
@@ -71,7 +78,15 @@ export function MatchReport() {
         </p>
         {game.status === 'finished' && (
           <p className={styles.resultLine}>
-            {winner ?? '?'} won <span className={ui.num}>{scoreLine(state)}</span>
+            {state.kind === 'atc' || state.kind === 'doubles' || state.kind === 'bobs27' ? (
+              <>
+                {resultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
+              </>
+            ) : (
+              <>
+                {winner ?? '?'} won <span className={ui.num}>{scoreLine(state)}</span>
+              </>
+            )}
           </p>
         )}
         {game.status === 'abandoned' && <p className={styles.resultLine}>Abandoned</p>}
@@ -93,8 +108,10 @@ export function MatchReport() {
           events={x01Log(events)}
           rejected={replay.rejected.length}
         />
-      ) : (
+      ) : state.kind === 'cricket' ? (
         <CricketReport state={state} names={names} rejected={replay.rejected.length} />
+      ) : (
+        <PracticeReport state={state} names={names} rejected={replay.rejected.length} />
       )}
 
       <section className={ui.section} aria-label="Actions">

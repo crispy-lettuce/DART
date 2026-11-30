@@ -1,4 +1,12 @@
-import { type CricketSettings, type GameEvent, type Participant, type X01Settings, resolve } from '../engine';
+import {
+  type CricketSettings,
+  type GameEvent,
+  type Participant,
+  type PracticeSettings,
+  type PracticeType,
+  type X01Settings,
+  resolve,
+} from '../engine';
 import type { DartDb, GameRecord, GameStatus } from './db';
 import {
   type AnyReplay,
@@ -30,7 +38,13 @@ export interface NewCricketGame extends NewGameBase {
   settings: CricketSettings;
 }
 
-export type NewGame = NewX01Game | NewCricketGame;
+/** A new practice session. `type` says which game, and the settings follow it. */
+export interface NewPracticeGame extends NewGameBase {
+  type: PracticeType;
+  settings: PracticeSettings;
+}
+
+export type NewGame = NewX01Game | NewCricketGame | NewPracticeGame;
 
 /** An input the player makes; the session adds seq and createdAt. */
 export type GameInput =
@@ -46,6 +60,12 @@ export type AppendError = RuleError | 'nothingToUndo' | 'notFound';
 export type AppendResult =
   | { ok: true; game: GameRecord; events: GameEvent<AnySettings>[]; replay: AnyReplay }
   | { ok: false; error: AppendError };
+
+function randomSeed(): number {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0] ?? 1;
+}
 
 export function participantName(names: Record<string, string>, p: Participant): string {
   return p.members.map((m) => names[m.id] ?? '?').join(' & ');
@@ -92,15 +112,15 @@ export async function createGame(db: DartDb, input: NewGame, now = Date.now()): 
     createdAt: now,
     settings: input.settings,
     participants: input.participants,
+    // A random order of doubles is worked out from this, so it replays the same every time.
+    ...(type === 'doubles' ? { seed: randomSeed() } : {}),
   };
   const started = startGame(type, start);
   if (!started.ok) throw new Error(started.error.join('; '));
-  const typed = (
-    input.type === 'cricket' ? { type: 'cricket', settings: input.settings } : { type: 'x01', settings: input.settings }
-  ) as Pick<GameRecord, 'type' | 'settings'>;
   const game = {
     id,
-    ...typed,
+    type,
+    settings: input.settings,
     participants: input.participants,
     names: input.names,
     status: 'inProgress',

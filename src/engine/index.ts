@@ -13,3 +13,6 @@ export * from './x01/stats';
 export * from './cricket/rules';
 export * from './cricket/game';
 export * from './cricket/stats';
+export * from './practice/rules';
+export * from './practice/game';
+export * from './practice/stats';

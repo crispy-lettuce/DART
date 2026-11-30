@@ -1,0 +1,37 @@
+import { Link } from 'react-router';
+import { Header } from '../components/Header';
+import ui from '../ui.module.css';
+import styles from './practice.module.css';
+
+const READY = [
+  { id: 'atc', name: 'Around the Clock', text: 'Hit 1 to 20 in order, then the bull.' },
+  { id: 'bobs27', name: "Bob's 27", text: 'Three darts at each double. Hits add, misses cost.' },
+  { id: 'doubles', name: 'Doubles training', text: 'Hit each chosen double in turn. Fewest darts wins.' },
+] as const;
+
+const LATER = ['121 Checkout', 'Halve It', 'Random Checkout', 'Score training', 'Shanghai', 'Singles training'];
+
+/** The practice games: pick one to set it up. */
+export function PracticeHub() {
+  return (
+    <>
+      <Header title="Practice games" back="/play" />
+      <section className={ui.section} aria-label="Games">
+        <div className={styles.tiles}>
+          {READY.map((g) => (
+            <Link key={g.id} to={`/play/practice/${g.id}`} className={styles.tile}>
+              <span className={styles.tileName}>{g.name}</span>
+              <span className={ui.muted}>{g.text}</span>
+            </Link>
+          ))}
+          {LATER.map((name) => (
+            <div key={name} className={styles.tileLater}>
+              <span className={styles.tileName}>{name}</span>
+              <span>Coming soon</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}

@@ -10,7 +10,7 @@ import ui from '../ui.module.css';
 import styles from './HomeScreen.module.css';
 import { BackupReminder } from './BackupReminder';
 
-const LATER = ['Practice', 'Killer'];
+const LATER = ['Killer'];
 
 function when(ms: number | undefined): string {
   if (ms === undefined) return '';
@@ -105,6 +105,10 @@ export function HomeScreen() {
             <span className={styles.tileName}>Cricket</span>
             <span>New match</span>
           </Link>
+          <Link to="/play/practice" className={styles.tileMain}>
+            <span className={styles.tileName}>Practice</span>
+            <span>Games</span>
+          </Link>
           {LATER.map((name) => (
             <div key={name} className={styles.tileLater}>
               <span className={styles.tileName}>{name}</span>
@@ -126,12 +130,23 @@ export function HomeScreen() {
             return (
               <li key={g.id} className={ui.row}>
                 <Link to={`/stats/${g.id}`} className={`${styles.resultText} ${styles.resultLink}`}>
-                  <strong>{winner ? participantName(g.names, winner) : '?'}</strong>{' '}
-                  <span className={ui.muted}>
-                    {others.length > 0
-                      ? `beat ${others.map((p) => participantName(g.names, p)).join(', ')}`
-                      : `· ${gameShort(g)}`}
-                  </span>
+                  {winner ? (
+                    <>
+                      <strong>{participantName(g.names, winner)}</strong>{' '}
+                      <span className={ui.muted}>
+                        {others.length > 0
+                          ? `beat ${others.map((p) => participantName(g.names, p)).join(', ')}`
+                          : `· ${gameShort(g)}`}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <strong>Draw</strong>{' '}
+                      <span className={ui.muted}>
+                        · {g.participants.map((p) => participantName(g.names, p)).join(', ')} · {gameShort(g)}
+                      </span>
+                    </>
+                  )}
                 </Link>
                 <span className={ui.muted}>{when(g.endedAt)}</span>
               </li>

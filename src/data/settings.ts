@@ -16,6 +16,8 @@ export const SETTING_DEFAULTS = {
   'x01.dartStyle': 'grid' as DartStyle,
   /** Cricket: tap the marks grid, or the dartboard. */
   'cricket.dartStyle': 'grid' as DartStyle,
+  /** Practice games: the number grid, or the dartboard. */
+  'practice.dartStyle': 'grid' as DartStyle,
 };
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
