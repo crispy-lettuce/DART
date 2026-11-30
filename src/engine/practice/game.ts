@@ -236,12 +236,17 @@ function throwDart(
     const needed = state.kind === 'atc' ? state.settings.hitsNeeded : 1;
     const marks = pl.marks + (state.kind === 'atc' ? marksFor(state.settings, dart) : 1);
     advance = Math.floor(marks / needed);
-    const index = Math.min(state.sequence.length, pl.index + advance);
+    const last = state.sequence.length - 1;
+    // From rules 2, with the bull as the last target, a dart on any other number can carry you
+    // as far as the bull but not past it: finishing takes a hit on the bull itself.
+    const mustHitBull = state.rules >= 2 && state.sequence[last] === 25 && aim !== 25;
+    const index = Math.min(mustHitBull ? last : state.sequence.length, pl.index + advance);
     const done = index >= state.sequence.length;
+    const landedOnBull = mustHitBull && pl.index + advance >= last;
     player = {
       ...player,
       index,
-      marks: done ? 0 : marks % needed,
+      marks: done || landedOnBull ? 0 : marks % needed,
       done,
       finishedDarts: done ? player.darts : null,
     };
