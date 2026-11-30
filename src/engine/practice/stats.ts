@@ -1,9 +1,12 @@
 import type { PracticePlayer, PracticeState } from './game';
+import { isRoundsGame } from './rules';
 
 export interface TargetStats {
   readonly aim: number;
   readonly darts: number;
   readonly hits: number;
+  /** Games that add to a total: what the visits at this target added (or took away). */
+  readonly points: number;
 }
 
 export interface PracticeStats {
@@ -27,27 +30,37 @@ export interface PracticeStats {
 export function practiceStats(state: PracticeState): readonly PracticeStats[] {
   return state.participants.map((_, i) => {
     const visits = state.visits.filter((v) => v.participant === i);
-    const by = new Map<number, { darts: number; hits: number }>();
+    const by = new Map<number, { darts: number; hits: number; points: number }>();
     let darts = 0;
     let hits = 0;
     for (const v of visits) {
       for (const d of v.darts) {
         darts += 1;
         if (d.hit) hits += 1;
-        const t = by.get(d.aim) ?? { darts: 0, hits: 0 };
+        const t = by.get(d.aim) ?? { darts: 0, hits: 0, points: 0 };
         t.darts += 1;
         if (d.hit) t.hits += 1;
         by.set(d.aim, t);
       }
+      const aim = v.darts[0]?.aim;
+      if (aim !== undefined) {
+        const t = by.get(aim);
+        if (t) t.points += v.delta;
+      }
     }
-    const perTarget = state.sequence.flatMap((aim) => {
+    const perTarget = [...new Set(state.sequence)].flatMap((aim) => {
       const t = by.get(aim);
-      return t ? [{ aim, darts: t.darts, hits: t.hits }] : [];
+      return t ? [{ aim, darts: t.darts, hits: t.hits, points: t.points }] : [];
     });
     const pl = state.players[i] as PracticePlayer;
+    // Bob's 27: the double hit most. The other total games: the target that added the most.
     const ranked = [...perTarget]
-      .filter((t) => t.hits > 0)
-      .sort((a, b) => b.hits - a.hits || b.hits / b.darts - a.hits / a.darts || b.aim - a.aim);
+      .filter((t) => (state.kind === 'bobs27' ? t.hits > 0 : t.points > 0))
+      .sort((a, b) =>
+        state.kind === 'bobs27'
+          ? b.hits - a.hits || b.hits / b.darts - a.hits / a.darts || b.aim - a.aim
+          : b.points - a.points || b.aim - a.aim,
+      );
     return {
       visits: visits.length,
       darts,
@@ -55,7 +68,7 @@ export function practiceStats(state: PracticeState): readonly PracticeStats[] {
       hitRate: darts === 0 ? null : (hits / darts) * 100,
       perTarget,
       finishedDarts: pl.finishedDarts,
-      score: state.kind === 'bobs27' ? pl.score : null,
+      score: isRoundsGame(state.kind) ? pl.score : null,
       completed: pl.index,
       best: ranked[0]?.aim ?? null,
     };

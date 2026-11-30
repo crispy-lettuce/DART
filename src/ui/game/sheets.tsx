@@ -188,7 +188,7 @@ export function SettingsSheet({
   onClose: () => void;
   onAbandon: () => void;
   /** Cricket has no visit-total entry and no checkouts. */
-  game?: 'x01' | 'cricket' | 'practice' | 'checkout';
+  game?: 'x01' | 'cricket' | 'practice' | 'checkout' | 'score';
 }) {
   const [mode, setMode] = useSetting('x01.entryMode');
   const [style, setStyle] = useSetting(
@@ -216,21 +216,23 @@ export function SettingsSheet({
           />
         </fieldset>
       )}
-      <fieldset className={styles.fieldset}>
-        <legend className={ui.label}>{game === 'x01' ? 'Dart by dart' : 'Entry'}</legend>
-        <Segmented<DartStyle>
-          label={game === 'x01' ? 'Dart by dart' : 'Entry'}
-          value={style}
-          onChange={setStyle}
-          options={[
-            {
-              value: 'grid',
-              label: game === 'x01' ? 'Number grid' : game === 'cricket' ? 'Marks grid' : 'Number grid',
-            },
-            { value: 'board', label: 'Dartboard' },
-          ]}
-        />
-      </fieldset>
+      {game !== 'score' && (
+        <fieldset className={styles.fieldset}>
+          <legend className={ui.label}>{game === 'x01' ? 'Dart by dart' : 'Entry'}</legend>
+          <Segmented<DartStyle>
+            label={game === 'x01' ? 'Dart by dart' : 'Entry'}
+            value={style}
+            onChange={setStyle}
+            options={[
+              {
+                value: 'grid',
+                label: game === 'x01' ? 'Number grid' : game === 'cricket' ? 'Marks grid' : 'Number grid',
+              },
+              { value: 'board', label: 'Dartboard' },
+            ]}
+          />
+        </fieldset>
+      )}
       <fieldset className={styles.fieldset}>
         <legend className={ui.label}>Theme</legend>
         <Segmented<Theme>
@@ -244,7 +246,9 @@ export function SettingsSheet({
           ]}
         />
       </fieldset>
-      <GameToggles checkout={game === 'x01' || game === 'checkout'} confirm={game === 'x01' || game === 'cricket'} />
+      {game !== 'score' && (
+        <GameToggles checkout={game === 'x01' || game === 'checkout'} confirm={game === 'x01' || game === 'cricket'} />
+      )}
       {confirming ? (
         <div className={styles.twoOne}>
           <button type="button" className={ui.primary} onClick={onAbandon}>

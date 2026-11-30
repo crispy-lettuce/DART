@@ -5,6 +5,8 @@ import {
   type Participant,
   type PracticeSettings,
   type PracticeType,
+  type RandomCheckoutSettings,
+  type ScoreSettings,
   type X01Settings,
   resolve,
 } from '../engine';
@@ -50,7 +52,18 @@ export interface NewCheckoutGame extends NewGameBase {
   settings: CheckoutSettings;
 }
 
-export type NewGame = NewX01Game | NewCricketGame | NewPracticeGame | NewCheckoutGame;
+export interface NewScoreGame extends NewGameBase {
+  type: 'score';
+  settings: ScoreSettings;
+}
+
+export interface NewRandomCheckoutGame extends NewGameBase {
+  type: 'randomcheckout';
+  settings: RandomCheckoutSettings;
+}
+
+export type NewGame =
+  NewX01Game | NewCricketGame | NewPracticeGame | NewCheckoutGame | NewScoreGame | NewRandomCheckoutGame;
 
 /** An input the player makes; the session adds seq and createdAt. */
 export type GameInput =
@@ -118,8 +131,8 @@ export async function createGame(db: DartDb, input: NewGame, now = Date.now()): 
     createdAt: now,
     settings: input.settings,
     participants: input.participants,
-    // A random order of doubles is worked out from this, so it replays the same every time.
-    ...(type === 'doubles' ? { seed: randomSeed() } : {}),
+    // Random orders and dealt finishes are worked out from this, so a game replays the same every time.
+    ...(type === 'doubles' || type === 'singles' || type === 'randomcheckout' ? { seed: randomSeed() } : {}),
   };
   const started = startGame(type, start);
   if (!started.ok) throw new Error(started.error.join('; '));

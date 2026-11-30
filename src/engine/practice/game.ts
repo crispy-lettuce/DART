@@ -6,15 +6,20 @@ import type { Result } from '../x01/game';
 import {
   type AtcSettings,
   type BobsSettings,
-  BOBS_START,
   type DoublesSettings,
+  type HalveItSettings,
   type PracticeSettings,
   type PracticeType,
-  doubleValue,
+  type ShanghaiSettings,
+  type SinglesSettings,
   isHit,
+  isRoundsGame,
+  isShanghai,
   marksFor,
   sequenceFor,
+  startTotal,
   validatePracticeSettings,
+  visitDelta,
 } from './rules';
 
 // ---- State ---------------------------------------------------------------------
@@ -60,7 +65,7 @@ export interface PracticePlayer {
   /** Marks carried towards the current target (Around the Clock with several hits needed). */
   readonly marks: number;
   readonly darts: number;
-  /** Bob's 27 total (the start total is 27); 0 in the other games. */
+  /** The running total in the games that add to one (Bob's 27 starts on 27, Halve It on its start); 0 in the races. */
   readonly score: number;
   /** Completed every target, or (Bob's 27) ended below zero. */
   readonly done: boolean;
@@ -97,7 +102,10 @@ interface Base<K extends PracticeType, S extends PracticeSettings> {
 export type AtcState = Base<'atc', AtcSettings>;
 export type DoublesState = Base<'doubles', DoublesSettings>;
 export type BobsState = Base<'bobs27', BobsSettings>;
-export type PracticeState = AtcState | DoublesState | BobsState;
+export type SinglesState = Base<'singles', SinglesSettings>;
+export type ShanghaiState = Base<'shanghai', ShanghaiSettings>;
+export type HalveItState = Base<'halveit', HalveItSettings>;
+export type PracticeState = AtcState | DoublesState | BobsState | SinglesState | ShanghaiState | HalveItState;
 
 export type PracticeError =
   | 'gameOver'
@@ -114,7 +122,7 @@ export type PracticeError =
 const ok = <T>(value: T): Result<T, never> => ({ ok: true, value });
 const fail = <E>(error: E): Result<never, E> => ({ ok: false, error });
 
-const isRace = (s: PracticeState): boolean => s.kind !== 'bobs27';
+const isRace = (s: PracticeState): boolean => !isRoundsGame(s.kind);
 
 // ---- Start -----------------------------------------------------------------------
 
@@ -141,7 +149,7 @@ export function startPractice(kind: PracticeType, e: StartEvent<PracticeSettings
       index: 0,
       marks: 0,
       darts: 0,
-      score: kind === 'bobs27' ? BOBS_START : 0,
+      score: startTotal(kind, e.settings),
       done: false,
       out: false,
       finishedDarts: null,
@@ -221,7 +229,7 @@ function throwDart(
   const hit = isHit(state.kind, state.settings, aim, dart);
   let player: PracticePlayer = { ...pl, darts: pl.darts + 1 };
   let advance = 0;
-  if (hit && state.kind !== 'bobs27') {
+  if (hit && isRace(state)) {
     const needed = state.kind === 'atc' ? state.settings.hitsNeeded : 1;
     const marks = pl.marks + (state.kind === 'atc' ? marksFor(state.settings, dart) : 1);
     advance = Math.floor(marks / needed);
@@ -255,11 +263,14 @@ function applyDart(state: PracticeState, e: DartEvent): Result<PracticeState, Pr
   if (p.darts.length >= 3) return fail('visitFull');
   const { player, record } = throwDart(state, p.participant, e.dart);
   const players = state.players.map((x, i) => (i === p.participant ? player : x));
-  const finished = isRace(state) && player.done;
+  const records = [...p.darts, record];
+  // A race ends the visit when the list is done; a Shanghai (a single, double and treble) wins outright.
+  const finished =
+    (isRace(state) && player.done) || (state.kind === 'shanghai' && state.settings.shanghaiWins && isShanghai(records));
   return ok({
     ...state,
     players,
-    pending: { ...p, darts: [...p.darts, record], finished, seqs: [...p.seqs, e.seq] },
+    pending: { ...p, darts: records, finished, seqs: [...p.seqs, e.seq] },
   });
 }
 
@@ -280,12 +291,13 @@ function applySubmit(state: PracticeState): Result<PracticeState, PracticeError>
   }
   const hits = darts.filter((d) => d.hit).length;
   let delta = 0;
-  if (state.kind === 'bobs27') {
+  if (isRoundsGame(state.kind)) {
     const aim = state.sequence[pl.index] as number;
-    delta = hits > 0 ? hits * doubleValue(aim) : -doubleValue(aim);
+    delta = visitDelta(state.kind, aim, darts, pl.score);
     const score = pl.score + delta;
     const index = pl.index + 1;
-    const out = state.settings.endBelowZero && score < 0;
+    // Bob's 27 ends a game that goes below zero (the standard rule).
+    const out = state.kind === 'bobs27' && state.settings.endBelowZero && score < 0;
     pl = { ...pl, score, index, done: out || index >= state.sequence.length, out };
   }
   const visit: PracticeVisit = {
@@ -302,6 +314,8 @@ function applySubmit(state: PracticeState): Result<PracticeState, PracticeError>
   const players = state.players.map((x, i) => (i === p.participant ? pl : x));
   const rotation = state.rotation.map((n, j) => (j === p.participant ? n + 1 : n));
   const next = { ...state, players, rotation, visits: [...state.visits, visit], pending: null } as PracticeState;
+  // A Shanghai ends the game on the spot, with that player the winner.
+  if (state.kind === 'shanghai' && p.finished) return ok(finish(next, p.participant));
   return ok(advanceTurn(next));
 }
 
@@ -320,7 +334,7 @@ function advanceTurn(state: PracticeState): PracticeState {
     }
     return { ...state, pos, turn: state.order[pos] as number };
   }
-  // Bob's 27: skip anyone who is done. Everyone done ends the game.
+  // Games that add to a total: skip anyone who is done. Everyone done ends the game.
   for (let k = 1; k <= n; k++) {
     const pos = (state.pos + k) % n;
     const who = state.order[pos] as number;
@@ -379,7 +393,7 @@ export interface PracticeHints {
   readonly canSubmit: boolean;
   /** The target the next dart is at. */
   readonly aim: number | null;
-  /** Bob's 27: what the visit would add or take so far, counting the darts not yet entered as misses. */
+  /** Games that add to a total: what the visit would add or take so far, counting the darts not yet entered as misses. */
   readonly provisional: number | null;
 }
 
@@ -390,11 +404,10 @@ export function hintsPractice(state: PracticeState): PracticeHints | null {
   const finished = p?.finished ?? false;
   const aim = currentAim(state, state.turn);
   let provisional: number | null = null;
-  if (state.kind === 'bobs27' && darts.length > 0) {
+  if (isRoundsGame(state.kind) && darts.length > 0) {
     const pl = state.players[state.turn] as PracticePlayer;
     const target = state.sequence[pl.index] as number;
-    const hits = darts.filter((d) => d.hit).length;
-    provisional = hits > 0 ? hits * doubleValue(target) : -doubleValue(target);
+    provisional = visitDelta(state.kind, target, darts, pl.score);
   }
   return {
     participant: state.turn,

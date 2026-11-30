@@ -17,3 +17,5 @@ export * from './practice/rules';
 export * from './practice/game';
 export * from './practice/stats';
 export * from './practice/checkout';
+export * from './practice/score';
+export * from './practice/randomcheckout';

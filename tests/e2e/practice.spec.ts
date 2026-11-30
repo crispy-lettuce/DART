@@ -43,7 +43,20 @@ test('the practice hub lists the games; Home and Play link to it', async ({ page
     .click();
   await expect(page.getByRole('heading', { name: 'Practice games' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Around the Clock/ })).toBeVisible();
-  await expect(page.getByText('Coming soon').first()).toBeVisible();
+  // All nine practice games are playable.
+  for (const n of [
+    /Bob's 27/,
+    /Doubles training/,
+    /121 Checkout/,
+    /Singles training/,
+    /Shanghai/,
+    /Halve It/,
+    /Score training/,
+    /Random Checkout/,
+  ]) {
+    await expect(page.getByRole('link', { name: n })).toBeVisible();
+  }
+  await expect(page.getByText('Coming soon')).toHaveCount(0);
   await page.goto('./#/play');
   await expect(page.getByRole('link', { name: 'Practice games' })).toBeVisible();
 });
@@ -191,4 +204,155 @@ test('121 Checkout shows on the hub and survives closing the app mid-visit', asy
   await page.reload();
   await expect(page.getByTestId('remaining')).toHaveText('61');
   await expect(page.getByLabel('This visit').getByText('T20')).toBeVisible();
+});
+
+test('Singles training: the multiplier scores, other numbers do not, and the total carries on', async ({ page }) => {
+  await page.goto('./#/play/practice/singles');
+  await addGuests(page, ['Alex']);
+  await start(page);
+  await expect(page.getByTestId('target')).toHaveText('1');
+  await visit(page, ['S1', 'D1', 'T1'], false);
+  await expect(page.getByText('This visit +6')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('6');
+  await expect(page.getByTestId('target')).toHaveText('2');
+  await visit(page, ['T5', 'M', 'M']); // the wrong number: nothing
+  await expect(page.getByTestId('figure-0')).toHaveText('6');
+  await expect(page.getByTestId('target')).toHaveText('3');
+});
+
+test('Shanghai: a single, double and treble of the round wins outright', async ({ page }) => {
+  await page.goto('./#/play/practice/shanghai');
+  await addGuests(page, ['Alex']);
+  await start(page);
+  await expect(page.getByTestId('target')).toHaveText('1');
+  await visit(page, ['T1', 'S1', 'D1'], false);
+  await expect(page.getByTestId('target')).toHaveText('Shanghai!');
+  await expect(page.getByText('Submit to confirm, or Undo')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /wins with a Shanghai/ })).toBeVisible();
+});
+
+test('Halve It: the standard list, a miss halves the total, and you can make your own list', async ({ page }) => {
+  await page.goto('./#/play/practice/halveit');
+  await addGuests(page, ['Alex']);
+  await expect(page.getByRole('list', { name: 'Target list' }).getByRole('listitem')).toHaveCount(9);
+  await page.getByRole('spinbutton', { name: 'Start total' }).fill('37');
+  await page.getByRole('group', { name: 'Targets' }).getByText('Make your own').click();
+  // The custom list starts as a copy of the standard list: clear it and build a short one.
+  for (let left = 9; left > 0; left--) {
+    await page.getByRole('list', { name: 'Target list' }).getByRole('button').first().click();
+    await expect(page.getByRole('list', { name: 'Target list' }).getByRole('listitem')).toHaveCount(left - 1);
+  }
+  await expect(page.getByRole('button', { name: 'Choose at least one target' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Add number 20' }).click();
+  await page.getByRole('button', { name: 'Add any double' }).click();
+  await page.getByRole('button', { name: 'Add the bull' }).click();
+  await expect(page.getByRole('list', { name: 'Target list' }).getByRole('listitem')).toHaveCount(3);
+  await start(page);
+  await expect(page.getByTestId('figure-0')).toHaveText('37');
+  await expect(page.getByTestId('target')).toHaveText('20');
+  await visit(page, ['M', 'M', 'M']);
+  await expect(page.getByTestId('figure-0')).toHaveText('18');
+  await expect(page.getByTestId('target')).toHaveText('Any D');
+  await visit(page, ['D16', 'S5', 'BULL'], false);
+  await expect(page.getByText('This visit +82')).toBeVisible();
+});
+
+test('the hub lists Singles training, Shanghai and Halve It', async ({ page }) => {
+  await page.goto('./#/play/practice');
+  for (const n of [/Singles training/, /Shanghai/, /Halve It/]) {
+    await expect(page.getByRole('link', { name: n })).toBeVisible();
+  }
+});
+
+test('Score training: type visit totals, impossible totals are refused, the draft survives, then the result', async ({
+  page,
+}) => {
+  await page.goto('./#/play/practice/score');
+  await addGuests(page, ['Alex']);
+  await page.getByRole('group', { name: 'Visits' }).getByText('Custom').click();
+  await page.getByRole('spinbutton', { name: 'Custom visits' }).fill('2');
+  await start(page);
+  await expect(page.getByTestId('figure-0')).toHaveText('0');
+  const key = (d: string) => page.getByRole('button', { name: d, exact: true }).click();
+
+  await key('1');
+  await key('7');
+  await key('9');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByText("179 can't be scored with three darts")).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click(); // deletes a digit
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await key('6');
+  await key('0');
+  // The draft is saved a moment after the digit shows: wait for it, as a player closing the app would.
+  await expect.poll(() => page.evaluate(readDraft)).toBe('60');
+  await page.reload();
+  await expect(page.getByTestId('digits')).toHaveText('60');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('60');
+  await expect(page.getByText('visit 2 of 2')).toBeVisible();
+
+  await key('1');
+  await key('0');
+  await key('0');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Average/ })).toContainText('80.0');
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /Score training/ }).click();
+  await expect(page.getByRole('heading', { name: 'Visits' })).toBeVisible();
+  await expect(page.getByRole('table').last().getByRole('cell', { name: '100' })).toBeVisible();
+});
+
+/** Reads the saved keypad draft straight from IndexedDB (runs in the page). */
+function readDraft(): Promise<string> {
+  return new Promise((resolve) => {
+    const open = indexedDB.open('dart');
+    open.onsuccess = () => {
+      const all = open.result.transaction('drafts', 'readonly').objectStore('drafts').getAll();
+      all.onsuccess = () => {
+        resolve((all.result as { digits: string }[])[0]?.digits ?? '');
+        open.result.close();
+      };
+    };
+  });
+}
+
+test('Random Checkout: a dealt finish is taken for points; the bracket and route show', async ({ page }) => {
+  await page.goto('./#/play/practice/randomcheckout');
+  await addGuests(page, ['Alex']);
+  for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Fewer attempts' }).click(); // 10 → 1
+  await start(page);
+  await expect(page.getByText('attempt 1 of 1')).toBeVisible();
+  await expect(page.getByText('2–40 · 1 pts')).toBeVisible();
+  // Take the suggested finish.
+  const route = (await page.getByLabel('Checkout suggestion').innerText()).trim().split(/\s+/);
+  expect(route.length).toBeGreaterThan(0);
+  for (const d of route) await dart(page, d);
+  await expect(page.getByText('Finished: Submit')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Points/ })).toContainText('1');
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /Random Checkout/ }).click();
+  await expect(page.getByRole('heading', { name: 'Attempts', exact: true })).toBeVisible();
+});
+
+test('Random Checkout setup: race mode hides the points, and a bracket can be left out', async ({ page }) => {
+  await page.goto('./#/play/practice/randomcheckout');
+  await addGuests(page, ['Alex']);
+  await expect(page.getByRole('button', { name: 'More points 2–40' })).toBeVisible();
+  await page.getByRole('group', { name: 'Mode' }).getByText('Race').click();
+  await expect(page.getByRole('button', { name: 'More points 2–40' })).toHaveCount(0);
+  for (const b of ['2–40', '41–60', '61–80', '81–100', '101–120', '121–130', '131–170'])
+    await page.getByRole('checkbox', { name: `Include ${b}` }).uncheck();
+  await expect(page.getByRole('button', { name: 'Choose at least one bracket' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Include 131–170' }).check();
+  await start(page);
+  await expect(page.getByText('bracket 1 of 1')).toBeVisible();
 });

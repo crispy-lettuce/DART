@@ -194,7 +194,10 @@ describe('cricket games', () => {
 });
 
 describe('practice games', () => {
-  const practice = (type: 'atc' | 'doubles' | 'bobs27', settings: Record<string, unknown>) =>
+  const practice = (
+    type: 'atc' | 'doubles' | 'bobs27' | 'singles' | 'shanghai' | 'halveit',
+    settings: Record<string, unknown>,
+  ) =>
     ({
       type,
       settings: { firstStarter: { kind: 'chosen', index: 0 }, ...settings },
@@ -232,6 +235,22 @@ describe('practice games', () => {
     expect([...first.sequence].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const start = (await db.events.get([g.id, 1]))?.event;
     expect(start).toMatchObject({ kind: 'start', seed: expect.any(Number) });
+  });
+
+  test('Singles training, Shanghai and Halve It are saved, summarised by total, and replayed', async () => {
+    const singles = await createGame(db, practice('singles', { order: 'ascending', bull: true }));
+    expect(singles).toMatchObject({ type: 'singles', summary: 'Alex 0 · Sam 0' });
+    await throwDarts(singles.id, 'S1 D1 T1 /');
+    expect((await db.games.get(singles.id))?.summary).toBe('Alex 6 · Sam 0');
+
+    const shanghai = await createGame(db, practice('shanghai', { rounds: 7, shanghaiWins: true }));
+    await throwDarts(shanghai.id, 'T1 S1 D1 /');
+    expect(await db.games.get(shanghai.id)).toMatchObject({ status: 'finished', winner: 'a' });
+
+    const halve = await createGame(db, practice('halveit', { targets: [20, 101, 25], start: 40 }));
+    expect(halve.summary).toBe('Alex 40 · Sam 40');
+    await throwDarts(halve.id, 'M M M /');
+    expect((await db.games.get(halve.id))?.summary).toBe('Alex 20 · Sam 40');
   });
 
   test('a finished solo practice game and a draw are recorded', async () => {
@@ -288,5 +307,72 @@ describe('121 Checkout games', () => {
     await throwDarts(g.id, 'M M M / M M M / M M M /');
     expect((await db.games.get(g.id))?.summary).toBe('Alex 121');
     expect((await db.games.get(g.id))?.status).toBe('inProgress');
+  });
+});
+
+describe('Score training games', () => {
+  const score = (visits = 2) =>
+    ({
+      type: 'score',
+      settings: { visits, target: 20, firstStarter: { kind: 'chosen', index: 0 } },
+      participants: [{ id: 'a', members: [{ id: 'a' }] }],
+      names: { a: 'Alex' },
+    }) as unknown as Parameters<typeof createGame>[1];
+
+  test('visit totals are saved, summarised by total, and finish the game', async () => {
+    const g = await createGame(db, score());
+    expect(g).toMatchObject({ type: 'score', summary: 'Alex 0' });
+    await appendInput(db, g.id, { kind: 'visit', total: 60 });
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 60');
+    expect(await appendInput(db, g.id, { kind: 'visit', total: 179 })).toEqual({ ok: false, error: 'impossibleTotal' });
+    expect(await appendInput(db, g.id, { kind: 'dart', dart: parseDart('S1') })).toEqual({
+      ok: false,
+      error: 'notSupported',
+    });
+    await appendInput(db, g.id, { kind: 'visit', total: 100 });
+    expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a', summary: 'Alex 160' });
+    // A half-typed total is kept as a draft, and clears when a visit is saved.
+    const h = await createGame(db, score());
+    await saveDraft(db, h.id, '10');
+    expect(await loadDraft(db, h.id)).toBe('10');
+    await appendInput(db, h.id, { kind: 'visit', total: 10 });
+    expect(await loadDraft(db, h.id)).toBe('');
+  });
+});
+
+describe('Random Checkout games and seeds', () => {
+  const rc = () =>
+    ({
+      type: 'randomcheckout',
+      settings: {
+        brackets: [{ lo: 2, hi: 40, points: 1 }],
+        order: 'easy',
+        dartsPerAttempt: 3,
+        mode: 'points',
+        attempts: 1,
+        firstStarter: { kind: 'chosen', index: 0 },
+      },
+      participants: [{ id: 'a', members: [{ id: 'a' }] }],
+      names: { a: 'Alex' },
+    }) as unknown as Parameters<typeof createGame>[1];
+
+  test('is saved with a seed, replays the same finish, and is summarised by points', async () => {
+    const g = await createGame(db, rc());
+    expect(g).toMatchObject({ type: 'randomcheckout', summary: 'Alex 0 pts' });
+    expect((await db.events.get([g.id, 1]))?.event).toMatchObject({ kind: 'start', seed: expect.any(Number) });
+    const a = (await loadGame(db, g.id))!.replay.state;
+    const b = (await loadGame(db, g.id))!.replay.state;
+    expect(a.kind).toBe('randomcheckout');
+    expect(a).toEqual(b);
+  });
+
+  test('games with a random order (Singles training) are saved with a seed too', async () => {
+    const g = await createGame(db, {
+      type: 'singles',
+      settings: { order: 'random', bull: true, firstStarter: { kind: 'chosen', index: 0 } },
+      participants: [{ id: 'a', members: [{ id: 'a' }] }],
+      names: { a: 'Alex' },
+    });
+    expect((await db.events.get([g.id, 1]))?.event).toMatchObject({ kind: 'start', seed: expect.any(Number) });
   });
 });

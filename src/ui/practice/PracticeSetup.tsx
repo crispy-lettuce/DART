@@ -9,7 +9,16 @@ import {
   type AtcSettings,
   ALL_DOUBLES,
   type BobsSettings,
+  ANY_DOUBLE,
+  DEFAULT_BRACKETS,
+  type RandomCheckoutSettings,
+  ANY_TREBLE,
   type CheckoutSettings,
+  HALVE_IT_MAX_TARGETS,
+  HALVE_IT_STANDARD,
+  type HalveItSettings,
+  type ShanghaiSettings,
+  type SinglesSettings,
   CHECKOUT_TARGET_MAX,
   CHECKOUT_TARGET_MIN,
   type DoublesSettings,
@@ -31,7 +40,7 @@ import {
   restoreSeats,
 } from '../screens/setupParts';
 import styles from './practice.module.css';
-import { type PracticeGameId, helpCard, practiceTitle, PRACTICE_HELP } from './text';
+import { type PracticeGameId, PRACTICE_HELP, aimShort, helpCard, practiceTitle } from './text';
 
 type StarterMode = 'first' | 'random' | 'bullUp';
 
@@ -52,6 +61,19 @@ interface Saved {
   safehouse: number | null;
   increase: number;
   attempts: number;
+  rounds: 7 | 20;
+  shanghaiWins: boolean;
+  halveStart: number;
+  halveMode: 'standard' | 'custom';
+  halveTargets: number[];
+  rcMode: 'points' | 'race';
+  rcDarts: 3 | 6 | 9;
+  rcOrder: 'easy' | 'random';
+  rcAttempts: number;
+  rcBrackets: { on: boolean; points: number }[];
+  visitsPreset: '10' | '20' | '33' | 'custom';
+  visitsCustom: number;
+  aim: 20 | 19 | 'any';
 }
 
 const DEFAULTS: Saved = {
@@ -70,11 +92,26 @@ const DEFAULTS: Saved = {
   safehouse: 3,
   increase: 1,
   attempts: 10,
+  rounds: 7,
+  shanghaiWins: true,
+  halveStart: 40,
+  halveMode: 'standard',
+  halveTargets: [...HALVE_IT_STANDARD],
+  rcMode: 'points',
+  rcDarts: 6,
+  rcOrder: 'easy',
+  rcAttempts: 10,
+  rcBrackets: DEFAULT_BRACKETS.map((b) => ({ on: true, points: b.points })),
+  visitsPreset: '20',
+  visitsCustom: 20,
+  aim: 20,
 };
 
 export function PracticeSetup() {
   const { game } = useParams();
-  const kind = (['atc', 'doubles', 'bobs27', 'checkout121'] as const).find((k) => k === game);
+  const kind = (
+    ['atc', 'doubles', 'bobs27', 'singles', 'shanghai', 'halveit', 'checkout121', 'score', 'randomcheckout'] as const
+  ).find((k) => k === game);
   if (!kind) {
     return (
       <>
@@ -117,8 +154,19 @@ function Setup({ kind }: { kind: PracticeGameId }) {
   const startOk =
     kind !== 'checkout121' ||
     (Number.isInteger(s.start) && s.start >= CHECKOUT_TARGET_MIN && s.start <= CHECKOUT_TARGET_MAX);
-  const canStart = seats.length > 0 && doublesOk && startOk && !busy;
+  const halveTargets = s.halveMode === 'standard' ? [...HALVE_IT_STANDARD] : s.halveTargets;
+  const halveOk =
+    kind !== 'halveit' ||
+    (halveTargets.length > 0 && Number.isInteger(s.halveStart) && s.halveStart >= 0 && s.halveStart <= 999);
+  const scoreVisits = s.visitsPreset === 'custom' ? s.visitsCustom : Number(s.visitsPreset);
+  const scoreOk = kind !== 'score' || (Number.isInteger(scoreVisits) && scoreVisits >= 1 && scoreVisits <= 99);
+  const rcOn = s.rcBrackets.filter((b) => b.on).length;
+  const rcOk = kind !== 'randomcheckout' || (rcOn > 0 && s.rcAttempts >= 1 && s.rcAttempts <= 99);
+  const canStart = seats.length > 0 && doublesOk && startOk && halveOk && scoreOk && rcOk && !busy;
   const first = seats[0]?.name ?? 'First player';
+
+  // Wait for the remembered setup, so it can't overwrite what the player has just chosen.
+  if (!loaded) return <Header title={practiceTitle(kind)} back="/play/practice" />;
 
   const start = async () => {
     if (!canStart) return;
@@ -138,6 +186,16 @@ function Setup({ kind }: { kind: PracticeGameId }) {
         attempts: s.attempts,
         firstStarter,
       };
+      const random: RandomCheckoutSettings = {
+        brackets: DEFAULT_BRACKETS.flatMap((b, i) =>
+          s.rcBrackets[i]?.on ? [{ ...b, points: s.rcBrackets[i]?.points ?? b.points }] : [],
+        ),
+        order: s.rcOrder,
+        dartsPerAttempt: s.rcDarts,
+        mode: s.rcMode,
+        attempts: s.rcAttempts,
+        firstStarter,
+      };
       const settings: PracticeSettings =
         kind === 'atc'
           ? ({
@@ -153,14 +211,29 @@ function Setup({ kind }: { kind: PracticeGameId }) {
                 order: s.order,
                 firstStarter,
               } satisfies DoublesSettings)
-            : ({ endBelowZero: s.endBelowZero, firstStarter } satisfies BobsSettings);
+            : kind === 'singles'
+              ? ({ order: s.order, bull: s.bull, firstStarter } satisfies SinglesSettings)
+              : kind === 'shanghai'
+                ? ({ rounds: s.rounds, shanghaiWins: s.shanghaiWins, firstStarter } satisfies ShanghaiSettings)
+                : kind === 'halveit'
+                  ? ({ targets: halveTargets, start: s.halveStart, firstStarter } satisfies HalveItSettings)
+                  : ({ endBelowZero: s.endBelowZero, firstStarter } satisfies BobsSettings);
       const names = Object.fromEntries(seats.map((x) => [x.id, x.name]));
       const created = await withTimeout(
         createGame(
           db,
           kind === 'checkout121'
             ? { type: kind, settings: checkout, participants, names }
-            : { type: kind, settings, participants, names },
+            : kind === 'randomcheckout'
+              ? { type: 'randomcheckout', settings: random, participants, names }
+              : kind === 'score'
+                ? {
+                    type: 'score',
+                    settings: { visits: scoreVisits, target: s.aim, firstStarter },
+                    participants,
+                    names,
+                  }
+                : { type: kind, settings, participants, names },
         ),
         'Saving the new game',
       );
@@ -294,6 +367,136 @@ function Setup({ kind }: { kind: PracticeGameId }) {
         </>
       )}
 
+      {kind === 'singles' && (
+        <>
+          <Group title="Order" onHelp={() => setHelp(true)}>
+            <Segmented<'ascending' | 'random'>
+              label="Order"
+              value={s.order}
+              onChange={(v) => set('order', v)}
+              options={[
+                { value: 'ascending', label: '1 to 20' },
+                { value: 'random', label: 'Random' },
+              ]}
+            />
+          </Group>
+          <section className={ui.section} aria-label="Options">
+            <label className={styles.check}>
+              <span>Include the bull</span>
+              <input
+                type="checkbox"
+                className={styles.checkBox}
+                checked={s.bull}
+                onChange={(e) => set('bull', e.target.checked)}
+              />
+            </label>
+          </section>
+        </>
+      )}
+
+      {kind === 'shanghai' && (
+        <>
+          <Group title="Rounds" onHelp={() => setHelp(true)}>
+            <Segmented<'7' | '20'>
+              label="Rounds"
+              value={String(s.rounds) as '7' | '20'}
+              onChange={(v) => set('rounds', Number(v) as 7 | 20)}
+              options={[
+                { value: '7', label: '1 to 7' },
+                { value: '20', label: '1 to 20' },
+              ]}
+            />
+          </Group>
+          <section className={ui.section} aria-label="Options">
+            <label className={styles.check}>
+              <span>A Shanghai wins outright</span>
+              <input
+                type="checkbox"
+                className={styles.checkBox}
+                checked={s.shanghaiWins}
+                onChange={(e) => set('shanghaiWins', e.target.checked)}
+              />
+            </label>
+          </section>
+        </>
+      )}
+
+      {kind === 'halveit' && (
+        <>
+          <Group title="Targets" onHelp={() => setHelp(true)}>
+            <Segmented<'standard' | 'custom'>
+              label="Targets"
+              value={s.halveMode}
+              onChange={(v) => set('halveMode', v)}
+              options={[
+                { value: 'standard', label: 'Standard list' },
+                { value: 'custom', label: 'Make your own' },
+              ]}
+            />
+            <ol className={styles.chips} aria-label="Target list">
+              {halveTargets.map((t, i) => (
+                <li key={i}>
+                  {s.halveMode === 'custom' ? (
+                    <button
+                      type="button"
+                      className={styles.chip}
+                      aria-label={`Remove ${targetName(t)}, number ${i + 1}`}
+                      onClick={() =>
+                        set(
+                          'halveTargets',
+                          s.halveTargets.filter((_, j) => j !== i),
+                        )
+                      }
+                    >
+                      {aimShort('halveit', t)} ×
+                    </button>
+                  ) : (
+                    <span className={styles.chip}>{aimShort('halveit', t)}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {s.halveMode === 'custom' && (
+              <>
+                <div className={styles.doublesGrid} role="group" aria-label="Add a target">
+                  {[...Array.from({ length: 20 }, (_, i) => i + 1), ANY_DOUBLE, ANY_TREBLE, 25].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={styles.pick}
+                      aria-label={`Add ${targetName(t)}`}
+                      disabled={s.halveTargets.length >= HALVE_IT_MAX_TARGETS}
+                      onClick={() => set('halveTargets', [...s.halveTargets, t])}
+                    >
+                      {t === ANY_DOUBLE ? 'Dbl' : t === ANY_TREBLE ? 'Tre' : t === 25 ? 'B' : t}
+                    </button>
+                  ))}
+                </div>
+                <p className={ui.muted} style={{ margin: 0 }}>
+                  Tap to add a round. Tap a round above to take it out. Up to {HALVE_IT_MAX_TARGETS}.
+                </p>
+              </>
+            )}
+          </Group>
+          <Group title="Start total" onHelp={() => setHelp(true)}>
+            <label className={screens.inline}>
+              <span>0–999</span>
+              <input
+                className={`${ui.input} ${screens.number}`}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={999}
+                value={Number.isNaN(s.halveStart) ? '' : s.halveStart}
+                aria-label="Start total"
+                aria-invalid={!halveOk}
+                onChange={(e) => set('halveStart', e.target.valueAsNumber)}
+              />
+            </label>
+          </Group>
+        </>
+      )}
+
       {kind === 'bobs27' && (
         <section className={ui.section} aria-label="Options">
           <label className={styles.check}>
@@ -306,6 +509,130 @@ function Setup({ kind }: { kind: PracticeGameId }) {
             />
           </label>
         </section>
+      )}
+
+      {kind === 'randomcheckout' && (
+        <>
+          <Group title="Mode" onHelp={() => setHelp(true)}>
+            <Segmented<'points' | 'race'>
+              label="Mode"
+              value={s.rcMode}
+              onChange={(v) => set('rcMode', v)}
+              options={[
+                { value: 'points', label: 'Points' },
+                { value: 'race', label: 'Race' },
+              ]}
+            />
+          </Group>
+          <Group title="Darts per attempt" onHelp={() => setHelp(true)}>
+            <Segmented<'3' | '6' | '9'>
+              label="Darts per attempt"
+              value={String(s.rcDarts) as '3' | '6' | '9'}
+              onChange={(v) => set('rcDarts', Number(v) as 3 | 6 | 9)}
+              options={[
+                { value: '3', label: '3' },
+                { value: '6', label: '6' },
+                { value: '9', label: '9' },
+              ]}
+            />
+          </Group>
+          <Group title="Brackets" onHelp={() => setHelp(true)}>
+            <Segmented<'easy' | 'random'>
+              label="Bracket order"
+              value={s.rcOrder}
+              onChange={(v) => set('rcOrder', v)}
+              options={[
+                { value: 'easy', label: 'Easy to hard' },
+                { value: 'random', label: 'Random order' },
+              ]}
+            />
+            {DEFAULT_BRACKETS.map((b, i) => {
+              const row = s.rcBrackets[i] ?? { on: true, points: b.points };
+              const range = `${b.lo}–${b.hi}`;
+              const update = (next: { on: boolean; points: number }) =>
+                set(
+                  'rcBrackets',
+                  DEFAULT_BRACKETS.map((x, j) =>
+                    j === i ? next : (s.rcBrackets[j] ?? { on: true, points: x.points }),
+                  ),
+                );
+              return (
+                <div key={range} className={styles.bracketRow}>
+                  <label className={styles.check}>
+                    <span>{range}</span>
+                    <input
+                      type="checkbox"
+                      className={styles.checkBox}
+                      checked={row.on}
+                      aria-label={`Include ${range}`}
+                      onChange={(e) => update({ ...row, on: e.target.checked })}
+                    />
+                  </label>
+                  {row.on && s.rcMode === 'points' && (
+                    <Stepper
+                      label={`Points ${range}`}
+                      value={row.points}
+                      min={1}
+                      max={99}
+                      onChange={(v) => update({ ...row, points: v })}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </Group>
+          {s.rcMode === 'points' && (
+            <section className={ui.section} aria-label="Attempts">
+              <Stepper label="Attempts" value={s.rcAttempts} min={1} max={99} onChange={(v) => set('rcAttempts', v)} />
+            </section>
+          )}
+        </>
+      )}
+
+      {kind === 'score' && (
+        <>
+          <Group title="Visits" onHelp={() => setHelp(true)}>
+            <Segmented<'10' | '20' | '33' | 'custom'>
+              label="Visits"
+              value={s.visitsPreset}
+              onChange={(v) => set('visitsPreset', v)}
+              options={[
+                { value: '10', label: '10' },
+                { value: '20', label: '20' },
+                { value: '33', label: '33' },
+                { value: 'custom', label: 'Custom' },
+              ]}
+            />
+            {s.visitsPreset === 'custom' && (
+              <label className={screens.inline}>
+                <span>1–99 each</span>
+                <input
+                  className={`${ui.input} ${screens.number}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={99}
+                  value={Number.isNaN(s.visitsCustom) ? '' : s.visitsCustom}
+                  aria-label="Custom visits"
+                  aria-invalid={!scoreOk}
+                  onChange={(e) => set('visitsCustom', e.target.valueAsNumber)}
+                />
+              </label>
+            )}
+          </Group>
+          <Group title="Aim at" onHelp={() => setHelp(true)}>
+            <Segmented<'20' | '19' | 'any'>
+              label="Aim at"
+              value={String(s.aim) as '20' | '19' | 'any'}
+              onChange={(v) => set('aim', v === 'any' ? 'any' : (Number(v) as 20 | 19))}
+              options={[
+                { value: '20', label: '20' },
+                { value: '19', label: '19' },
+                { value: 'any', label: 'Anywhere' },
+              ]}
+            />
+          </Group>
+        </>
       )}
 
       {kind === 'checkout121' && (
@@ -395,7 +722,13 @@ function Setup({ kind }: { kind: PracticeGameId }) {
               ? 'Add a player to start'
               : !doublesOk
                 ? 'Choose at least one double'
-                : 'Start'}
+                : !halveOk
+                  ? 'Choose at least one target'
+                  : !scoreOk
+                    ? 'Visits is 1 to 99'
+                    : !rcOk
+                      ? 'Choose at least one bracket'
+                      : 'Start'}
         </button>
       </div>
 
@@ -413,4 +746,11 @@ function Setup({ kind }: { kind: PracticeGameId }) {
       {help && <HelpSheet card={helpCard(kind)} onClose={() => setHelp(false)} />}
     </>
   );
+}
+
+/** A target as a phrase, for button names. */
+function targetName(t: number): string {
+  if (t === ANY_DOUBLE) return 'any double';
+  if (t === ANY_TREBLE) return 'any treble';
+  return t === 25 ? 'the bull' : `number ${t}`;
 }

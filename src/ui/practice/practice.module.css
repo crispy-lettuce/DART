@@ -161,3 +161,38 @@
   height: 1.5rem;
   accent-color: var(--color-fg);
 }
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: var(--rule-width) solid var(--color-rule);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+button.chip {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bracketRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-top: var(--rule-width) solid var(--color-rule-soft);
+  padding-top: var(--space-2);
+}

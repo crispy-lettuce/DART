@@ -6,6 +6,11 @@ import type {
   CricketSettings,
   DoublesSettings,
   GameEvent,
+  HalveItSettings,
+  RandomCheckoutSettings,
+  ScoreSettings,
+  ShanghaiSettings,
+  SinglesSettings,
   NumberSegment,
   Participant,
   X01Settings,
@@ -51,13 +56,30 @@ export type GameRecord =
   | (GameRecordBase & { type: 'atc'; settings: AtcSettings })
   | (GameRecordBase & { type: 'doubles'; settings: DoublesSettings })
   | (GameRecordBase & { type: 'bobs27'; settings: BobsSettings })
-  | (GameRecordBase & { type: 'checkout121'; settings: CheckoutSettings });
+  | (GameRecordBase & { type: 'singles'; settings: SinglesSettings })
+  | (GameRecordBase & { type: 'shanghai'; settings: ShanghaiSettings })
+  | (GameRecordBase & { type: 'halveit'; settings: HalveItSettings })
+  | (GameRecordBase & { type: 'checkout121'; settings: CheckoutSettings })
+  | (GameRecordBase & { type: 'score'; settings: ScoreSettings })
+  | (GameRecordBase & { type: 'randomcheckout'; settings: RandomCheckoutSettings });
 
 /** One event of a game's log. The log is append-only. */
 export interface EventRecord {
   gameId: string;
   seq: number;
-  event: GameEvent<X01Settings | CricketSettings | AtcSettings | DoublesSettings | BobsSettings | CheckoutSettings>;
+  event: GameEvent<
+    | X01Settings
+    | CricketSettings
+    | AtcSettings
+    | DoublesSettings
+    | BobsSettings
+    | SinglesSettings
+    | ShanghaiSettings
+    | HalveItSettings
+    | CheckoutSettings
+    | ScoreSettings
+    | RandomCheckoutSettings
+  >;
 }
 
 /** Half-typed keypad digits, saved on every key press. */
