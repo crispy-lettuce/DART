@@ -6,7 +6,14 @@ import { useSetting } from '../../data/hooks';
 import { VIBRATE_BUST, VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
-import { type CricketReplay, type Dart, type PracticeReplay, type X01Replay, keypadHint } from '../../engine';
+import {
+  type CheckoutReplay,
+  type CricketReplay,
+  type Dart,
+  type PracticeReplay,
+  type X01Replay,
+  keypadHint,
+} from '../../engine';
 import { IconBoard, IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
 import { BoardPad } from '../board/BoardPad';
 import ui from '../ui.module.css';
@@ -26,6 +33,7 @@ import {
 import { MESSAGES } from './errors';
 import { type GameSession, useGame } from './useGame';
 import { CricketScreen } from '../cricket/CricketScreen';
+import { CheckoutScreen } from '../practice/CheckoutScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { boardView } from './view';
 
@@ -43,6 +51,9 @@ export function GameScreen() {
   if (failure) return <Failure text={failure} />;
   if (loaded === undefined) return <Opening />;
   if (loaded === null) return <NotHere />;
+  if (loaded.game.type === 'checkout121') {
+    return <CheckoutScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<CheckoutReplay>} />;
+  }
   if (loaded.game.type !== 'x01' && loaded.game.type !== 'cricket') {
     return <PracticeScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<PracticeReplay>} />;
   }

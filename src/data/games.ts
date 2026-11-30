@@ -1,4 +1,5 @@
 import {
+  type CheckoutSettings,
   type CricketSettings,
   type GameEvent,
   type Participant,
@@ -44,7 +45,12 @@ export interface NewPracticeGame extends NewGameBase {
   settings: PracticeSettings;
 }
 
-export type NewGame = NewX01Game | NewCricketGame | NewPracticeGame;
+export interface NewCheckoutGame extends NewGameBase {
+  type: 'checkout121';
+  settings: CheckoutSettings;
+}
+
+export type NewGame = NewX01Game | NewCricketGame | NewPracticeGame | NewCheckoutGame;
 
 /** An input the player makes; the session adds seq and createdAt. */
 export type GameInput =

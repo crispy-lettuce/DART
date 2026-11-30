@@ -10,7 +10,11 @@ import {
   label as dartLabel,
 } from '../../engine';
 
-export const practiceTitle = (kind: PracticeType): string => PRACTICE_NAMES[kind];
+/** The practice games with a setup page. */
+export type PracticeGameId = PracticeType | 'checkout121';
+
+export const practiceTitle = (kind: PracticeGameId): string =>
+  kind === 'checkout121' ? '121 Checkout' : PRACTICE_NAMES[kind];
 
 /** The target as it is read out: "7", "D7", "Bull". */
 export function aimShort(kind: PracticeType, aim: number | null): string {
@@ -61,7 +65,12 @@ export interface HelpCard {
   text: string[];
 }
 
-export const PRACTICE_HELP: Record<PracticeType, { what: string; how: string; win: string }> = {
+export const PRACTICE_HELP: Record<PracticeGameId, { what: string; how: string; win: string }> = {
+  checkout121: {
+    what: 'Finish the target score with a double inside a dart limit. Finish it and the target goes up; fail and it drops back.',
+    how: 'Each attempt has a set number of darts, in visits of three. A bust ends that visit, not the attempt: the score goes back to where the visit began. A finish in the safehouse limit or fewer darts makes that target your safehouse. After a failed attempt you drop back to your safehouse, or the start score.',
+    win: 'The highest target finished wins, and more finishes break a tie. Alone, aim to beat your highest target next time.',
+  },
   atc: {
     what: 'Hit every number from 1 to 20 in order, then the bull. You cannot skip a number.',
     how: 'Throw three darts a visit at the number shown. When you hit it, the next dart goes at the next number. Rings, hits needed and bonus moves are set up below.',
@@ -79,7 +88,7 @@ export const PRACTICE_HELP: Record<PracticeType, { what: string; how: string; wi
   },
 };
 
-export function helpCard(kind: PracticeType): HelpCard {
+export function helpCard(kind: PracticeGameId): HelpCard {
   const h = PRACTICE_HELP[kind];
   return {
     title: practiceTitle(kind),

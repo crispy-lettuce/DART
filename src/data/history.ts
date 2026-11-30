@@ -1,4 +1,4 @@
-import { describeCricket, describeFormat, describePractice, describeRules } from '../engine';
+import { describeCheckout, describeCricket, describeFormat, describePractice, describeRules } from '../engine';
 import type { DartDb, GameRecord } from './db';
 import { listHistory, loadEvents, participantName } from './games';
 import { type AnyState, replayGame } from './rules';
@@ -31,6 +31,7 @@ export function matchTitle(game: GameRecord): string {
 
 /** "2–1" legs (or sets, for a match played in sets), in setup order. */
 export function scoreLine(state: AnyState): string {
+  if (state.kind === 'checkout121') return state.players.map((p) => p.highest ?? '–').join(' · ');
   if (state.kind === 'atc' || state.kind === 'doubles' || state.kind === 'bobs27') {
     return state.players
       .map((p) => (state.kind === 'bobs27' ? p.score : `${p.index}/${state.sequence.length}`))
@@ -44,6 +45,7 @@ export function scoreLine(state: AnyState): string {
 export function gameShort(game: GameRecord): string {
   if (game.type === 'x01') return String(game.settings.startScore);
   if (game.type === 'cricket') return describeCricket(game.settings);
+  if (game.type === 'checkout121') return describeCheckout(game.settings);
   return describePractice(game.type, game.settings);
 }
 
@@ -53,5 +55,6 @@ export function gameLabel(game: GameRecord): string {
     return `${game.settings.startScore} · ${describeFormat(game.settings.format)} · ${describeRules(game.settings)}`;
   }
   if (game.type === 'cricket') return `${describeCricket(game.settings)} · ${describeFormat(game.settings.format)}`;
+  if (game.type === 'checkout121') return describeCheckout(game.settings);
   return describePractice(game.type, game.settings);
 }

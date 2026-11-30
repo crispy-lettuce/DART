@@ -261,3 +261,45 @@ export function restoreSeats(
       : [];
   });
 }
+
+/** A number with − and + buttons. */
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (n: number) => void;
+}) {
+  return (
+    <div className={styles.stepper}>
+      <span className={styles.stepLabel}>{label}</span>
+      <button
+        type="button"
+        className={ui.button}
+        aria-label={`Fewer ${label.toLowerCase()}`}
+        disabled={value <= min}
+        onClick={() => onChange(Math.max(min, value - 1))}
+      >
+        −
+      </button>
+      <span className={`${styles.stepValue} ${ui.num}`} aria-live="polite">
+        {value}
+      </span>
+      <button
+        type="button"
+        className={ui.button}
+        aria-label={`More ${label.toLowerCase()}`}
+        disabled={value >= max}
+        onClick={() => onChange(Math.min(max, value + 1))}
+      >
+        +
+      </button>
+    </div>
+  );
+}

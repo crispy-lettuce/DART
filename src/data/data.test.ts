@@ -248,3 +248,45 @@ describe('practice games', () => {
     expect(done?.winner).toBeUndefined();
   });
 });
+
+describe('121 Checkout games', () => {
+  const checkout = (o: Record<string, unknown> = {}) =>
+    ({
+      type: 'checkout121',
+      settings: {
+        start: 121,
+        dartsPerAttempt: 9,
+        safehouse: 6,
+        increase: 1,
+        attempts: 1,
+        firstStarter: { kind: 'chosen', index: 0 },
+        ...o,
+      },
+      participants: [{ id: 'a', members: [{ id: 'a' }] }],
+      names: { a: 'Alex' },
+    }) as unknown as Parameters<typeof createGame>[1];
+  const throwDarts = async (id: string, darts: string) => {
+    for (const d of darts.split(' ')) {
+      if (d === '/') await appendInput(db, id, { kind: 'submit' });
+      else await appendInput(db, id, { kind: 'dart', dart: parseDart(d) });
+    }
+  };
+
+  test('is saved, replayed by its own rules, summarised by target, and records its winner', async () => {
+    const g = await createGame(db, checkout());
+    expect(g).toMatchObject({ type: 'checkout121', summary: 'Alex 121' });
+    expect((await loadGame(db, g.id))?.replay.state.kind).toBe('checkout121');
+    await throwDarts(g.id, 'T20 T11 D14 /');
+    expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a', summary: 'Alex 122' });
+    expect(await appendInput(db, g.id, { kind: 'visit', total: 60 })).toMatchObject({ ok: false });
+  });
+
+  test('a failed attempt drops back; the game record follows the ladder', async () => {
+    const g = await createGame(db, checkout({ attempts: 3, safehouse: null }));
+    await throwDarts(g.id, 'T20 T11 D14 /');
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 122');
+    await throwDarts(g.id, 'M M M / M M M / M M M /');
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 121');
+    expect((await db.games.get(g.id))?.status).toBe('inProgress');
+  });
+});
