@@ -1,10 +1,10 @@
 # DART – Accounts (people on this device)
 
-1 Dec 2026 · decided: each person has their own email-code account that keeps their profile, and several people can be signed in on one device. Answers the question "if two of us play on one tablet, how do both our stats get saved to our own profiles?"
+1 Dec 2026 · decided: each person has their own email-and-password account that keeps their profile, and several people can be signed in on one device. Answers the question "if two of us play on one tablet, how do both our stats get saved to our own profiles?"
 
 ## What it does
 
-- **Sign in with an emailed code** (More → People and sign-in). No password. Enter an email address, get a six-digit code, type it in. The first time creates the account.
+- **Sign in with an email address and a password** (More → People and sign-in). *Create an account* the first time (password of at least 8 characters), *Sign in* after that, on any device. No emails are involved.
 - **Who are you?** After the first sign-in a person says which player they are: one already on the device (their past matches then join the account) or a new name.
 - **Several people on one device.** Sign in as many people as you like. When a match is played, each signed-in person who took part gets their own copy of it in their own account, so their profile fills in on every device they use. Guests (players with no account) stay local and are never uploaded.
 - **A new device** signs in with the same email and receives the person, their matches and their profile data. Profiles are worked out on the device from the matches, so nothing else needs to be stored.
@@ -15,7 +15,7 @@
 
 **Server** (Supabase project `DART`, migration `account_sync`):
 
-- Sign-in is Supabase Auth's email one-time code (`/auth/v1/otp`, `/verify`, `/token?grant_type=refresh_token`, `/logout`).
+- Sign-in is Supabase Auth's email and password (`/auth/v1/signup`, `/token?grant_type=password`, `/token?grant_type=refresh_token`, `/logout`).
 - Table `public.acct_items` holds one row per `(owner, kind, key)`, `kind` being `player`, `game` or `event`: the same item shape the backup uses. It has row-level security on and no privileges for the public roles, so it can't be read through the API directly.
 - Three functions, callable only when signed in, all keyed by `auth.uid()` so a person can only ever touch their own rows: `acct_push` (events first-writer-wins, players and games last-writer-wins by timestamp; 500 items / 1 MB per call, 100,000 per account), `acct_pull` (items after a cursor), `acct_delete_account` (deletes the user; the rows are removed by `on delete cascade`).
 
@@ -28,7 +28,7 @@
 
 ## What is stored, and privacy
 
-Per person: email address; player name and preferred double; the matches they played in (settings, who played, names as typed, every dart, visit, undo and edit). Not stored: passwords (there are none), settings, other people's accounts. Stored in the DART Supabase project in Ireland (eu-west-1), used only to bring a person's history to their other devices, never shared or sold, no adverts.
+Per person: email address; player name and preferred double; the matches they played in (settings, who played, names as typed, every dart, visit, undo and edit). Passwords are kept by Supabase Auth (hashed, never readable by the app or the project owner). Not stored: settings, other people's accounts. Stored in the DART Supabase project in Ireland (eu-west-1), used only to bring a person's history to their other devices, never shared or sold, no adverts.
 
 Because this holds personal data (an email address) of people in the UK:
 
@@ -41,8 +41,9 @@ A match with two accounts contains both players' names and darts. Each account h
 
 ## Limits and caveats
 
-- **Sign-in email setup (done in the Supabase dashboard, not in code):** the *Magic Link* and *Confirm signup* email templates must include the code with `{{ .Token }}`, otherwise the emails contain a link and no code. Check Authentication → Providers → Email: code length six, expiry up to one hour. The built-in email sender is for testing and heavily rate-limited; real use needs a custom SMTP provider (Authentication → SMTP Settings). Until then, a code may not arrive.
-- Anyone who can read an inbox can sign in as that person. That is the usual trade-off of passwordless sign-in.
+- **Supabase dashboard setup (not in code):** Authentication → Providers → Email: switch **Confirm email** *off* (otherwise sign-up waits for a link in an email, which needs custom SMTP; the app says so if it is left on) and set **Minimum password length** to 8 to match the app. Also tick leaked-password protection if the plan offers it.
+- **No password reset yet.** A forgotten password can't be recovered without sending email, which needs custom SMTP (Authentication → SMTP Settings) plus a reset screen. Until then the person's matches are still on their device; they would need a new account (or an admin reset in the dashboard).
+- Email addresses are not verified while Confirm email is off, so anyone could create an account with someone else's address. Nothing is sent to it, but it is the address shown on the account.
 - The free Supabase plan has no backups of its own. The device's copy and the manual export still matter.
 - Deleting an account doesn't remove copies on devices that already hold it.
 - A person can only be linked to one player on a device, and a player to one account.

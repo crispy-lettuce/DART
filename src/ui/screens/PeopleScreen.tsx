@@ -4,8 +4,7 @@ import {
   AuthError,
   accountSyncer,
   looksLikeEmail,
-  normaliseCode,
-  normaliseEmail,
+  MIN_PASSWORD_LENGTH,
   useAccountStatus,
   useAccounts,
 } from '../../data/accounts';
@@ -45,8 +44,8 @@ export function PeopleScreen() {
           in on the same device: each match is saved to everyone who played in it.
         </p>
         <p className={ui.muted} style={{ margin: 0 }}>
-          You sign in with a six-digit code sent to your email. There is no password. Guests don&rsquo;t need an
-          account, and nothing is saved online for them.
+          You sign in with your email address and a password. Guests don&rsquo;t need an account, and nothing is saved
+          online for them.
         </p>
         <button type="button" className={ui.inverse} onClick={() => setAdding({})}>
           + Sign in a person
@@ -166,99 +165,76 @@ function SignInSheet({
   onClose: () => void;
   onSignedIn: (userId: string, needsPerson: boolean) => void;
 }) {
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [mode, setMode] = useState<'signIn' | 'create'>('signIn');
   const [email, setEmail] = useState(initialEmail);
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
-  const run = (fn: () => Promise<void>) => {
+  const creating = mode === 'create';
+  const ready = looksLikeEmail(email) && (creating ? password.length >= MIN_PASSWORD_LENGTH : password !== '');
+
+  const submit = () => {
     setBusy(true);
     setProblem('');
-    void fn()
+    void (creating ? accountSyncer.createAccount(email, password) : accountSyncer.signIn(email, password))
+      .then((r) => onSignedIn(r.account.userId, r.needsPerson))
       .catch((e: unknown) => setProblem(e instanceof AuthError ? e.message : problemText(e)))
       .finally(() => setBusy(false));
   };
 
-  if (step === 'email') {
-    return (
-      <Sheet title="Sign in" onClose={onClose}>
-        <form
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(async () => {
-              await accountSyncer.sendCode(email);
-              setCode('');
-              setStep('code');
-            });
-          }}
-        >
-          <label className={styles.field}>
-            <span className={ui.label}>Email</span>
-            <input
-              className={ui.input}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <p className={ui.muted} style={{ margin: 0 }}>
-            We&rsquo;ll email you a six-digit code. If this is your first time, that creates your account.
-          </p>
-          {problem && (
-            <p className={ui.error} role="alert">
-              {problem}
-            </p>
-          )}
-          <button type="submit" className={ui.primary} disabled={busy || !looksLikeEmail(email)}>
-            {busy ? 'Sending…' : 'Send me a code'}
-          </button>
-          <button type="button" className={ui.button} onClick={onClose}>
-            Cancel
-          </button>
-        </form>
-      </Sheet>
-    );
-  }
   return (
-    <Sheet title="Enter your code" onClose={onClose}>
+    <Sheet title={creating ? 'Create an account' : 'Sign in'} onClose={onClose}>
       <form
         className={styles.form}
         onSubmit={(e) => {
           e.preventDefault();
-          run(async () => {
-            const r = await accountSyncer.signIn(email, code);
-            onSignedIn(r.account.userId, r.needsPerson);
-          });
+          if (ready && !busy) submit();
         }}
       >
-        <p style={{ margin: 0 }}>
-          We sent a code to <strong>{normaliseEmail(email)}</strong>. It can take a minute, and may be in your junk
-          folder.
-        </p>
         <label className={styles.field}>
-          <span className={ui.label}>Code</span>
+          <span className={ui.label}>Email</span>
           <input
-            className={`${ui.input} ${styles.digits}`}
-            inputMode="numeric"
-            autoComplete="one-time-code"
+            className={ui.input}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
             spellCheck={false}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </label>
+        <label className={styles.field}>
+          <span className={ui.label}>Password</span>
+          <input
+            className={ui.input}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            autoCapitalize="none"
+            spellCheck={false}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <label>
+          <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} /> Show
+          password
+        </label>
+        {creating && (
+          <p className={ui.muted} style={{ margin: 0 }}>
+            At least {MIN_PASSWORD_LENGTH} characters. There is no way to reset a forgotten password yet, so choose one
+            you will remember or keep it in a password manager.
+          </p>
+        )}
         {problem && (
           <p className={ui.error} role="alert">
             {problem}
           </p>
         )}
-        <button type="submit" className={ui.primary} disabled={busy || normaliseCode(code).length < 6}>
-          {busy ? 'Checking…' : 'Sign in'}
+        <button type="submit" className={ui.primary} disabled={busy || !ready}>
+          {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
         </button>
         <button
           type="button"
@@ -266,10 +242,13 @@ function SignInSheet({
           disabled={busy}
           onClick={() => {
             setProblem('');
-            setStep('email');
+            setMode(creating ? 'signIn' : 'create');
           }}
         >
-          Use a different email
+          {creating ? 'I already have an account' : 'Create an account'}
+        </button>
+        <button type="button" className={ui.button} onClick={onClose}>
+          Cancel
         </button>
       </form>
     </Sheet>
