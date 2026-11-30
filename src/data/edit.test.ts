@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { parseDarts, type X01Visit } from '../engine';
+import { parseDarts, type X01State, type X01Visit } from '../engine';
 import { createDb, type DartDb } from './db';
 import { commitEdit, previewEdit } from './edit';
 import { x01Log } from './rules';
@@ -123,7 +123,7 @@ describe('editing a visit', () => {
     expect(done?.game.winner).toBe('a');
 
     // Edit Alex's first visit so Alex has more left: the checkout later no longer works.
-    const first = done!.replay.state.legs[0]!.visits[0] as X01Visit;
+    const first = (done!.replay.state as X01State).legs[0]!.visits[0] as X01Visit;
     const preview = previewEdit(x01Log(done!.events), first, { darts: parseDarts('S1 S1 S1') });
     expect(preview).toMatchObject({ ok: true, changesOutcome: true });
     expect(await commitEdit(db, g.id, first, { darts: parseDarts('S1 S1 S1') }, false)).toEqual({
@@ -137,9 +137,9 @@ describe('editing a visit', () => {
     const after = await loadGame(db, g.id);
     expect(after?.replay.rejected).toEqual([]);
     expect(after?.game).toMatchObject({ status: 'inProgress', summary: 'Alex 298 · Sam 301' });
-    const vs = after!.replay.state.legs[0]!.visits;
+    const vs = (after!.replay.state as X01State).legs[0]!.visits;
     expect(vs).toHaveLength(1); // only the edited visit remains; the rest is voided
-    expect((vs[0] as X01Visit | undefined)?.points).toBe(3);
+    expect(vs[0]?.points).toBe(3);
     // Still append-only: the voided events are in the log.
     expect((await loadEvents(db, g.id)).length).toBe(eventsBefore + 2); // the correction and the truncate
     expect(after!.game.winner).toBeUndefined();

@@ -1,4 +1,4 @@
-import { describeCricket, describeFormat, describeRules } from '../engine';
+import { describeCricket, describeFormat, describePractice, describeRules } from '../engine';
 import type { DartDb, GameRecord } from './db';
 import { listHistory, loadEvents, participantName } from './games';
 import { type AnyState, replayGame } from './rules';
@@ -31,19 +31,27 @@ export function matchTitle(game: GameRecord): string {
 
 /** "2–1" legs (or sets, for a match played in sets), in setup order. */
 export function scoreLine(state: AnyState): string {
+  if (state.kind === 'atc' || state.kind === 'doubles' || state.kind === 'bobs27') {
+    return state.players
+      .map((p) => (state.kind === 'bobs27' ? p.score : `${p.index}/${state.sequence.length}`))
+      .join(' · ');
+  }
   const sets = 'sets' in state.settings.format;
   return (sets ? state.score.sets : state.score.legs).join('–');
 }
 
 /** The game in a few words: "501" or "Tactics · Cut-throat". */
 export function gameShort(game: GameRecord): string {
-  return game.type === 'x01' ? String(game.settings.startScore) : describeCricket(game.settings);
+  if (game.type === 'x01') return String(game.settings.startScore);
+  if (game.type === 'cricket') return describeCricket(game.settings);
+  return describePractice(game.type, game.settings);
 }
 
 /** "501 · First to 3 legs · Double out", or "Cricket · Standard · First to 3 legs". */
 export function gameLabel(game: GameRecord): string {
-  const format = describeFormat(game.settings.format);
-  return game.type === 'x01'
-    ? `${game.settings.startScore} · ${format} · ${describeRules(game.settings)}`
-    : `${describeCricket(game.settings)} · ${format}`;
+  if (game.type === 'x01') {
+    return `${game.settings.startScore} · ${describeFormat(game.settings.format)} · ${describeRules(game.settings)}`;
+  }
+  if (game.type === 'cricket') return `${describeCricket(game.settings)} · ${describeFormat(game.settings.format)}`;
+  return describePractice(game.type, game.settings);
 }

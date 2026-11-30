@@ -188,10 +188,12 @@ export function SettingsSheet({
   onClose: () => void;
   onAbandon: () => void;
   /** Cricket has no visit-total entry and no checkouts. */
-  game?: 'x01' | 'cricket';
+  game?: 'x01' | 'cricket' | 'practice';
 }) {
   const [mode, setMode] = useSetting('x01.entryMode');
-  const [style, setStyle] = useSetting(game === 'cricket' ? 'cricket.dartStyle' : 'x01.dartStyle');
+  const [style, setStyle] = useSetting(
+    game === 'cricket' ? 'cricket.dartStyle' : game === 'practice' ? 'practice.dartStyle' : 'x01.dartStyle',
+  );
   const [theme, setTheme] = useSetting('theme');
   const [confirming, setConfirming] = useState(false);
   return (
@@ -217,7 +219,10 @@ export function SettingsSheet({
           value={style}
           onChange={setStyle}
           options={[
-            { value: 'grid', label: game === 'x01' ? 'Number grid' : 'Marks grid' },
+            {
+              value: 'grid',
+              label: game === 'x01' ? 'Number grid' : game === 'cricket' ? 'Marks grid' : 'Number grid',
+            },
             { value: 'board', label: 'Dartboard' },
           ]}
         />
@@ -235,7 +240,7 @@ export function SettingsSheet({
           ]}
         />
       </fieldset>
-      <GameToggles checkout={game === 'x01'} />
+      <GameToggles checkout={game === 'x01'} confirm={game !== 'practice'} />
       {confirming ? (
         <div className={styles.twoOne}>
           <button type="button" className={ui.primary} onClick={onAbandon}>

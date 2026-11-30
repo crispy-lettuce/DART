@@ -54,7 +54,7 @@ export function MoreScreen() {
 }
 
 /** The settings also shown in the scoreboard's settings drawer. */
-export function GameToggles({ checkout = true }: { checkout?: boolean }) {
+export function GameToggles({ checkout = true, confirm = true }: { checkout?: boolean; confirm?: boolean }) {
   const [showCheckout, setShowCheckout] = useSetting('showCheckout');
   const [autoSubmit, setAutoSubmit] = useSetting('autoSubmit');
   const [confirmGameShot, setConfirmGameShot] = useSetting('confirmGameShot');
@@ -68,12 +68,14 @@ export function GameToggles({ checkout = true }: { checkout?: boolean }) {
         checked={autoSubmit}
         onChange={setAutoSubmit}
       />
-      <Toggle
-        label="Confirm game shot"
-        hint="Ask before a finishing dart ends the leg."
-        checked={confirmGameShot}
-        onChange={setConfirmGameShot}
-      />
+      {confirm && (
+        <Toggle
+          label="Confirm game shot"
+          hint="Ask before a finishing dart ends the leg."
+          checked={confirmGameShot}
+          onChange={setConfirmGameShot}
+        />
+      )}
       <Toggle label="Vibrate" hint="On bust and game shot (Android)." checked={vibrateOn} onChange={setVibrate} />
     </div>
   );

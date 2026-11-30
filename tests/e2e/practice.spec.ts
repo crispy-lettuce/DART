@@ -1,0 +1,143 @@
+import { type Page, expect, test } from '@playwright/test';
+
+async function addGuests(page: Page, names: string[]) {
+  for (const n of names) {
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByLabel('New name').fill(n);
+    await page.getByRole('button', { name: 'Guest, this game' }).click();
+  }
+}
+
+async function start(page: Page) {
+  await page.getByRole('button', { name: /^Start/ }).click();
+  await expect(page).toHaveURL(/#\/game\//);
+  await expect(page.getByLabel('Entry', { exact: true })).toBeVisible();
+}
+
+/** One dart by its label: "D1", "T20", "S5", "BULL", "25" or "M". */
+async function dart(page: Page, label: string) {
+  if (label === 'M') return void (await page.getByRole('button', { name: 'Miss', exact: true }).click());
+  if (label === 'BULL' || label === '25') {
+    return void (await page.getByRole('button', { name: label === 'BULL' ? 'Bull, 50' : 'Outer bull, 25' }).click());
+  }
+  const ring = label[0] === 'T' ? 'Treble' : label[0] === 'D' ? 'Double' : 'Single';
+  const n = label.replace(/^[SDT]/, '');
+  if (ring !== 'Single') await page.getByRole('button', { name: ring, exact: true }).click();
+  await page.getByRole('button', { name: `${ring} ${n}`, exact: true }).click();
+}
+
+/** Throws darts, then submits unless told not to. */
+async function visit(page: Page, darts: string[], submit = true) {
+  for (const d of darts) await dart(page, d);
+  if (submit) {
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(page.getByLabel('This visit').getByText('Dart 1')).toBeVisible();
+  }
+}
+
+test('the practice hub lists the games; Home and Play link to it', async ({ page }) => {
+  await page.goto('./#/');
+  await page
+    .getByRole('link', { name: /Practice/ })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Practice games' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Around the Clock/ })).toBeVisible();
+  await expect(page.getByText('Coming soon').first()).toBeVisible();
+  await page.goto('./#/play');
+  await expect(page.getByRole('link', { name: 'Practice games' })).toBeVisible();
+});
+
+test("Bob's 27: a perfect-looking start, a miss, resume mid-visit, and the result", async ({ page }) => {
+  await page.goto('./#/play/practice/bobs27');
+  await addGuests(page, ['Alex']);
+  await expect(page.getByText('Game ends below zero')).toBeVisible();
+  await start(page);
+  await expect(page.getByTestId('figure-0')).toHaveText('27');
+  await expect(page.getByTestId('target')).toHaveText('D1');
+
+  // Two hits on D1: +4.
+  await dart(page, 'D1');
+  await expect(page.getByText('This visit +2')).toBeVisible();
+  await dart(page, 'D1');
+  await visit(page, ['M'], false);
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('31');
+  await expect(page.getByTestId('target')).toHaveText('D2');
+
+  // Three misses on D2: −4.
+  await visit(page, ['M', 'M', 'M']);
+  await expect(page.getByTestId('figure-0')).toHaveText('27');
+
+  // Close the app mid-visit; the dart is still there.
+  await dart(page, 'D3');
+  await expect(page.getByLabel('This visit').getByText('D3')).toBeVisible(); // saved
+  await page.reload();
+  await expect(page.getByLabel('This visit').getByText('D3')).toBeVisible();
+  await expect(page.getByText('This visit +6')).toBeVisible();
+});
+
+test("Bob's 27 ends when the total goes below zero, then shows the result and the report", async ({ page }) => {
+  await page.goto('./#/play/practice/bobs27');
+  await addGuests(page, ['Alex']);
+  await start(page);
+  // D1 −2, D2 −4, D3 −6, D4 −8, D5 −10: 27 → 25 → 21 → 15 → 7 → −3.
+  for (let i = 0; i < 5; i++) await visit(page, ['M', 'M', 'M']);
+  await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Final score/ })).toContainText('-3');
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /Bob's 27/ }).click();
+  await expect(page.getByRole('heading', { name: 'Scoresheet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Edit visit/ })).toHaveCount(0);
+});
+
+test('Around the Clock: ring, order, move on and the target panel', async ({ page }) => {
+  await page.goto('./#/play/practice/atc');
+  await addGuests(page, ['Alex', 'Sam']);
+  await page.getByRole('group', { name: 'Ring' }).getByText('Doubles').click();
+  await page.getByLabel('Doubles and trebles move you on').check();
+  await start(page);
+  await expect(page.getByTestId('target')).toHaveText('1');
+  await expect(page.getByText('Double 1', { exact: true })).toBeVisible();
+
+  // Alex: a single doesn't count; D1 moves on 2 targets (a double is 2 marks), so the next dart is at 3.
+  await visit(page, ['S1', 'D1', 'S3'], false);
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('3');
+  await expect(page.getByLabel('Sam, throwing now')).toBeVisible();
+  await expect(page.getByTestId('target')).toHaveText('1');
+});
+
+test('Doubles training: the rest of the visit goes at the next double; a custom list; a draw', async ({ page }) => {
+  await page.goto('./#/play/practice/doubles');
+  await addGuests(page, ['Alex', 'Sam']);
+  await page.getByRole('group', { name: 'Doubles' }).getByText('Choose').click();
+  // Start with everything chosen: untick all but D1 and D2.
+  for (let n = 3; n <= 20; n++) await page.getByRole('button', { name: `Double ${n}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Bull', exact: true }).click();
+  await start(page);
+  await expect(page.getByTestId('target')).toHaveText('D1');
+  await visit(page, ['D1', 'D2'], false);
+  await expect(page.getByLabel('This visit')).toContainText('D1');
+  await expect(page.getByLabel('This visit')).toContainText('D2');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByLabel('Sam, throwing now')).toBeVisible();
+  // Sam finishes in the same number of darts: a draw.
+  await visit(page, ['D1', 'D2'], false);
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: 'A draw' })).toBeVisible();
+});
+
+test('the dartboard works for practice games, and settings offer it', async ({ page }) => {
+  await page.goto('./#/play/practice/doubles');
+  await addGuests(page, ['Alex']);
+  await start(page);
+  await page.getByRole('button', { name: 'Switch to the dartboard' }).click();
+  await expect(page.getByTestId('board')).toBeVisible();
+  await dart(page, 'M');
+  await expect(page.getByLabel('This visit')).toContainText('–');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Dartboard', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Show checkout')).toHaveCount(0);
+});

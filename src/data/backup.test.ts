@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test } from 'vitest';
-import { parseDarts, type X01Visit } from '../engine';
+import { parseDarts, type X01State } from '../engine';
 import {
   BACKUP_VERSION,
   backupFileName,
@@ -67,7 +67,7 @@ describe('backup file', () => {
     expect(r).toMatchObject({ players: 1, games: 1, events: 6, conflicts: 0 });
     const there = await loadGame(b, g.id);
     expect(there?.game.summary).toBe((await loadGame(a, g.id))?.game.summary);
-    expect(there?.replay.state.legs[0]?.visits.map((v) => (v as X01Visit).points)).toEqual([66, 60]);
+    expect((there?.replay.state as X01State).legs[0]?.visits.map((v) => v.points)).toEqual([66, 60]);
     // Imported records are queued for the online backup too.
     expect(await b.outbox.count()).toBe(8);
   });

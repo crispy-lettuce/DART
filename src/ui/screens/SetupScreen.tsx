@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { STORAGE_HELP, db, withTimeout } from '../../data';
 import { appendInput, createGame, listUnfinished } from '../../data/games';
 import { usePlayers, useUnfinished } from '../../data/hooks';
-import { addPlayer, cleanName } from '../../data/players';
 import { getValue, setValue } from '../../data/settings';
 import {
   type CricketScoring,
@@ -20,20 +19,11 @@ import {
   describeFormat,
   winsNeeded,
 } from '../../engine';
-import { type PreferredDouble, doubleLabel } from '../components/DoubleSelect';
 import { Header } from '../components/Header';
-import { IconClose, IconDown, IconUp } from '../components/Icons';
 import { Segmented } from '../components/Segmented';
-import { Sheet } from '../components/Sheet';
 import ui from '../ui.module.css';
 import styles from './SetupScreen.module.css';
-
-interface Seat {
-  id: string;
-  name: string;
-  preferredDouble?: PreferredDouble;
-  guest: boolean;
-}
+import { Group, HelpSheet, type HelpCard, InProgressSheet, PlayerSeats, type Seat, randomIndex } from './setupParts';
 
 type StartPreset = '301' | '501' | '701' | 'custom';
 type StarterMode = 'first' | 'random' | 'bullUp';
@@ -68,7 +58,6 @@ const DEFAULTS: SavedSetup = {
   starter: 'first',
 };
 
-const MAX_SEATS = 5;
 const SAVED_KEY = 'x01.lastSetup';
 
 function step(rule: FormatRule, dir: 1 | -1): FormatRule {
@@ -89,12 +78,6 @@ function explain(rule: FormatRule, unit: string): string {
     : `First to ${rule.n} ${unit}${rule.n === 1 ? '' : 's'} wins.`;
 }
 
-function randomIndex(n: number): number {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return (a[0] ?? 0) % n;
-}
-
 export function SetupScreen() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -112,7 +95,6 @@ export function SetupScreen() {
   const [legs, setLegs] = useState<FormatRule>(DEFAULTS.legs);
   const [sets, setSets] = useState<FormatRule | null>(DEFAULTS.sets);
   const [starter, setStarter] = useState<StarterMode>(DEFAULTS.starter);
-  const [adding, setAdding] = useState(false);
   const [help, setHelp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -150,14 +132,6 @@ export function SetupScreen() {
   const customValid = Number.isInteger(custom) && custom >= START_SCORE_MIN && custom <= START_SCORE_MAX;
   const format: MatchFormat = sets ? { sets, legs } : { legs };
   const canStart = seats.length > 0 && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
-
-  const move = (i: number, dir: -1 | 1) => {
-    const j = i + dir;
-    if (j < 0 || j >= seats.length) return;
-    const next = [...seats];
-    [next[i], next[j]] = [next[j] as Seat, next[i] as Seat];
-    setSeats(next);
-  };
 
   const start = async () => {
     if (!canStart) return;
@@ -231,61 +205,12 @@ export function SetupScreen() {
             { value: 'cricket', label: 'Cricket' },
           ]}
         />
+        <Link to="/play/practice" className={ui.button}>
+          Practice games
+        </Link>
       </section>
 
-      <section className={ui.section} aria-labelledby="players-h">
-        <h2 id="players-h" className={ui.label}>
-          Players · {seats.length} of {MAX_SEATS}
-        </h2>
-        <ol className={styles.seats}>
-          {seats.map((s, i) => (
-            <li key={s.id} className={ui.row}>
-              <span className={`${ui.muted} ${styles.order}`}>{i + 1}</span>
-              <span className={styles.seatName}>
-                {s.name}
-                {s.guest && <span className={ui.muted}> · guest</span>}
-              </span>
-              {s.preferredDouble !== undefined && (
-                <span className={`${ui.muted} ${styles.pref}`}>{doubleLabel(s.preferredDouble)}</span>
-              )}
-              <button
-                type="button"
-                className={ui.iconButton}
-                aria-label={`Move ${s.name} up`}
-                disabled={i === 0}
-                onClick={() => move(i, -1)}
-              >
-                <IconUp />
-              </button>
-              <button
-                type="button"
-                className={ui.iconButton}
-                aria-label={`Move ${s.name} down`}
-                disabled={i === seats.length - 1}
-                onClick={() => move(i, 1)}
-              >
-                <IconDown />
-              </button>
-              <button
-                type="button"
-                className={ui.iconButton}
-                aria-label={`Remove ${s.name}`}
-                onClick={() => setSeats(seats.filter((x) => x.id !== s.id))}
-              >
-                <IconClose />
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          className={ui.button}
-          disabled={seats.length >= MAX_SEATS}
-          onClick={() => setAdding(true)}
-        >
-          + Add player or guest
-        </button>
-      </section>
+      <PlayerSeats seats={seats} setSeats={setSeats} />
 
       {kind === 'x01' ? (
         <>
@@ -420,64 +345,19 @@ export function SetupScreen() {
         </button>
       </div>
 
-      {adding && (
-        <AddSheet
-          taken={new Set(seats.map((s) => s.id))}
-          onAdd={(seat) => {
-            setSeats((prev) => (prev.length >= MAX_SEATS ? prev : [...prev, seat]));
-            setAdding(false);
+      {asking && unfinished && unfinished.length > 0 && (
+        <InProgressSheet
+          unfinished={unfinished}
+          onResume={() => void navigate(`/game/${unfinished[0]?.id ?? ''}`)}
+          onStartNew={() => {
+            setAsking(false);
+            void start();
           }}
-          onClose={() => setAdding(false)}
+          onCancel={() => setAsking(false)}
         />
       )}
-      {asking && unfinished && unfinished.length > 0 && (
-        <Sheet title="Match in progress" onClose={() => setAsking(false)}>
-          <p style={{ margin: 0 }}>
-            {unfinished.length === 1
-              ? `${unfinished[0]?.summary ?? ''} is still in progress.`
-              : `${unfinished.length} matches are still in progress.`}{' '}
-            Resume it, or start a new match? Matches you leave stay on Home until you finish or abandon them.
-          </p>
-          <div className={styles.twoUp}>
-            <button
-              type="button"
-              className={ui.primary}
-              onClick={() => void navigate(`/game/${unfinished[0]?.id ?? ''}`)}
-            >
-              Resume
-            </button>
-            <button
-              type="button"
-              className={ui.button}
-              onClick={() => {
-                setAsking(false);
-                void start();
-              }}
-            >
-              Start new
-            </button>
-          </div>
-          <button type="button" className={ui.button} onClick={() => setAsking(false)}>
-            Cancel
-          </button>
-        </Sheet>
-      )}
-      {help && <HelpSheet topic={help} onClose={() => setHelp(null)} />}
+      {help && HELP[help] && <HelpSheet card={HELP[help]} onClose={() => setHelp(null)} />}
     </>
-  );
-}
-
-function Group({ title, onHelp, children }: { title: string; onHelp: () => void; children: React.ReactNode }) {
-  return (
-    <section className={ui.section} aria-label={title}>
-      <div className={styles.groupHead}>
-        <h2 className={ui.label}>{title}</h2>
-        <button type="button" className={styles.help} aria-label={`About ${title.toLowerCase()}`} onClick={onHelp}>
-          ?
-        </button>
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -521,74 +401,7 @@ function FormatPicker({ unit, rule, onChange }: { unit: string; rule: FormatRule
   );
 }
 
-function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Seat) => void; onClose: () => void }) {
-  const players = usePlayers();
-  const [name, setName] = useState('');
-  const free = players?.filter((p) => !taken.has(p.id)) ?? [];
-  const clean = cleanName(name);
-  return (
-    <Sheet title="Add to game" onClose={onClose}>
-      {free.length > 0 && (
-        <ul className={styles.pickList}>
-          {free.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className={styles.pick}
-                onClick={() =>
-                  onAdd({
-                    id: p.id,
-                    name: p.name,
-                    guest: false,
-                    ...(p.preferredDouble === undefined ? {} : { preferredDouble: p.preferredDouble }),
-                  })
-                }
-              >
-                <span>{p.name}</span>
-                {p.preferredDouble !== undefined && <span className={ui.muted}>{doubleLabel(p.preferredDouble)}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <label className={styles.field}>
-        <span className={ui.label}>New name</span>
-        <input
-          className={ui.input}
-          value={name}
-          maxLength={24}
-          autoComplete="off"
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <div className={styles.twoUp}>
-        <button
-          type="button"
-          className={ui.inverse}
-          disabled={!clean}
-          onClick={() =>
-            void addPlayer(db, { name: clean }).then((p) => onAdd({ id: p.id, name: p.name, guest: false }))
-          }
-        >
-          Save player
-        </button>
-        <button
-          type="button"
-          className={ui.button}
-          disabled={!clean}
-          onClick={() => onAdd({ id: `guest-${crypto.randomUUID()}`, name: clean, guest: true })}
-        >
-          Guest, this game
-        </button>
-      </div>
-      <button type="button" className={ui.button} onClick={onClose}>
-        Cancel
-      </button>
-    </Sheet>
-  );
-}
-
-const HELP: Record<string, { title: string; text: string[] }> = {
+const HELP: Record<string, HelpCard> = {
   start: {
     title: 'Start score',
     text: ['Everyone counts down from this score. The first to reach exactly zero wins the leg.'],
@@ -643,20 +456,3 @@ const HELP: Record<string, { title: string; text: string[] }> = {
     ],
   },
 };
-
-function HelpSheet({ topic, onClose }: { topic: string; onClose: () => void }) {
-  const h = HELP[topic];
-  if (!h) return null;
-  return (
-    <Sheet title={h.title} onClose={onClose}>
-      {h.text.map((t) => (
-        <p key={t} style={{ margin: 0 }}>
-          {t}
-        </p>
-      ))}
-      <button type="button" className={ui.button} onClick={onClose}>
-        Close
-      </button>
-    </Sheet>
-  );
-}
