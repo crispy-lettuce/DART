@@ -39,9 +39,10 @@ test('a Cricket leg: marks, points, a dead number, and the win', async ({ page }
   await expect(page.getByLabel('Sam, throwing now')).toBeVisible();
 
   // Sam closes 20 as well: it is out of play for everyone.
-  await visit(page, ['Treble 20', 'Miss', 'Miss']);
-  await expect(page.getByRole('button', { name: 'Treble 20' })).toBeDisabled();
+  await visit(page, ['Treble 20', 'Treble 20', 'Miss']);
   await expect(page.getByRole('rowheader', { name: /20 \(closed by everyone\)/ })).toBeVisible();
+  // The second T20 was recorded as thrown, but it scored nothing: Sam is still on 0.
+  await expect(page.getByTestId('points-1')).toHaveText('0');
 
   await visit(page, ['Treble 18', 'Treble 17', 'Treble 16']);
   await visit(page, misses);

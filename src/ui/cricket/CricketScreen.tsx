@@ -255,7 +255,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
                       type="button"
                       className={styles.key}
                       aria-label={name}
-                      disabled={locked || dead}
+                      disabled={locked}
                       onClick={() => void onDart(dart)}
                     >
                       {text}
