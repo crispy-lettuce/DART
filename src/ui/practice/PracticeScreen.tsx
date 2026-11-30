@@ -154,6 +154,20 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
     </ul>
   );
 
+  const finishedPanel =
+    playing && hints?.finished ? (
+      <section className={`${styles.target} ${board ? styles.compact : ''}`} aria-label="Target">
+        <span className={styles.targetLabel}>{active} has finished</span>
+        <span className={styles.targetBig} data-testid="target">
+          ✓
+        </span>
+        <span className={styles.targetNote}>
+          <strong>All {state.sequence.length} done</strong>
+          <span className={ui.muted}>Submit to confirm, or Undo</span>
+        </span>
+      </section>
+    ) : null;
+
   const targetPanel =
     playing && aim !== null && player ? (
       <section className={`${styles.target} ${board ? styles.compact : ''}`} aria-label="Target">
@@ -234,7 +248,7 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
         <div className={gameStyles.tabletBody}>
           <div className={gameStyles.tabletLeft}>
             {players}
-            {targetPanel}
+            {finishedPanel ?? targetPanel}
           </div>
           <div className={gameStyles.tabletRight}>
             {entry}
@@ -244,7 +258,7 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
       ) : (
         <>
           {players}
-          {targetPanel}
+          {finishedPanel ?? targetPanel}
           {entry}
           {pad}
         </>

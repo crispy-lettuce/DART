@@ -121,6 +121,8 @@ test('Doubles training: the rest of the visit goes at the next double; a custom 
   await visit(page, ['D1', 'D2'], false);
   await expect(page.getByLabel('This visit')).toContainText('D1');
   await expect(page.getByLabel('This visit')).toContainText('D2');
+  // Finishing locks the visit and says so.
+  await expect(page.getByText('Submit to confirm, or Undo')).toBeVisible();
   await page.getByRole('button', { name: 'Submit visit' }).click();
   await expect(page.getByLabel('Sam, throwing now')).toBeVisible();
   // Sam finishes in the same number of darts: a draw.
