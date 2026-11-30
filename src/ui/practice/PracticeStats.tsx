@@ -59,7 +59,7 @@ export function PracticeStatsTable({ state, names }: { state: PracticeState; nam
   );
 }
 
-/** Darts and hit rate at each target, for each player. */
+/** Hits and darts at each target that was aimed at, for each player. */
 export function TargetTable({ state, names }: { state: PracticeState; names: string[] }) {
   const stats = practiceStats(state);
   return (
@@ -75,15 +75,17 @@ export function TargetTable({ state, names }: { state: PracticeState; names: str
         </tr>
       </thead>
       <tbody>
-        {state.sequence.map((aim) => (
-          <tr key={aim}>
-            <th scope="row">{aimShort(state.kind, aim)}</th>
-            {stats.map((s, i) => {
-              const t = s.perTarget.find((x) => x.aim === aim);
-              return <td key={i}>{t ? `${t.hits}/${t.darts}` : '–'}</td>;
-            })}
-          </tr>
-        ))}
+        {state.sequence
+          .filter((aim) => stats.some((s) => s.perTarget.some((t) => t.aim === aim)))
+          .map((aim) => (
+            <tr key={aim}>
+              <th scope="row">{aimShort(state.kind, aim)}</th>
+              {stats.map((s, i) => {
+                const t = s.perTarget.find((x) => x.aim === aim);
+                return <td key={i}>{t ? `${t.hits}/${t.darts}` : '–'}</td>;
+              })}
+            </tr>
+          ))}
       </tbody>
     </table>
   );
