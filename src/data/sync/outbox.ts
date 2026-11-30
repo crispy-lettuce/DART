@@ -1,11 +1,16 @@
 import type { DartDb, OutboxRecord } from '../db';
 import type { SyncKind } from './remote';
 
-let listener: (() => void) | undefined;
+const listeners = new Set<() => void>();
 
-/** The sync engine registers here to hear about local changes. */
-export function onLocalChange(fn: (() => void) | undefined): void {
-  listener = fn;
+/** The sync engines register here to hear about local changes. Returns a function that stops listening. */
+export function onLocalChange(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function notify(): void {
+  for (const f of [...listeners]) f();
 }
 
 export const eventKey = (gameId: string, seq: number): string => `${gameId}:${seq}`;
@@ -20,7 +25,7 @@ export async function markDirty(db: DartDb, items: { kind: SyncKind; key: string
     const cur = await db.outbox.get(id);
     await db.outbox.put({ id, kind, key, rev: (cur?.rev ?? 0) + 1 });
   }
-  listener?.();
+  notify();
 }
 
 /** Marks everything dirty, e.g. when backup is first turned on. */
@@ -36,5 +41,5 @@ export async function markAllDirty(db: DartDb): Promise<void> {
     const existing = new Map((await db.outbox.toArray()).map((r) => [r.id, r.rev]));
     await db.outbox.bulkPut(rows.map((r) => ({ ...r, rev: (existing.get(r.id) ?? 0) + 1 })));
   });
-  listener?.();
+  notify();
 }

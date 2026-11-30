@@ -4,7 +4,7 @@ Nov 21, 2026 · @Chris
 
 ## Overview
 
-DART is a free, no-subscription scorekeeper for darts thrown at a real board. Players throw, enter what they hit, and the app does the maths, enforces the rules, suggests checkouts and keeps every stat. It covers what DartCounter offers in its free and paid Ultimate tiers, without accounts, adverts or fees.
+DART is a free, no-subscription scorekeeper for darts thrown at a real board. Players throw, enter what they hit, and the app does the maths, enforces the rules, suggests checkouts and keeps every stat. It covers what DartCounter offers in its free and paid Ultimate tiers, with no adverts or fees. Accounts are optional (see `docs/ACCOUNTS.md`).
 
 **Goals**
 
@@ -14,7 +14,7 @@ DART is a free, no-subscription scorekeeper for darts thrown at a real board. Pl
 - DartBot: a simulated opponent for solo practice, 20 levels plus custom.
 - Never lose a game: auto-save after every dart.
 
-**Not in version 1:** camera auto-scoring, online lobby with strangers, ranked play, tournaments, user accounts, smart-board connection, video. Pp
+**Not in version 1:** camera auto-scoring, online lobby with strangers, ranked play, tournaments, smart-board connection, video. Pp
 
 ## Platform and architecture
 

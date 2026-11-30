@@ -285,7 +285,7 @@ export function startSync(syncer: Syncer): () => void {
     if (document.visibilityState === 'visible' && syncer.getStatus().enabled) soon(500);
   };
   const onOnline = () => soon(500);
-  onLocalChange(onChange);
+  const stopListening = onLocalChange(onChange);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('online', onOnline);
   const interval = setInterval(
@@ -303,7 +303,7 @@ export function startSync(syncer: Syncer): () => void {
   return () => {
     clearTimeout(timer);
     clearInterval(interval);
-    onLocalChange(undefined);
+    stopListening();
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('online', onOnline);
     unsub();

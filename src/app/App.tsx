@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { RouterProvider, createHashRouter } from 'react-router';
+import { accountSyncer, startAccountSync } from '../data/accounts';
 import { startSync, syncer } from '../data/sync';
 import { requestPersistentStorage } from '../device/device';
 import { GameScreen } from '../ui/game/GameScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
 import { MoreScreen } from '../ui/screens/MoreScreen';
 import { ProfileScreen } from '../ui/screens/ProfileScreen';
+import { PeopleScreen } from '../ui/screens/PeopleScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
 import { HistoryScreen } from '../ui/history/HistoryScreen';
 import { MatchReport } from '../ui/history/MatchReport';
@@ -38,6 +40,7 @@ const router = createHashRouter([
       { path: 'stats', element: <HistoryScreen /> },
       { path: 'stats/:id', element: <MatchReport /> },
       { path: 'more', element: <MoreScreen /> },
+      { path: 'more/people', element: <PeopleScreen /> },
       { path: 'more/players', element: <PlayersScreen /> },
       { path: 'more/players/:id', element: <ProfileScreen /> },
     ],
@@ -52,6 +55,7 @@ export function App() {
     void requestPersistentStorage();
   }, []);
   useEffect(() => startSync(syncer), []);
+  useEffect(() => startAccountSync(accountSyncer), []);
   return (
     <>
       <ErrorBoundary>
