@@ -309,3 +309,33 @@ describe('121 Checkout games', () => {
     expect((await db.games.get(g.id))?.status).toBe('inProgress');
   });
 });
+
+describe('Score training games', () => {
+  const score = (visits = 2) =>
+    ({
+      type: 'score',
+      settings: { visits, target: 20, firstStarter: { kind: 'chosen', index: 0 } },
+      participants: [{ id: 'a', members: [{ id: 'a' }] }],
+      names: { a: 'Alex' },
+    }) as unknown as Parameters<typeof createGame>[1];
+
+  test('visit totals are saved, summarised by total, and finish the game', async () => {
+    const g = await createGame(db, score());
+    expect(g).toMatchObject({ type: 'score', summary: 'Alex 0' });
+    await appendInput(db, g.id, { kind: 'visit', total: 60 });
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 60');
+    expect(await appendInput(db, g.id, { kind: 'visit', total: 179 })).toEqual({ ok: false, error: 'impossibleTotal' });
+    expect(await appendInput(db, g.id, { kind: 'dart', dart: parseDart('S1') })).toEqual({
+      ok: false,
+      error: 'notSupported',
+    });
+    await appendInput(db, g.id, { kind: 'visit', total: 100 });
+    expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a', summary: 'Alex 160' });
+    // A half-typed total is kept as a draft, and clears when a visit is saved.
+    const h = await createGame(db, score());
+    await saveDraft(db, h.id, '10');
+    expect(await loadDraft(db, h.id)).toBe('10');
+    await appendInput(db, h.id, { kind: 'visit', total: 10 });
+    expect(await loadDraft(db, h.id)).toBe('');
+  });
+});

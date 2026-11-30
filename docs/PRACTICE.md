@@ -1,6 +1,6 @@
 # Practice games
 
-Seven practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai** and **Halve It**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Random Checkout, Score training and Killer come next.
+Eight practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai**, **Halve It** and **Score training**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Random Checkout and Killer come next.
 
 Open them from **Play → Practice games**, or the Practice tile on Home.
 
@@ -53,6 +53,12 @@ A list of targets, one round each, three darts a round.
 - **Scoring:** a number scores the darts that hit it. Any double and any treble score the value of the ring hit, and the bull counts as a double. In the bull round the outer bull (25) and the bull (50) both count.
 - **Halving:** three darts with no hit halve your total, rounding down (37 becomes 18).
 - **Start total:** 40 by default (set it to 0 for the plain game; halving 0 leaves 0). The spec doesn't give a start, so I chose 40.
+
+### Score training
+
+Type in the total of each visit, for a set number of visits (10, 20, 33 or your own number, up to 99 each), on the same keypad as X01. The target (20, 19 or anywhere) is a label only: the app scores what you type, and refuses totals that three darts can't make (163, 166, 169, 172, 173, 175, 176, 178, 179 and anything over 180). Everyone gets the same number of visits. The highest total wins, and equal totals are a draw. It has its own engine (`score.ts`), because there are no darts.
+
+Stats: total, average, best and worst visit, 100+ and 180s. A half-typed total survives closing the app.
 
 ### 121 Checkout
 

@@ -15,10 +15,10 @@ import {
 } from '../../engine';
 
 /** The practice games with a setup page. */
-export type PracticeGameId = PracticeType | 'checkout121';
+export type PracticeGameId = PracticeType | 'checkout121' | 'score';
 
 export const practiceTitle = (kind: PracticeGameId): string =>
-  kind === 'checkout121' ? '121 Checkout' : PRACTICE_NAMES[kind];
+  kind === 'checkout121' ? '121 Checkout' : kind === 'score' ? 'Score training' : PRACTICE_NAMES[kind];
 
 /** The target as it is read out: "7", "D7", "Bull", "Any D". */
 export function aimShort(kind: PracticeType, aim: number | null): string {
@@ -109,6 +109,11 @@ export interface HelpCard {
 }
 
 export const PRACTICE_HELP: Record<PracticeGameId, { what: string; how: string; win: string }> = {
+  score: {
+    what: 'Type in the total of each visit, for a set number of visits, and watch your average.',
+    how: 'Throw three darts at the target you chose (20, 19 or anywhere), add them up and type the total on the keypad. The target is only a label: the app scores what you type. Totals that three darts cannot make are refused.',
+    win: 'The highest total after everyone has had the same number of visits wins. Equal totals are a draw. Alone, aim to beat your average next time.',
+  },
   checkout121: {
     what: 'Finish the target score with a double inside a dart limit. Finish it and the target goes up; fail and it drops back.',
     how: 'Each attempt has a set number of darts, in visits of three. A bust ends that visit, not the attempt: the score goes back to where the visit began. A finish in the safehouse limit or fewer darts makes that target your safehouse. After a failed attempt you drop back to your safehouse, or the start score.',

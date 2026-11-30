@@ -1,4 +1,11 @@
 import {
+  type ScoreError,
+  type ScoreReplay,
+  type ScoreSettings,
+  type ScoreState,
+  applyScore,
+  replayScore,
+  startScore,
   type CheckoutReplay,
   type CheckoutSettings,
   type CheckoutState,
@@ -39,18 +46,19 @@ import {
 } from '../engine';
 
 /** Every game the app can play, and the engine for each. */
-export type GameType = 'x01' | 'cricket' | PracticeType | 'checkout121';
-export type AnyState = X01State | CricketState | PracticeState | CheckoutState;
-export type AnyReplay = X01Replay | CricketReplay | PracticeReplay | CheckoutReplay;
-export type AnySettings = X01Settings | CricketSettings | PracticeSettings | CheckoutSettings;
-export type RuleError = X01Error | CricketError | PracticeError;
+export type GameType = 'x01' | 'cricket' | PracticeType | 'checkout121' | 'score';
+export type AnyState = X01State | CricketState | PracticeState | CheckoutState | ScoreState;
+export type AnyReplay = X01Replay | CricketReplay | PracticeReplay | CheckoutReplay | ScoreReplay;
+export type AnySettings = X01Settings | CricketSettings | PracticeSettings | CheckoutSettings | ScoreSettings;
+export type RuleError = X01Error | CricketError | PracticeError | ScoreError;
 
 export const isPractice = (t: GameType): t is PracticeType => t in PRACTICE_NAMES;
-export type { AtcSettings, BobsSettings, DoublesSettings, CheckoutSettings };
+export type { AtcSettings, BobsSettings, DoublesSettings, CheckoutSettings, ScoreSettings };
 
 type Log = readonly GameEvent<AnySettings>[];
 
 export function replayGame(type: GameType, log: Log): AnyReplay {
+  if (type === 'score') return replayScore(log as readonly GameEvent<ScoreSettings>[]);
   if (type === 'checkout121') return replayCheckout(log as readonly GameEvent<CheckoutSettings>[]);
   if (isPractice(type)) return replayPractice(type, log as readonly GameEvent<PracticeSettings>[]);
   return type === 'cricket'
@@ -59,12 +67,14 @@ export function replayGame(type: GameType, log: Log): AnyReplay {
 }
 
 export function startGame(type: GameType, e: StartEvent<AnySettings>): Result<AnyState, string[]> {
+  if (type === 'score') return startScore(e as StartEvent<ScoreSettings>);
   if (type === 'checkout121') return startCheckout(e as StartEvent<CheckoutSettings>);
   if (isPractice(type)) return startPractice(type, e as StartEvent<PracticeSettings>);
   return type === 'cricket' ? startCricket(e as StartEvent<CricketSettings>) : startX01(e as StartEvent<X01Settings>);
 }
 
 export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Result<AnyState, RuleError> {
+  if (state.kind === 'score') return applyScore(state, e as ResolvedEvent<ScoreSettings>);
   if (state.kind === 'checkout121') return applyCheckout(state, e as ResolvedEvent<CheckoutSettings>);
   if (state.kind !== 'x01' && state.kind !== 'cricket') {
     return applyPractice(state, e as ResolvedEvent<PracticeSettings>);
@@ -76,6 +86,7 @@ export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Resul
 
 /** "Alex 121 · Sam 87" for X01; points (or targets closed, for No score) for Cricket. */
 export function summaryLine(names: string[], state: AnyState): string {
+  if (state.kind === 'score') return names.map((n, i) => `${n} ${state.totals[i] ?? 0}`).join(' · ');
   if (state.kind === 'checkout121') return names.map((n, i) => `${n} ${state.players[i]?.target ?? 0}`).join(' · ');
   if (state.kind !== 'x01' && state.kind !== 'cricket') {
     return names
@@ -95,6 +106,7 @@ export function summaryLine(names: string[], state: AnyState): string {
 }
 
 export const gameName = (type: GameType, settings?: AnySettings): string => {
+  if (type === 'score') return 'Score training';
   if (type === 'checkout121') return '121 Checkout';
   if (isPractice(type)) return PRACTICE_NAMES[type];
   if (type === 'x01') return 'X01';

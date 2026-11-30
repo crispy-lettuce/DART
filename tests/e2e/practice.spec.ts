@@ -252,3 +252,59 @@ test('the hub lists Singles training, Shanghai and Halve It', async ({ page }) =
     await expect(page.getByRole('link', { name: n })).toBeVisible();
   }
 });
+
+test('Score training: type visit totals, impossible totals are refused, the draft survives, then the result', async ({
+  page,
+}) => {
+  await page.goto('./#/play/practice/score');
+  await addGuests(page, ['Alex']);
+  await page.getByRole('group', { name: 'Visits' }).getByText('Custom').click();
+  await page.getByRole('spinbutton', { name: 'Custom visits' }).fill('2');
+  await start(page);
+  await expect(page.getByTestId('figure-0')).toHaveText('0');
+  const key = (d: string) => page.getByRole('button', { name: d, exact: true }).click();
+
+  await key('1');
+  await key('7');
+  await key('9');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByText("179 can't be scored with three darts")).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click(); // deletes a digit
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await key('6');
+  await key('0');
+  // The draft is saved a moment after the digit shows: wait for it, as a player closing the app would.
+  await expect.poll(() => page.evaluate(readDraft)).toBe('60');
+  await page.reload();
+  await expect(page.getByTestId('digits')).toHaveText('60');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('60');
+  await expect(page.getByText('visit 2 of 2')).toBeVisible();
+
+  await key('1');
+  await key('0');
+  await key('0');
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Average/ })).toContainText('80.0');
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /Score training/ }).click();
+  await expect(page.getByRole('heading', { name: 'Visits' })).toBeVisible();
+  await expect(page.getByRole('table').last().getByRole('cell', { name: '100' })).toBeVisible();
+});
+
+/** Reads the saved keypad draft straight from IndexedDB (runs in the page). */
+function readDraft(): Promise<string> {
+  return new Promise((resolve) => {
+    const open = indexedDB.open('dart');
+    open.onsuccess = () => {
+      const all = open.result.transaction('drafts', 'readonly').objectStore('drafts').getAll();
+      all.onsuccess = () => {
+        resolve((all.result as { digits: string }[])[0]?.digits ?? '');
+        open.result.close();
+      };
+    };
+  });
+}

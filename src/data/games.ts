@@ -5,6 +5,7 @@ import {
   type Participant,
   type PracticeSettings,
   type PracticeType,
+  type ScoreSettings,
   type X01Settings,
   resolve,
 } from '../engine';
@@ -50,7 +51,12 @@ export interface NewCheckoutGame extends NewGameBase {
   settings: CheckoutSettings;
 }
 
-export type NewGame = NewX01Game | NewCricketGame | NewPracticeGame | NewCheckoutGame;
+export interface NewScoreGame extends NewGameBase {
+  type: 'score';
+  settings: ScoreSettings;
+}
+
+export type NewGame = NewX01Game | NewCricketGame | NewPracticeGame | NewCheckoutGame | NewScoreGame;
 
 /** An input the player makes; the session adds seq and createdAt. */
 export type GameInput =

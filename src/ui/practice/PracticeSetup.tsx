@@ -64,6 +64,9 @@ interface Saved {
   halveStart: number;
   halveMode: 'standard' | 'custom';
   halveTargets: number[];
+  visitsPreset: '10' | '20' | '33' | 'custom';
+  visitsCustom: number;
+  aim: 20 | 19 | 'any';
 }
 
 const DEFAULTS: Saved = {
@@ -87,11 +90,14 @@ const DEFAULTS: Saved = {
   halveStart: 40,
   halveMode: 'standard',
   halveTargets: [...HALVE_IT_STANDARD],
+  visitsPreset: '20',
+  visitsCustom: 20,
+  aim: 20,
 };
 
 export function PracticeSetup() {
   const { game } = useParams();
-  const kind = (['atc', 'doubles', 'bobs27', 'singles', 'shanghai', 'halveit', 'checkout121'] as const).find(
+  const kind = (['atc', 'doubles', 'bobs27', 'singles', 'shanghai', 'halveit', 'checkout121', 'score'] as const).find(
     (k) => k === game,
   );
   if (!kind) {
@@ -140,7 +146,9 @@ function Setup({ kind }: { kind: PracticeGameId }) {
   const halveOk =
     kind !== 'halveit' ||
     (halveTargets.length > 0 && Number.isInteger(s.halveStart) && s.halveStart >= 0 && s.halveStart <= 999);
-  const canStart = seats.length > 0 && doublesOk && startOk && halveOk && !busy;
+  const scoreVisits = s.visitsPreset === 'custom' ? s.visitsCustom : Number(s.visitsPreset);
+  const scoreOk = kind !== 'score' || (Number.isInteger(scoreVisits) && scoreVisits >= 1 && scoreVisits <= 99);
+  const canStart = seats.length > 0 && doublesOk && startOk && halveOk && scoreOk && !busy;
   const first = seats[0]?.name ?? 'First player';
 
   // Wait for the remembered setup, so it can't overwrite what the player has just chosen.
@@ -192,7 +200,14 @@ function Setup({ kind }: { kind: PracticeGameId }) {
           db,
           kind === 'checkout121'
             ? { type: kind, settings: checkout, participants, names }
-            : { type: kind, settings, participants, names },
+            : kind === 'score'
+              ? {
+                  type: 'score',
+                  settings: { visits: scoreVisits, target: s.aim, firstStarter },
+                  participants,
+                  names,
+                }
+              : { type: kind, settings, participants, names },
         ),
         'Saving the new game',
       );
@@ -470,6 +485,52 @@ function Setup({ kind }: { kind: PracticeGameId }) {
         </section>
       )}
 
+      {kind === 'score' && (
+        <>
+          <Group title="Visits" onHelp={() => setHelp(true)}>
+            <Segmented<'10' | '20' | '33' | 'custom'>
+              label="Visits"
+              value={s.visitsPreset}
+              onChange={(v) => set('visitsPreset', v)}
+              options={[
+                { value: '10', label: '10' },
+                { value: '20', label: '20' },
+                { value: '33', label: '33' },
+                { value: 'custom', label: 'Custom' },
+              ]}
+            />
+            {s.visitsPreset === 'custom' && (
+              <label className={screens.inline}>
+                <span>1–99 each</span>
+                <input
+                  className={`${ui.input} ${screens.number}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={99}
+                  value={Number.isNaN(s.visitsCustom) ? '' : s.visitsCustom}
+                  aria-label="Custom visits"
+                  aria-invalid={!scoreOk}
+                  onChange={(e) => set('visitsCustom', e.target.valueAsNumber)}
+                />
+              </label>
+            )}
+          </Group>
+          <Group title="Aim at" onHelp={() => setHelp(true)}>
+            <Segmented<'20' | '19' | 'any'>
+              label="Aim at"
+              value={String(s.aim) as '20' | '19' | 'any'}
+              onChange={(v) => set('aim', v === 'any' ? 'any' : (Number(v) as 20 | 19))}
+              options={[
+                { value: '20', label: '20' },
+                { value: '19', label: '19' },
+                { value: 'any', label: 'Anywhere' },
+              ]}
+            />
+          </Group>
+        </>
+      )}
+
       {kind === 'checkout121' && (
         <>
           <Group title="Start score" onHelp={() => setHelp(true)}>
@@ -559,7 +620,9 @@ function Setup({ kind }: { kind: PracticeGameId }) {
                 ? 'Choose at least one double'
                 : !halveOk
                   ? 'Choose at least one target'
-                  : 'Start'}
+                  : !scoreOk
+                    ? 'Visits is 1 to 99'
+                    : 'Start'}
         </button>
       </div>
 
