@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { type PracticeState, parseDart } from '../engine';
+import { type PracticeState, buildProfile, parseDart } from '../engine';
 import { createDb, type DartDb } from './db';
 import {
   appendInput,
   createGame,
+  deleteGame,
   latestUnfinished,
   listUnfinished,
   loadDraft,
@@ -14,6 +15,7 @@ import {
   type NewX01Game,
 } from './games';
 import { addPlayer, listPlayers, updatePlayer } from './players';
+import { loadProfile } from './profile';
 import { getSetting, getValue, setSetting, setValue } from './settings';
 
 let db: DartDb;
@@ -410,5 +412,44 @@ describe('Killer games', () => {
     await throwDarts(g.id, 'M M M / D19 /');
     expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a', summary: 'Alex 2 ♥ · Sam out' });
     expect(await appendInput(db, g.id, { kind: 'visit', total: 60 })).toMatchObject({ ok: false });
+  });
+});
+
+describe('player profiles', () => {
+  test('a profile is worked out from the finished, undeleted matches the player was in', async () => {
+    const alex = await addPlayer(db, { name: 'Alex' });
+    const sam = await addPlayer(db, { name: 'Sam' });
+    const people = [alex, sam].map((p) => ({ id: p.id, members: [{ id: p.id }] }));
+    const names = { [alex.id]: 'Alex', [sam.id]: 'Sam' };
+    const settings = { targets: [5], order: 'ascending', firstStarter: { kind: 'chosen', index: 0 } };
+    const play = async (text: string) => {
+      const g = await createGame(db, { type: 'doubles', settings, participants: people, names } as never);
+      for (const d of text.split(' ')) {
+        if (d === '/') await appendInput(db, g.id, { kind: 'submit' });
+        else await appendInput(db, g.id, { kind: 'dart', dart: parseDart(d) });
+      }
+      return g;
+    };
+    const won = await play('D5 / M M M /'); // Alex finishes first; Sam completes the round without
+    const unfinished = await play('M M M /');
+    const deleted = await play('D5 / M M M /');
+    await deleteGame(db, deleted.id);
+    expect(unfinished.status).toBe('inProgress');
+
+    const data = (await loadProfile(db, alex.id))!;
+    expect(data.player.name).toBe('Alex');
+    expect(data.entries.map((e) => e.record.id)).toEqual([won.id]);
+    const profile = buildProfile(
+      alex.id,
+      data.entries.map((e) => e.game),
+    );
+    expect(profile).toMatchObject({ played: 1, wins: 1, losses: 0, winRate: 100 });
+    expect(profile.headToHead).toEqual([{ opponentId: sam.id, name: 'Sam', played: 1, won: 1, lost: 0, drawn: 0 }]);
+    const samProfile = buildProfile(
+      sam.id,
+      (await loadProfile(db, sam.id))!.entries.map((e) => e.game),
+    );
+    expect(samProfile).toMatchObject({ played: 1, wins: 0, losses: 1 });
+    expect(await loadProfile(db, 'nobody')).toBeUndefined();
   });
 });

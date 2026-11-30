@@ -5,6 +5,7 @@ import { requestPersistentStorage } from '../device/device';
 import { GameScreen } from '../ui/game/GameScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
 import { MoreScreen } from '../ui/screens/MoreScreen';
+import { ProfileScreen } from '../ui/screens/ProfileScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
 import { HistoryScreen } from '../ui/history/HistoryScreen';
 import { MatchReport } from '../ui/history/MatchReport';
@@ -38,6 +39,7 @@ const router = createHashRouter([
       { path: 'stats/:id', element: <MatchReport /> },
       { path: 'more', element: <MoreScreen /> },
       { path: 'more/players', element: <PlayersScreen /> },
+      { path: 'more/players/:id', element: <ProfileScreen /> },
     ],
   },
   { path: '/game/:id', element: <GameScreen />, errorElement: <RouteError /> },

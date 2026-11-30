@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { db } from '../../data';
 import type { PlayerRecord } from '../../data/db';
 import { usePlayers } from '../../data/hooks';
@@ -8,6 +9,7 @@ import { Header } from '../components/Header';
 import { Sheet } from '../components/Sheet';
 import ui from '../ui.module.css';
 import styles from './PlayersScreen.module.css';
+import profileStyles from './ProfileScreen.module.css';
 
 export function PlayersScreen() {
   const [showArchived, setShowArchived] = useState(false);
@@ -36,6 +38,13 @@ export function PlayersScreen() {
                   {p.archived ? 'Archived' : p.preferredDouble ? `Prefers ${doubleLabel(p.preferredDouble)}` : ''}
                 </span>
               </button>
+              <Link
+                to={`/more/players/${p.id}`}
+                className={profileStyles.profileLink}
+                aria-label={`Profile of ${p.name}`}
+              >
+                Profile
+              </Link>
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { db } from './index';
 import { latestUnfinished, listUnfinished, loadGame, recentFinished } from './games';
 import { historyRows } from './history';
+import { loadProfile } from './profile';
 import { listPlayers } from './players';
 import { SETTING_DEFAULTS, type SettingKey, type SettingValue, setSetting } from './settings';
 
@@ -43,4 +44,9 @@ export function useHistory() {
 /** One game with its events, live, so a screen updates after an edit. `null` means not found. */
 export function useLiveGame(id: string) {
   return useLiveQuery(async () => (await loadGame(db, id)) ?? null, [id]);
+}
+
+/** A player's finished matches, live. `null` means there is no such player. */
+export function useProfile(playerId: string) {
+  return useLiveQuery(async () => (await loadProfile(db, playerId)) ?? null, [playerId]);
 }

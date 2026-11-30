@@ -24,6 +24,9 @@ export interface X01Stats {
   readonly average: number | null;
   /** First nine darts of each leg (fewer if the leg ended sooner). */
   readonly first9Average: number | null;
+  /** The points and darts behind the first 9 average, so averages can be combined across matches. */
+  readonly first9Points: number;
+  readonly first9Darts: number;
   readonly checkouts: number;
   /** Darts thrown at a finishing target. */
   readonly attempts: number;
@@ -126,6 +129,8 @@ function summarise(
     darts,
     average: threeDart(points, darts),
     first9Average: threeDart(f9Points, f9Darts),
+    first9Points: f9Points,
+    first9Darts: f9Darts,
     checkouts,
     attempts,
     checkoutRate: straightOut || attempts === 0 ? null : (checkouts / attempts) * 100,

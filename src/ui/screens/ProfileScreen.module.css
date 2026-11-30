@@ -1,0 +1,131 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-heavy) solid var(--color-rule);
+}
+
+.tileValue {
+  font-size: 2rem;
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.1;
+}
+
+.record {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.gameHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gameTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+}
+
+.statTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.statTable th,
+.statTable td {
+  padding: var(--space-2) 0;
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+  text-align: left;
+  font-weight: var(--weight-regular);
+}
+
+.statTable td {
+  text-align: right;
+  font-weight: var(--weight-bold);
+}
+
+.statTable td:not(:last-child) {
+  text-align: right;
+}
+
+.statTable thead th {
+  font-size: 0.75rem;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-muted);
+  text-align: right;
+}
+
+.statTable thead th:first-child {
+  text-align: left;
+}
+
+.recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--rule-heavy) solid var(--color-rule);
+}
+
+.recentItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) 0;
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+
+.recentTop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-md);
+}
+
+.recentTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-bold);
+}
+
+.won {
+  color: var(--color-accent-text);
+  font-weight: var(--weight-bold);
+}
+
+.profileLink {
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  color: var(--color-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  text-decoration: none;
+}
