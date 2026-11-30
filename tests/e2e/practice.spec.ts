@@ -43,7 +43,20 @@ test('the practice hub lists the games; Home and Play link to it', async ({ page
     .click();
   await expect(page.getByRole('heading', { name: 'Practice games' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Around the Clock/ })).toBeVisible();
-  await expect(page.getByText('Coming soon').first()).toBeVisible();
+  // All nine practice games are playable.
+  for (const n of [
+    /Bob's 27/,
+    /Doubles training/,
+    /121 Checkout/,
+    /Singles training/,
+    /Shanghai/,
+    /Halve It/,
+    /Score training/,
+    /Random Checkout/,
+  ]) {
+    await expect(page.getByRole('link', { name: n })).toBeVisible();
+  }
+  await expect(page.getByText('Coming soon')).toHaveCount(0);
   await page.goto('./#/play');
   await expect(page.getByRole('link', { name: 'Practice games' })).toBeVisible();
 });
@@ -308,3 +321,38 @@ function readDraft(): Promise<string> {
     };
   });
 }
+
+test('Random Checkout: a dealt finish is taken for points; the bracket and route show', async ({ page }) => {
+  await page.goto('./#/play/practice/randomcheckout');
+  await addGuests(page, ['Alex']);
+  for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Fewer attempts' }).click(); // 10 → 1
+  await start(page);
+  await expect(page.getByText('attempt 1 of 1')).toBeVisible();
+  await expect(page.getByText('2–40 · 1 pts')).toBeVisible();
+  // Take the suggested finish.
+  const route = (await page.getByLabel('Checkout suggestion').innerText()).trim().split(/\s+/);
+  expect(route.length).toBeGreaterThan(0);
+  for (const d of route) await dart(page, d);
+  await expect(page.getByText('Finished: Submit')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('row', { name: /Points/ })).toContainText('1');
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.goto('./#/stats');
+  await page.getByRole('link', { name: /Random Checkout/ }).click();
+  await expect(page.getByRole('heading', { name: 'Attempts', exact: true })).toBeVisible();
+});
+
+test('Random Checkout setup: race mode hides the points, and a bracket can be left out', async ({ page }) => {
+  await page.goto('./#/play/practice/randomcheckout');
+  await addGuests(page, ['Alex']);
+  await expect(page.getByRole('button', { name: 'More points 2–40' })).toBeVisible();
+  await page.getByRole('group', { name: 'Mode' }).getByText('Race').click();
+  await expect(page.getByRole('button', { name: 'More points 2–40' })).toHaveCount(0);
+  for (const b of ['2–40', '41–60', '61–80', '81–100', '101–120', '121–130', '131–170'])
+    await page.getByRole('checkbox', { name: `Include ${b}` }).uncheck();
+  await expect(page.getByRole('button', { name: 'Choose at least one bracket' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Include 131–170' }).check();
+  await start(page);
+  await expect(page.getByText('bracket 1 of 1')).toBeVisible();
+});

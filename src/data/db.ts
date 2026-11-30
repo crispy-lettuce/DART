@@ -7,6 +7,7 @@ import type {
   DoublesSettings,
   GameEvent,
   HalveItSettings,
+  RandomCheckoutSettings,
   ScoreSettings,
   ShanghaiSettings,
   SinglesSettings,
@@ -59,7 +60,8 @@ export type GameRecord =
   | (GameRecordBase & { type: 'shanghai'; settings: ShanghaiSettings })
   | (GameRecordBase & { type: 'halveit'; settings: HalveItSettings })
   | (GameRecordBase & { type: 'checkout121'; settings: CheckoutSettings })
-  | (GameRecordBase & { type: 'score'; settings: ScoreSettings });
+  | (GameRecordBase & { type: 'score'; settings: ScoreSettings })
+  | (GameRecordBase & { type: 'randomcheckout'; settings: RandomCheckoutSettings });
 
 /** One event of a game's log. The log is append-only. */
 export interface EventRecord {
@@ -76,6 +78,7 @@ export interface EventRecord {
     | HalveItSettings
     | CheckoutSettings
     | ScoreSettings
+    | RandomCheckoutSettings
   >;
 }
 

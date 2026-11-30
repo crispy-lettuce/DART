@@ -1,4 +1,10 @@
 import {
+  type RandomCheckoutReplay,
+  type RandomCheckoutSettings,
+  type RandomCheckoutState,
+  applyRandomCheckout,
+  replayRandomCheckout,
+  startRandomCheckout,
   type ScoreError,
   type ScoreReplay,
   type ScoreSettings,
@@ -46,18 +52,21 @@ import {
 } from '../engine';
 
 /** Every game the app can play, and the engine for each. */
-export type GameType = 'x01' | 'cricket' | PracticeType | 'checkout121' | 'score';
-export type AnyState = X01State | CricketState | PracticeState | CheckoutState | ScoreState;
-export type AnyReplay = X01Replay | CricketReplay | PracticeReplay | CheckoutReplay | ScoreReplay;
-export type AnySettings = X01Settings | CricketSettings | PracticeSettings | CheckoutSettings | ScoreSettings;
+export type GameType = 'x01' | 'cricket' | PracticeType | 'checkout121' | 'score' | 'randomcheckout';
+export type AnyState = X01State | CricketState | PracticeState | CheckoutState | ScoreState | RandomCheckoutState;
+export type AnyReplay =
+  X01Replay | CricketReplay | PracticeReplay | CheckoutReplay | ScoreReplay | RandomCheckoutReplay;
+export type AnySettings =
+  X01Settings | CricketSettings | PracticeSettings | CheckoutSettings | ScoreSettings | RandomCheckoutSettings;
 export type RuleError = X01Error | CricketError | PracticeError | ScoreError;
 
 export const isPractice = (t: GameType): t is PracticeType => t in PRACTICE_NAMES;
-export type { AtcSettings, BobsSettings, DoublesSettings, CheckoutSettings, ScoreSettings };
+export type { AtcSettings, BobsSettings, DoublesSettings, CheckoutSettings, ScoreSettings, RandomCheckoutSettings };
 
 type Log = readonly GameEvent<AnySettings>[];
 
 export function replayGame(type: GameType, log: Log): AnyReplay {
+  if (type === 'randomcheckout') return replayRandomCheckout(log as readonly GameEvent<RandomCheckoutSettings>[]);
   if (type === 'score') return replayScore(log as readonly GameEvent<ScoreSettings>[]);
   if (type === 'checkout121') return replayCheckout(log as readonly GameEvent<CheckoutSettings>[]);
   if (isPractice(type)) return replayPractice(type, log as readonly GameEvent<PracticeSettings>[]);
@@ -67,6 +76,7 @@ export function replayGame(type: GameType, log: Log): AnyReplay {
 }
 
 export function startGame(type: GameType, e: StartEvent<AnySettings>): Result<AnyState, string[]> {
+  if (type === 'randomcheckout') return startRandomCheckout(e as StartEvent<RandomCheckoutSettings>);
   if (type === 'score') return startScore(e as StartEvent<ScoreSettings>);
   if (type === 'checkout121') return startCheckout(e as StartEvent<CheckoutSettings>);
   if (isPractice(type)) return startPractice(type, e as StartEvent<PracticeSettings>);
@@ -74,6 +84,7 @@ export function startGame(type: GameType, e: StartEvent<AnySettings>): Result<An
 }
 
 export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Result<AnyState, RuleError> {
+  if (state.kind === 'randomcheckout') return applyRandomCheckout(state, e as ResolvedEvent<RandomCheckoutSettings>);
   if (state.kind === 'score') return applyScore(state, e as ResolvedEvent<ScoreSettings>);
   if (state.kind === 'checkout121') return applyCheckout(state, e as ResolvedEvent<CheckoutSettings>);
   if (state.kind !== 'x01' && state.kind !== 'cricket') {
@@ -86,6 +97,14 @@ export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Resul
 
 /** "Alex 121 · Sam 87" for X01; points (or targets closed, for No score) for Cricket. */
 export function summaryLine(names: string[], state: AnyState): string {
+  if (state.kind === 'randomcheckout') {
+    return names
+      .map((n, i) => {
+        const pl = state.players[i];
+        return `${n} ${state.settings.mode === 'race' ? `${pl?.stage ?? 0}/${state.sequence.length}` : `${pl?.points ?? 0} pts`}`;
+      })
+      .join(' · ');
+  }
   if (state.kind === 'score') return names.map((n, i) => `${n} ${state.totals[i] ?? 0}`).join(' · ');
   if (state.kind === 'checkout121') return names.map((n, i) => `${n} ${state.players[i]?.target ?? 0}`).join(' · ');
   if (state.kind !== 'x01' && state.kind !== 'cricket') {
@@ -106,6 +125,7 @@ export function summaryLine(names: string[], state: AnyState): string {
 }
 
 export const gameName = (type: GameType, settings?: AnySettings): string => {
+  if (type === 'randomcheckout') return 'Random Checkout';
   if (type === 'score') return 'Score training';
   if (type === 'checkout121') return '121 Checkout';
   if (isPractice(type)) return PRACTICE_NAMES[type];

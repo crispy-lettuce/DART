@@ -15,10 +15,16 @@ import {
 } from '../../engine';
 
 /** The practice games with a setup page. */
-export type PracticeGameId = PracticeType | 'checkout121' | 'score';
+export type PracticeGameId = PracticeType | 'checkout121' | 'score' | 'randomcheckout';
 
 export const practiceTitle = (kind: PracticeGameId): string =>
-  kind === 'checkout121' ? '121 Checkout' : kind === 'score' ? 'Score training' : PRACTICE_NAMES[kind];
+  kind === 'checkout121'
+    ? '121 Checkout'
+    : kind === 'score'
+      ? 'Score training'
+      : kind === 'randomcheckout'
+        ? 'Random Checkout'
+        : PRACTICE_NAMES[kind];
 
 /** The target as it is read out: "7", "D7", "Bull", "Any D". */
 export function aimShort(kind: PracticeType, aim: number | null): string {
@@ -109,6 +115,11 @@ export interface HelpCard {
 }
 
 export const PRACTICE_HELP: Record<PracticeGameId, { what: string; how: string; win: string }> = {
+  randomcheckout: {
+    what: 'The app deals you a finish from a score bracket. Take it with a double inside the dart limit.',
+    how: "Each attempt deals a random score from the next bracket, and only scores that can be finished in the dart limit are dealt (no bogey numbers with 3 darts). A bust ends that visit, not the attempt. In points mode a finish earns the bracket's points. In race mode a finish moves you to the next bracket, and a miss tries the same bracket again.",
+    win: "Points mode: the most points after everyone's attempts. Race mode: the first to finish a score in the last bracket, once the round is completed. Two finishing in the same round draw.",
+  },
   score: {
     what: 'Type in the total of each visit, for a set number of visits, and watch your average.',
     how: 'Throw three darts at the target you chose (20, 19 or anywhere), add them up and type the total on the keypad. The target is only a label: the app scores what you type. Totals that three darts cannot make are refused.',

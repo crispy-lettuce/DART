@@ -10,11 +10,12 @@ const READY = [
   { id: 'singles', name: 'Singles training', text: 'Three darts at each number. Scores the multiplier.' },
   { id: 'shanghai', name: 'Shanghai', text: "Score on the round's number. S, D and T wins." },
   { id: 'halveit', name: 'Halve It', text: 'Score on each target. Miss them all and halve.' },
+  { id: 'randomcheckout', name: 'Random Checkout', text: 'Take finishes dealt from score brackets.' },
   { id: 'score', name: 'Score training', text: 'Type in each visit total. Track your average.' },
   { id: 'checkout121', name: '121 Checkout', text: 'Finish the target. Finish it and it goes up.' },
 ] as const;
 
-const LATER = ['Random Checkout'];
+const LATER: string[] = [];
 
 /** The practice games: pick one to set it up. */
 export function PracticeHub() {

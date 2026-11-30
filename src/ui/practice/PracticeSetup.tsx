@@ -10,6 +10,8 @@ import {
   ALL_DOUBLES,
   type BobsSettings,
   ANY_DOUBLE,
+  DEFAULT_BRACKETS,
+  type RandomCheckoutSettings,
   ANY_TREBLE,
   type CheckoutSettings,
   HALVE_IT_MAX_TARGETS,
@@ -64,6 +66,11 @@ interface Saved {
   halveStart: number;
   halveMode: 'standard' | 'custom';
   halveTargets: number[];
+  rcMode: 'points' | 'race';
+  rcDarts: 3 | 6 | 9;
+  rcOrder: 'easy' | 'random';
+  rcAttempts: number;
+  rcBrackets: { on: boolean; points: number }[];
   visitsPreset: '10' | '20' | '33' | 'custom';
   visitsCustom: number;
   aim: 20 | 19 | 'any';
@@ -90,6 +97,11 @@ const DEFAULTS: Saved = {
   halveStart: 40,
   halveMode: 'standard',
   halveTargets: [...HALVE_IT_STANDARD],
+  rcMode: 'points',
+  rcDarts: 6,
+  rcOrder: 'easy',
+  rcAttempts: 10,
+  rcBrackets: DEFAULT_BRACKETS.map((b) => ({ on: true, points: b.points })),
   visitsPreset: '20',
   visitsCustom: 20,
   aim: 20,
@@ -97,9 +109,9 @@ const DEFAULTS: Saved = {
 
 export function PracticeSetup() {
   const { game } = useParams();
-  const kind = (['atc', 'doubles', 'bobs27', 'singles', 'shanghai', 'halveit', 'checkout121', 'score'] as const).find(
-    (k) => k === game,
-  );
+  const kind = (
+    ['atc', 'doubles', 'bobs27', 'singles', 'shanghai', 'halveit', 'checkout121', 'score', 'randomcheckout'] as const
+  ).find((k) => k === game);
   if (!kind) {
     return (
       <>
@@ -148,7 +160,9 @@ function Setup({ kind }: { kind: PracticeGameId }) {
     (halveTargets.length > 0 && Number.isInteger(s.halveStart) && s.halveStart >= 0 && s.halveStart <= 999);
   const scoreVisits = s.visitsPreset === 'custom' ? s.visitsCustom : Number(s.visitsPreset);
   const scoreOk = kind !== 'score' || (Number.isInteger(scoreVisits) && scoreVisits >= 1 && scoreVisits <= 99);
-  const canStart = seats.length > 0 && doublesOk && startOk && halveOk && scoreOk && !busy;
+  const rcOn = s.rcBrackets.filter((b) => b.on).length;
+  const rcOk = kind !== 'randomcheckout' || (rcOn > 0 && s.rcAttempts >= 1 && s.rcAttempts <= 99);
+  const canStart = seats.length > 0 && doublesOk && startOk && halveOk && scoreOk && rcOk && !busy;
   const first = seats[0]?.name ?? 'First player';
 
   // Wait for the remembered setup, so it can't overwrite what the player has just chosen.
@@ -170,6 +184,16 @@ function Setup({ kind }: { kind: PracticeGameId }) {
         safehouse: s.safehouse,
         increase: s.increase,
         attempts: s.attempts,
+        firstStarter,
+      };
+      const random: RandomCheckoutSettings = {
+        brackets: DEFAULT_BRACKETS.flatMap((b, i) =>
+          s.rcBrackets[i]?.on ? [{ ...b, points: s.rcBrackets[i]?.points ?? b.points }] : [],
+        ),
+        order: s.rcOrder,
+        dartsPerAttempt: s.rcDarts,
+        mode: s.rcMode,
+        attempts: s.rcAttempts,
         firstStarter,
       };
       const settings: PracticeSettings =
@@ -200,14 +224,16 @@ function Setup({ kind }: { kind: PracticeGameId }) {
           db,
           kind === 'checkout121'
             ? { type: kind, settings: checkout, participants, names }
-            : kind === 'score'
-              ? {
-                  type: 'score',
-                  settings: { visits: scoreVisits, target: s.aim, firstStarter },
-                  participants,
-                  names,
-                }
-              : { type: kind, settings, participants, names },
+            : kind === 'randomcheckout'
+              ? { type: 'randomcheckout', settings: random, participants, names }
+              : kind === 'score'
+                ? {
+                    type: 'score',
+                    settings: { visits: scoreVisits, target: s.aim, firstStarter },
+                    participants,
+                    names,
+                  }
+                : { type: kind, settings, participants, names },
         ),
         'Saving the new game',
       );
@@ -485,6 +511,84 @@ function Setup({ kind }: { kind: PracticeGameId }) {
         </section>
       )}
 
+      {kind === 'randomcheckout' && (
+        <>
+          <Group title="Mode" onHelp={() => setHelp(true)}>
+            <Segmented<'points' | 'race'>
+              label="Mode"
+              value={s.rcMode}
+              onChange={(v) => set('rcMode', v)}
+              options={[
+                { value: 'points', label: 'Points' },
+                { value: 'race', label: 'Race' },
+              ]}
+            />
+          </Group>
+          <Group title="Darts per attempt" onHelp={() => setHelp(true)}>
+            <Segmented<'3' | '6' | '9'>
+              label="Darts per attempt"
+              value={String(s.rcDarts) as '3' | '6' | '9'}
+              onChange={(v) => set('rcDarts', Number(v) as 3 | 6 | 9)}
+              options={[
+                { value: '3', label: '3' },
+                { value: '6', label: '6' },
+                { value: '9', label: '9' },
+              ]}
+            />
+          </Group>
+          <Group title="Brackets" onHelp={() => setHelp(true)}>
+            <Segmented<'easy' | 'random'>
+              label="Bracket order"
+              value={s.rcOrder}
+              onChange={(v) => set('rcOrder', v)}
+              options={[
+                { value: 'easy', label: 'Easy to hard' },
+                { value: 'random', label: 'Random order' },
+              ]}
+            />
+            {DEFAULT_BRACKETS.map((b, i) => {
+              const row = s.rcBrackets[i] ?? { on: true, points: b.points };
+              const range = `${b.lo}–${b.hi}`;
+              const update = (next: { on: boolean; points: number }) =>
+                set(
+                  'rcBrackets',
+                  DEFAULT_BRACKETS.map((x, j) =>
+                    j === i ? next : (s.rcBrackets[j] ?? { on: true, points: x.points }),
+                  ),
+                );
+              return (
+                <div key={range} className={styles.bracketRow}>
+                  <label className={styles.check}>
+                    <span>{range}</span>
+                    <input
+                      type="checkbox"
+                      className={styles.checkBox}
+                      checked={row.on}
+                      aria-label={`Include ${range}`}
+                      onChange={(e) => update({ ...row, on: e.target.checked })}
+                    />
+                  </label>
+                  {row.on && s.rcMode === 'points' && (
+                    <Stepper
+                      label={`Points ${range}`}
+                      value={row.points}
+                      min={1}
+                      max={99}
+                      onChange={(v) => update({ ...row, points: v })}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </Group>
+          {s.rcMode === 'points' && (
+            <section className={ui.section} aria-label="Attempts">
+              <Stepper label="Attempts" value={s.rcAttempts} min={1} max={99} onChange={(v) => set('rcAttempts', v)} />
+            </section>
+          )}
+        </>
+      )}
+
       {kind === 'score' && (
         <>
           <Group title="Visits" onHelp={() => setHelp(true)}>
@@ -622,7 +726,9 @@ function Setup({ kind }: { kind: PracticeGameId }) {
                   ? 'Choose at least one target'
                   : !scoreOk
                     ? 'Visits is 1 to 99'
-                    : 'Start'}
+                    : !rcOk
+                      ? 'Choose at least one bracket'
+                      : 'Start'}
         </button>
       </div>
 

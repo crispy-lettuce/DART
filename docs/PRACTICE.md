@@ -1,6 +1,6 @@
 # Practice games
 
-Eight practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai**, **Halve It** and **Score training**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Random Checkout and Killer come next.
+All nine practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai**, **Halve It**, **Score training** and **Random Checkout**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Killer comes next.
 
 Open them from **Play → Practice games**, or the Practice tile on Home.
 
@@ -59,6 +59,18 @@ A list of targets, one round each, three darts a round.
 Type in the total of each visit, for a set number of visits (10, 20, 33 or your own number, up to 99 each), on the same keypad as X01. The target (20, 19 or anywhere) is a label only: the app scores what you type, and refuses totals that three darts can't make (163, 166, 169, 172, 173, 175, 176, 178, 179 and anything over 180). Everyone gets the same number of visits. The highest total wins, and equal totals are a draw. It has its own engine (`score.ts`), because there are no darts.
 
 Stats: total, average, best and worst visit, 100+ and 180s. A half-typed total survives closing the app.
+
+### Random Checkout
+
+The app deals a finish from a score bracket, and you take it with a double inside the dart limit (3, 6 or 9 darts, in visits of three).
+
+- **Brackets:** the defaults are 2–40 (1 point), 41–60 (2), 61–80 (3), 81–100 (4), 101–120 (6), 121–130 (8) and 131–170 (10). Leave any out, and change any bracket's points (1 to 99, in points mode).
+- **Order:** easy to hard, or a shuffled order that stays the same for the whole game.
+- **Dealt finishes:** only scores that can be finished inside the dart limit are dealt, so there are no bogey numbers (159, 162, 163, 165, 166, 168, 169) with 3 darts. From 6 darts every score can be finished. A score can come up again. Finishes are drawn from a seed saved with the game, so it replays the same.
+- **Busts:** a bust ends that visit only, as in 121 Checkout.
+- **Points mode:** each player has a set number of attempts (1 to 99). Attempt *n* uses bracket *n* in the order, round and round. A finish earns the bracket's points. The most points wins, and equal points are a draw.
+- **Race mode:** you climb through the brackets. A finish moves you to the next bracket, and a failed attempt deals another finish from the same bracket. The first to finish a score in the last bracket wins once the round is completed, and two finishing in the same round draw.
+- **Stats:** points (or brackets cleared), finishes out of attempts, success rate, darts per finish, and finishes in each bracket.
 
 ### 121 Checkout
 

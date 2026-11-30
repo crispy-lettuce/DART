@@ -188,3 +188,11 @@ button.chip {
   cursor: pointer;
   touch-action: manipulation;
 }
+
+.bracketRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-top: var(--rule-width) solid var(--color-rule-soft);
+  padding-top: var(--space-2);
+}

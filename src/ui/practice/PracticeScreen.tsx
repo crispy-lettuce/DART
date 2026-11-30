@@ -73,7 +73,14 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
   };
 
   const rematch = async () => {
-    if (game.type === 'x01' || game.type === 'cricket' || game.type === 'checkout121' || game.type === 'score') return;
+    if (
+      game.type === 'x01' ||
+      game.type === 'cricket' ||
+      game.type === 'checkout121' ||
+      game.type === 'score' ||
+      game.type === 'randomcheckout'
+    )
+      return;
     const g = await createGame(db, {
       type: game.type,
       settings: game.settings,

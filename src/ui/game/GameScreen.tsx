@@ -11,6 +11,7 @@ import {
   type CricketReplay,
   type Dart,
   type PracticeReplay,
+  type RandomCheckoutReplay,
   type ScoreReplay,
   type X01Replay,
   keypadHint,
@@ -35,6 +36,7 @@ import { MESSAGES } from './errors';
 import { type GameSession, useGame } from './useGame';
 import { CricketScreen } from '../cricket/CricketScreen';
 import { CheckoutScreen } from '../practice/CheckoutScreen';
+import { RandomCheckoutScreen } from '../practice/RandomCheckoutScreen';
 import { ScoreScreen } from '../practice/ScoreScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { boardView } from './view';
@@ -53,6 +55,14 @@ export function GameScreen() {
   if (failure) return <Failure text={failure} />;
   if (loaded === undefined) return <Opening />;
   if (loaded === null) return <NotHere />;
+  if (loaded.game.type === 'randomcheckout') {
+    return (
+      <RandomCheckoutScreen
+        key={id}
+        session={{ loaded, send, digits, setDigits } as GameSession<RandomCheckoutReplay>}
+      />
+    );
+  }
   if (loaded.game.type === 'score') {
     return <ScoreScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<ScoreReplay>} />;
   }
