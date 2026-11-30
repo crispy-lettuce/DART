@@ -10,3 +10,6 @@ export * from './x01/keypad';
 export * from './x01/checkout';
 export * from './x01/game';
 export * from './x01/stats';
+export * from './cricket/rules';
+export * from './cricket/game';
+export * from './cricket/stats';

@@ -54,14 +54,14 @@ export function MoreScreen() {
 }
 
 /** The settings also shown in the scoreboard's settings drawer. */
-export function GameToggles() {
+export function GameToggles({ checkout = true }: { checkout?: boolean }) {
   const [showCheckout, setShowCheckout] = useSetting('showCheckout');
   const [autoSubmit, setAutoSubmit] = useSetting('autoSubmit');
   const [confirmGameShot, setConfirmGameShot] = useSetting('confirmGameShot');
   const [vibrateOn, setVibrate] = useSetting('vibrate');
   return (
     <div>
-      <Toggle label="Show checkout" checked={showCheckout} onChange={setShowCheckout} />
+      {checkout && <Toggle label="Show checkout" checked={showCheckout} onChange={setShowCheckout} />}
       <Toggle
         label="Auto submit"
         hint="Submit the visit after the third dart."

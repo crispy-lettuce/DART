@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable, type Table } from 'dexie';
-import type { GameEvent, NumberSegment, Participant, X01Settings } from '../engine';
+import type { CricketSettings, GameEvent, NumberSegment, Participant, X01Settings } from '../engine';
 
 /** A saved player profile. Archived players keep their history but are hidden from setup. */
 export interface PlayerRecord {
@@ -15,10 +15,8 @@ export interface PlayerRecord {
 
 export type GameStatus = 'inProgress' | 'finished' | 'abandoned';
 
-export interface GameRecord {
+interface GameRecordBase {
   id: string;
-  type: 'x01';
-  settings: X01Settings;
   participants: Participant[];
   /** Display names by member id, frozen at setup (guests have no player record). */
   names: Record<string, string>;
@@ -36,11 +34,16 @@ export interface GameRecord {
   deletedAt?: number;
 }
 
+/** A match of any game. `type` says which, and the settings follow it. */
+export type GameRecord =
+  | (GameRecordBase & { type: 'x01'; settings: X01Settings })
+  | (GameRecordBase & { type: 'cricket'; settings: CricketSettings });
+
 /** One event of a game's log. The log is append-only. */
 export interface EventRecord {
   gameId: string;
   seq: number;
-  event: GameEvent<X01Settings>;
+  event: GameEvent<X01Settings | CricketSettings>;
 }
 
 /** Half-typed keypad digits, saved on every key press. */

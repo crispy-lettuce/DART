@@ -1,0 +1,371 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { db } from '../../data';
+import { type AppendError, createGame, participantName } from '../../data/games';
+import { useSetting } from '../../data/hooks';
+import { VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
+import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
+import { useWakeLock } from '../../device/useWakeLock';
+import {
+  type CricketReplay,
+  type CricketState,
+  type Dart,
+  type NumberSegment,
+  describeCricket,
+  describeFormat,
+  hintsCricket,
+  label as dartLabel,
+} from '../../engine';
+import { BoardPad } from '../board/BoardPad';
+import { IconBoard, IconClose, IconGrid, IconSettings, IconStats } from '../components/Icons';
+import { MESSAGES } from '../game/errors';
+import gameStyles from '../game/game.module.css';
+import { PadFoot } from '../game/pads';
+import { DartSlots } from '../game/panels';
+import { SettingsSheet, StarterSheet } from '../game/sheets';
+import type { GameSession } from '../game/useGame';
+import ui from '../ui.module.css';
+import styles from './cricket.module.css';
+import { CricketStatsSheet } from './CricketStats';
+import { CricketLegSummary, CricketMatchResult, LegWonSheet } from './results';
+import { Marks, targetLabel } from './Marks';
+
+type SheetState = 'settings' | 'stats' | null;
+
+/** Points, or targets closed when the game has no points. */
+export function standing(state: CricketState, i: number): string {
+  if (state.settings.scoring === 'noscore') {
+    return `${(state.marks[i] ?? []).filter((m) => m >= 3).length}/${state.targets.length}`;
+  }
+  return String(state.points[i] ?? 0);
+}
+
+export function CricketScreen({ session }: { session: GameSession<CricketReplay> }) {
+  const { loaded, send } = session;
+  const navigate = useNavigate();
+  const [style, setStyle, styleLoaded] = useSetting('cricket.dartStyle');
+  const [autoSubmit] = useSetting('autoSubmit');
+  const [confirmWin] = useSetting('confirmGameShot');
+  const [vibrateOn] = useSetting('vibrate');
+  const tablet = useMediaQuery(TABLET_QUERY);
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const [message, setMessage] = useState('');
+  const [ackLegs, setAckLegs] = useState<number | null>(null);
+
+  const { game } = loaded;
+  const state = loaded.replay.state;
+  const completed = state.legs.filter((l) => l.winner !== null).length;
+  useWakeLock(state.status === 'playing');
+
+  // Legs finished before this screen opened don't get a summary; undo can lower the count.
+  const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
+  if (ack !== ackLegs) setAckLegs(ack);
+
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(''), 2500);
+    return () => clearTimeout(t);
+  }, [message]);
+
+  if (!styleLoaded) return <div className={gameStyles.phone} />;
+
+  const names = game.participants.map((p) => participantName(game.names, p));
+  const hints = hintsCricket(state);
+  const fail = (e: AppendError | 'storageError') =>
+    setMessage(e === 'storageError' ? 'Could not save' : (MESSAGES[e] ?? 'Not allowed'));
+
+  const submit = async () => {
+    const r = await send({ kind: 'submit' });
+    if (!r.ok) fail(r.error);
+  };
+
+  const undo = async () => {
+    setSheet(null);
+    const r = await send({ kind: 'undo' });
+    if (!r.ok) fail(r.error);
+  };
+
+  const onDart = async (d: Dart) => {
+    const r = await send({ kind: 'dart', dart: d });
+    if (!r.ok) return fail(r.error);
+    const p = r.replay.state.pending;
+    if (p?.winner !== null && p?.winner !== undefined) {
+      if (vibrateOn) vibrate(VIBRATE_GAME_SHOT);
+      if (!confirmWin) await submit();
+    } else if (p && p.darts.length === 3 && autoSubmit) {
+      await submit();
+    }
+  };
+
+  const rematch = async () => {
+    if (game.type !== 'cricket') return;
+    const g = await createGame(db, {
+      type: 'cricket',
+      settings: game.settings,
+      participants: game.participants,
+      names: game.names,
+    });
+    void navigate(`/game/${g.id}`, { replace: true });
+  };
+
+  const abandon = async () => {
+    await send({ kind: 'abandon' });
+    void navigate('/');
+  };
+
+  const playing = state.status === 'playing';
+  const won = hints?.winner ?? null;
+  const locked = !playing || won !== null || (hints?.full ?? false);
+  const missesToAdd = hints && won === null && hints.darts.length > 0 ? hints.dartsLeft : 0;
+  const leg = state.legs.at(-1);
+  const withSets = 'sets' in state.settings.format;
+  const showLegSummary = playing && ackLegs !== null && completed > ackLegs;
+  const board = style === 'board';
+  const lastDart = hints?.darts.at(-1);
+
+  const header = (
+    <header className={gameStyles.gameHeader}>
+      <div className={gameStyles.titles}>
+        <span className={gameStyles.title}>{describeCricket(state.settings)}</span>
+        <span className={ui.muted}>
+          {describeFormat(state.settings.format)}
+          {leg ? ` · ${withSets ? `Set ${leg.setNo} · ` : ''}Leg ${leg.legNo}` : ''}
+        </span>
+      </div>
+      <button type="button" className={ui.iconButton} aria-label="Match stats" onClick={() => setSheet('stats')}>
+        <IconStats />
+      </button>
+      <button type="button" className={ui.iconButton} aria-label="Settings" onClick={() => setSheet('settings')}>
+        <IconSettings />
+      </button>
+      <button type="button" className={ui.iconButton} aria-label="Leave game" onClick={() => void navigate('/')}>
+        <IconClose />
+      </button>
+    </header>
+  );
+
+  const players = (
+    <ul
+      className={styles.players}
+      aria-label="Players"
+      style={{ gridTemplateColumns: `repeat(${names.length}, minmax(0, 1fr))` }}
+    >
+      {names.map((n, i) => {
+        const active = playing && state.turn === i;
+        return (
+          <li
+            key={n + String(i)}
+            className={`${styles.player} ${active ? styles.playerActive : ''}`}
+            aria-label={active ? `${n}, throwing now` : n}
+            aria-current={active || undefined}
+          >
+            <span className={styles.playerName}>{n}</span>
+            <span className={`${styles.points} ${ui.num}`} data-testid={`points-${i}`}>
+              {standing(state, i)}
+            </span>
+            <span className={`${styles.playerLegs} ${ui.num}`}>
+              {withSets && `Sets ${state.score.sets[i] ?? 0} · `}Legs {state.score.legs[i] ?? 0}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const entry = (
+    <div className={gameStyles.entry} aria-label="Entry">
+      <button
+        type="button"
+        className={ui.iconButton}
+        aria-label={board ? 'Switch to the marks grid' : 'Switch to the dartboard'}
+        onClick={() => setStyle(board ? 'grid' : 'board')}
+      >
+        {board ? <IconGrid /> : <IconBoard />}
+      </button>
+      <DartSlots
+        darts={hints?.darts ?? []}
+        locked={won !== null ? 'checkout' : null}
+        value={(_, i) => {
+          const d = hints?.darts[i];
+          if (!d) return '';
+          return d.marks === 0 ? '–' : `${d.marks}M`;
+        }}
+      />
+    </div>
+  );
+
+  /** Every target with each player's marks; with the grid, also the S/D/T buttons to enter darts. */
+  const grid = (withButtons: boolean) => (
+    <div
+      className={`${styles.grid} ${withButtons ? '' : styles.gridCompact}`}
+      role="table"
+      aria-label="Marks"
+      style={{
+        gridTemplateColumns: `3.25rem repeat(${names.length}, minmax(1.75rem, 1fr))${withButtons ? ' repeat(3, minmax(2.75rem, 1.15fr))' : ''}`,
+        gridTemplateRows: `auto repeat(${state.targets.length}, minmax(0, 1fr))`,
+      }}
+    >
+      <div role="row" className={styles.row}>
+        <span role="columnheader" className={styles.headCell}>
+          <span className="visually-hidden">Number</span>
+        </span>
+        {names.map((n, i) => (
+          <span
+            key={n + String(i)}
+            role="columnheader"
+            className={`${styles.headCell} ${playing && state.turn === i ? styles.headActive : ''}`}
+          >
+            <span className={styles.headName}>{n}</span>
+          </span>
+        ))}
+        {withButtons &&
+          ['S', 'D', 'T'].map((h) => (
+            <span key={h} role="columnheader" className={styles.headCell}>
+              <span className="visually-hidden">{h === 'S' ? 'Single' : h === 'D' ? 'Double' : 'Treble'}</span>
+            </span>
+          ))}
+      </div>
+      {state.targets.map((t, ti) => {
+        const dead = hints?.dead[ti] ?? false;
+        return (
+          <div key={t} role="row" className={`${styles.row} ${dead ? styles.dead : ''}`}>
+            <span role="rowheader" className={styles.target}>
+              {targetLabel(t)}
+              {dead && <span className="visually-hidden"> (closed by everyone)</span>}
+            </span>
+            {names.map((n, i) => (
+              <span
+                key={n + String(i)}
+                role="cell"
+                className={`${styles.markCell} ${playing && state.turn === i ? styles.markActive : ''}`}
+              >
+                <Marks n={state.marks[i]?.[ti] ?? 0} />
+              </span>
+            ))}
+            {withButtons &&
+              ([1, 2, 3] as const).map((m) => {
+                const bull = t === 25;
+                if (bull && m === 3) return <span key={m} role="cell" className={styles.noKey} />;
+                const dart: Dart = { segment: t as NumberSegment | 25, multiplier: m };
+                const text = bull ? (m === 1 ? '25' : '50') : (['S', 'D', 'T'][m - 1] ?? '');
+                const name = bull ? (m === 1 ? 'Outer bull' : 'Bull') : `${['Single', 'Double', 'Treble'][m - 1]} ${t}`;
+                return (
+                  <span key={m} role="cell" className={styles.keyCell}>
+                    <button
+                      type="button"
+                      className={styles.key}
+                      aria-label={name}
+                      disabled={locked || dead}
+                      onClick={() => void onDart(dart)}
+                    >
+                      {text}
+                    </button>
+                  </span>
+                );
+              })}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const foot = (
+    <PadFoot
+      locked={locked}
+      onMiss={() => void onDart({ segment: 0, multiplier: 0 })}
+      onUndo={() => void undo()}
+      onSubmit={() => void submit()}
+      canSubmit={hints?.canSubmit ?? false}
+      missesToAdd={missesToAdd}
+    />
+  );
+
+  const boardPad = (
+    <BoardPad
+      onDart={(d) => void onDart(d)}
+      onUndo={() => void undo()}
+      onSubmit={() => void submit()}
+      canSubmit={hints?.canSubmit ?? false}
+      missesToAdd={missesToAdd}
+      locked={locked}
+      highlight={null}
+      placed={hints?.darts.map((d) => d.dart) ?? []}
+    />
+  );
+
+  return (
+    <div className={tablet && board ? gameStyles.tablet : gameStyles.phone}>
+      {header}
+      {tablet && board ? (
+        <div className={gameStyles.tabletBody}>
+          <div className={gameStyles.tabletLeft}>
+            {players}
+            {grid(true)}
+          </div>
+          <div className={gameStyles.tabletRight}>
+            {entry}
+            {boardPad}
+          </div>
+        </div>
+      ) : (
+        <>
+          {players}
+          {entry}
+          {board ? (
+            <>
+              {grid(false)}
+              {boardPad}
+            </>
+          ) : (
+            <>
+              {grid(true)}
+              {foot}
+            </>
+          )}
+        </>
+      )}
+
+      {message && (
+        <div className={gameStyles.toast} role="status">
+          {message}
+        </div>
+      )}
+      {state.status === 'awaitingStarter' && (
+        <StarterSheet
+          names={names}
+          onPick={(i) => void send({ kind: 'starter', participantId: game.participants[i]?.id ?? '' })}
+        />
+      )}
+      {won !== null && confirmWin && !sheet && (
+        <LegWonSheet
+          name={names[won] ?? ''}
+          last={lastDart ? dartLabel(lastDart.dart) : ''}
+          onYes={() => void submit()}
+          onUndo={() => void undo()}
+        />
+      )}
+      {sheet === 'settings' && (
+        <SettingsSheet game="cricket" onClose={() => setSheet(null)} onAbandon={() => void abandon()} />
+      )}
+      {sheet === 'stats' && <CricketStatsSheet state={state} names={names} onClose={() => setSheet(null)} />}
+      {showLegSummary && (
+        <CricketLegSummary
+          state={state}
+          names={names}
+          legIndex={completed - 1}
+          onNext={() => setAckLegs(completed)}
+          onUndo={() => void undo()}
+        />
+      )}
+      {state.status === 'finished' && (
+        <CricketMatchResult
+          state={state}
+          names={names}
+          onRematch={() => void rematch()}
+          onHome={() => void navigate('/')}
+          onUndo={() => void undo()}
+        />
+      )}
+    </div>
+  );
+}

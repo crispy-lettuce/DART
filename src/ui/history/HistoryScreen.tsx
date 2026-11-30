@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { useHistory } from '../../data/hooks';
-import { matchNames, matchTitle, scoreLine } from '../../data/history';
-import { describeFormat, describeRules } from '../../engine';
+import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history';
 import { Header } from '../components/Header';
 import ui from '../ui.module.css';
 import styles from './history.module.css';
@@ -43,8 +42,7 @@ export function HistoryScreen() {
                     <span className={game.status === 'inProgress' ? styles.live : ui.muted}>{status}</span>
                   </span>
                   <span className={ui.muted}>
-                    {dateLabel(game.startedAt)} · {game.settings.startScore} · {describeFormat(game.settings.format)} ·{' '}
-                    {describeRules(game.settings)}
+                    {dateLabel(game.startedAt)} · {gameLabel(game)}
                   </span>
                 </Link>
               </li>

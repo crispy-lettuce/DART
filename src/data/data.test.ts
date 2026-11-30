@@ -151,3 +151,44 @@ describe('games', () => {
     expect((await latestUnfinished(db))?.id).toBe(a.id);
   });
 });
+
+describe('cricket games', () => {
+  const cricket = (scoring: 'standard' | 'noscore' = 'standard') =>
+    ({
+      type: 'cricket',
+      settings: {
+        variant: 'cricket',
+        scoring,
+        format: { legs: { kind: 'bestOf', n: 1 } },
+        firstStarter: { kind: 'chosen', index: 0 },
+      },
+      participants: setup().participants,
+      names: setup().names,
+    }) as const;
+  const throwDarts = async (id: string, darts: string) => {
+    for (const d of darts.split(' ')) await appendInput(db, id, { kind: 'dart', dart: parseDart(d) });
+    return appendInput(db, id, { kind: 'submit' });
+  };
+
+  test('a Cricket match is saved, replayed by the Cricket rules, and summarised in points', async () => {
+    const g = await createGame(db, cricket());
+    expect(g).toMatchObject({ type: 'cricket', summary: 'Alex 0 pts · Sam 0 pts' });
+    await throwDarts(g.id, 'T20 T20 M');
+    const loaded = await loadGame(db, g.id);
+    expect(loaded?.replay.state.kind).toBe('cricket');
+    expect(loaded?.game.summary).toBe('Alex 60 pts · Sam 0 pts');
+    // A visit total is an X01 thing: refused.
+    expect(await appendInput(db, g.id, { kind: 'visit', total: 60 })).toEqual({ ok: false, error: 'notSupported' });
+  });
+
+  test('No score is summarised by numbers closed; the winner is recorded', async () => {
+    const g = await createGame(db, cricket('noscore'));
+    await throwDarts(g.id, 'T20 T19 T18');
+    expect((await db.games.get(g.id))?.summary).toBe('Alex 3/7 closed · Sam 0/7 closed');
+    await throwDarts(g.id, 'M M M');
+    await throwDarts(g.id, 'T17 T16 T15');
+    await throwDarts(g.id, 'M M M');
+    await throwDarts(g.id, 'BULL S25');
+    expect(await db.games.get(g.id)).toMatchObject({ status: 'finished', winner: 'a' });
+  });
+});

@@ -51,6 +51,8 @@ describe('darts', () => {
     expect(parseDart('50')).toEqual(BULLSEYE);
     expect(parseDart('DB')).toEqual(BULLSEYE);
     expect(parseDart('ob')).toEqual(OUTER_BULL);
+    expect(parseDart('S25')).toEqual(OUTER_BULL);
+    expect(parseDart('D25')).toEqual(BULLSEYE);
     expect(parseDart('miss')).toEqual(MISS);
     expect(parseDarts('T20, T19  D12')).toEqual([treble(20), treble(19), double(12)]);
     for (const bad of ['T21', 'D0', 'X5', '', 'T25', '26']) expect(() => parseDart(bad)).toThrow();

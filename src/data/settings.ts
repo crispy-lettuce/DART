@@ -14,6 +14,8 @@ export const SETTING_DEFAULTS = {
   vibrate: true,
   'x01.entryMode': 'keypad' as EntryMode,
   'x01.dartStyle': 'grid' as DartStyle,
+  /** Cricket: tap the marks grid, or the dartboard. */
+  'cricket.dartStyle': 'grid' as DartStyle,
 };
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

@@ -2,12 +2,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { db } from '../../data';
 import type { GameRecord } from '../../data/db';
 import { type AppendError, type GameInput, appendInput, loadDraft, loadGame, saveDraft } from '../../data/games';
-import type { GameEvent, X01Replay, X01Settings } from '../../engine';
+import type { GameEvent } from '../../engine';
+import type { AnyReplay, AnySettings } from '../../data/rules';
 
-export interface LoadedGame {
+export interface LoadedGame<R extends AnyReplay = AnyReplay> {
   game: GameRecord;
-  events: GameEvent<X01Settings>[];
-  replay: X01Replay;
+  events: GameEvent<AnySettings>[];
+  replay: R;
+}
+
+export type SendResult<R extends AnyReplay = AnyReplay> =
+  { ok: true; replay: R } | { ok: false; error: AppendError | 'storageError' };
+
+/** What a game screen gets from `useGame` once the game has loaded. */
+export interface GameSession<R extends AnyReplay = AnyReplay> {
+  loaded: LoadedGame<R>;
+  send: (input: GameInput) => Promise<SendResult<R>>;
+  digits: string;
+  setDigits: (d: string) => Promise<void>;
 }
 
 /**
@@ -43,8 +55,8 @@ export function useGame(id: string) {
   }, []);
 
   const send = useCallback(
-    (input: GameInput): Promise<{ ok: true; replay: X01Replay } | { ok: false; error: AppendError | 'storageError' }> =>
-      enqueue(async () => {
+    (input: GameInput): Promise<SendResult> =>
+      enqueue(async (): Promise<SendResult> => {
         let r;
         try {
           r = await appendInput(db, id, input);
@@ -68,7 +80,9 @@ export function useGame(id: string) {
   const setDigits = useCallback(
     (d: string) => {
       setDigitsState(d);
-      return saveDraft(db, id, d).catch((e: unknown) => setFailure(describe(e)));
+      return saveDraft(db, id, d).catch((e: unknown) => {
+        setFailure(describe(e));
+      });
     },
     [id],
   );
