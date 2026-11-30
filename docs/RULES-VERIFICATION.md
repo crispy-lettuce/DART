@@ -64,7 +64,7 @@ Source: `src/engine/x01/`.
 | X01-11 | **Possible totals.** A visit total must be a whole number from 0 to 180 that three darts can make. The totals 163, 166, 169, 172, 173, 175, 176, 178 and 179 cannot be made and are refused; 181 or more is refused. 180 is accepted `[AC4]`. **Before a Double or Master in player has opened** (rules 2), darts before the opening dart score nothing, so fewer totals are possible: at most 170 under Double in (BULL, T20, T20), and none of 1, 162, 165, 168, 171, 174, 177 or 180 `[RV3]`; under Master in, 1 is also impossible, and 180 is possible (three opening trebles). Any non-zero accepted total opens the player; 0 does not. |
 | X01-12 | **Outcome of a typed total.** If the total takes the score below zero or leaves 1 (Double and Master out) it is a bust: the score is unchanged and the visit counts 3 darts. If the total equals the score left and that score can be finished in three darts, the app asks "Game shot?": Yes is a checkout, No is a bust (a typed total equal to the score left but not finishable in three darts is a bust). Before opening, "finishable" means one visit can both open and finish: under Double in with Double out the most is 160 (BULL, T20, BULL), so a start of 161 to 170 can't be checked out in the opening visit `[RV3]`. Straight out needs no question. Otherwise the score goes down by the total. |
 | X01-13 | **Darts used in a checkout.** After a typed checkout the app asks how many darts the finish used (1, 2 or 3, limited to what the score allows). The visit counts that many darts. |
-| X01-14 | **Darts at a double.** For the checkout percentage the app also asks how many darts were thrown at a finishing double (or treble under Master out) when the visit could have contained one: always after a checkout; after a bust, or when the visit ended within reach of a finish, if the visit started on 170 or less (180 or less under Master out) and the player had opened. Never under Straight out. The answer is recorded as the visit's checkout attempts. The answer is at least 1 after a checkout and at most the darts in the visit (so a one-dart checkout has exactly 1); after a bust or a non-finishing visit it is 0 to 3. When the visit started on a score three darts can't reach a double from, the question is still asked, and "0" is the answer. `src/engine/x01/keypad.ts` |
+| X01-14 | **Darts at a double.** For the checkout percentage the app also asks how many darts were thrown at a finishing double (or treble under Master out) when the visit could have contained one: always after a checkout; after a bust, or when the visit ended within reach of a finish, if the visit started on 170 or less (180 or less under Master out) and the player had opened. Never under Straight out. The answer is recorded as the visit's checkout attempts. The answer is at least 1 after a checkout and at most the darts in the visit (so a one-dart checkout has exactly 1) `[DC8]`; after a bust or a non-finishing visit it is 0 to 3. When the visit started on a score three darts can't reach a double from, the question is still asked, and "0" is the answer. `src/engine/x01/keypad.ts` |
 
 ### 2.4 Statistics (per player, and per team)
 
@@ -118,7 +118,7 @@ Source: `src/engine/cricket/`.
 
 | Statistic | Formula |
 |---|---|
-| **Marks per round (MPR)** | all marks hit on numbers not yet closed by every player (extra marks beyond the third included, even if nobody could be scored on, as in No score) ÷ darts thrown × 3. Hits on a number everyone has closed are out of play (CR-7) and count nothing, so they never raise MPR or a mark round. "In play" here always means "not closed by all"; the seven (or twelve) numbers of the game are called *targets*. |
+| **Marks per round (MPR)** | all marks hit on numbers not yet closed by every player (extra marks beyond the third included, even if nobody could be scored on, as in No score) ÷ darts thrown × 3. Hits on a number everyone has closed are out of play (CR-7) and count nothing, so they never raise MPR or a mark round `[DC9]`. "In play" here always means "not closed by all"; the seven (or twelve) numbers of the game are called *targets*. |
 | **Mark rounds** | Visits that scored exactly 5, 6, 7, 8 or 9 marks, counted separately. |
 | **Best leg** | The fewest darts the player threw in a leg they won. |
 | **Legs / sets won** | As in X01. |
@@ -184,7 +184,7 @@ In these a visit is three darts at one target, then the next target. Players tak
 | # | Rule |
 |---|---|
 | SH-1 | Rounds 1 to 7 (or 1 to 20). In round *r* only darts on the number *r* score, at the number × the ring: a treble 5 in round 5 is 15. |
-| SH-2 | **Shanghai:** a single, a double and a treble of the round's number in the same visit, in any order (darts that score nothing do not matter; a miss is allowed). With the instant win on, the game ends on the dart that completes it, with that player the winner. The visit locks until Submit confirms it. With it off, those darts are just scored. `[SH]` |
+| SH-2 | **Shanghai:** a single, a double and a treble of the round's number in the same visit, in any order `[DC1]`. With the instant win on, the game ends on the dart that completes it, with that player the winner. The visit locks until Submit confirms it. With it off, those darts are just scored. `[SH]` |
 | SH-3 | Otherwise the highest total after the last round wins. |
 
 **Halve It**
@@ -254,9 +254,9 @@ Source: `src/engine/practice/killer.ts`. For 2 to 5 individual players.
 | KI-2 | **Hits.** *Doubles only* (default): a double on a number is 1 hit and nothing else counts. *Any ring*: a single is 1 hit, a double 2, a treble 3. |
 | KI-3 | **Becoming a Killer.** Hits on your own number add up to the number needed (1, 2 or 3). Hits beyond that are **thrown away**. `[K1]`: any ring, 1 hit needed, a treble on your own number makes you a Killer and no more. |
 | KI-4 | **Attacking.** A Killer takes lives from a player for each hit on that player's number (any ring: 1, 2 or 3). Lives never go below 0. Before you are a Killer, hits on other players' numbers do nothing. A player already out cannot be hit. |
-| KI-5 | **Out.** A player on 0 lives is out at once. Their number is dead and they are skipped. The dart that puts a player out is a **kill** for the thrower, unless the thrower put themselves out with their own number, which is never a kill. |
-| KI-6 | **Your own number as a Killer.** Either it costs lives the same way (any ring: a treble is 3) and removing your own last life puts you out, or it has no effect. A treble on your own number as a Killer, in Any ring, takes 3 lives in one dart and removes Killer status once, not three times. |
-| KI-7 | **Losing status.** With this on, any life lost (to yourself or an opponent) removes Killer status. One qualifying hit on your own number gets it back (whatever the hits normally needed), and costs nothing; any further hits in the same dart are thrown away, like KI-3. Losing a life before becoming a Killer leaves your progress towards it as it was. `[K3]` |
+| KI-5 | **Out.** A player on 0 lives is out at once. Their number is dead and they are skipped. The dart that puts a player out is a **kill** for the thrower, unless the thrower put themselves out with their own number, which is never a kill `[DC3]`. |
+| KI-6 | **Your own number as a Killer.** Either it costs lives the same way (any ring: a treble is 3) and removing your own last life puts you out, or it has no effect. A treble on your own number as a Killer, in Any ring, takes 3 lives in one dart and removes Killer status once, not three times `[DC2]`. |
+| KI-7 | **Losing status.** With this on, any life lost (to yourself or an opponent) removes Killer status. One qualifying hit on your own number gets it back (whatever the hits normally needed), and costs nothing; any further hits in the same dart are thrown away, like KI-3. Losing a life before becoming a Killer leaves your progress towards it as it was `[DC4]`. `[K3]` |
 | KI-8 | **The end.** The game ends as soon as one player is left: the visit locks until Submit confirms the winner. A visit also ends early if the thrower puts themselves out. `[K2]` |
 
 Statistics: **place** (1st for the winner; the others the place they went out in, 5th for the first out of five), kills, lives taken, lives left, darts, and **darts per kill** = darts ÷ kills.
@@ -272,7 +272,7 @@ Statistics: **place** (1st for the winner; the others the place they went out in
 | Checkout % | checkouts ÷ attempts × 100 | 2.4 |
 | Marks per round | marks on numbers in play ÷ darts × 3 | 3 |
 | Wins needed | Best of N: ⌊N ÷ 2⌋ + 1; First to N: N | G-5 |
-| Leg starter | (first starter + leg index) mod players | G-6 |
+| Leg starter | first leg of each set: (first starter + set number − 1) mod players; then (set starter + leg number − 1) mod players (rules 1: (first starter + leg index) mod players across the whole match) | G-6 |
 | Bob's 27 total | 27 + Σ(hits × 2n on a hit visit) − Σ(2n on a visit of three misses) | 4.2 |
 | Singles training total | Σ multiplier of every dart that hits the target | 4.2 |
 | Halve It halving | ⌊total ÷ 2⌋ | 4.2 |
@@ -418,8 +418,8 @@ These are places where the specification was silent or ambiguous and a decision 
 | A16 | **Checkout attempts count every dart thrown at a one-dart finish**, as DartCounter does, whatever the player was aiming at. The app has no way to know a dart was a deliberate set-up dart (for example S18 on 50 to leave D16, which DART does not suggest: it suggests BULL), so such a dart counts as a missed attempt. | X01-14, §2.4 |
 | A17 | **Killer starts each player on 3 lives** (setup lets you choose 1 to 9; 3 is the default). A treble on your own number as a Killer takes 3 lives at once. | KI-6 |
 | A18 | **Around the Clock with the bull and "doubles and trebles move you on":** a bonus move carries you at most as far as the bull; finishing needs a hit on the bull itself (rules 2 `[RV7]`; rules 1 finished on a D20 on 20 `[ATC]`). | RC-4 |
-| A19 | **Statistics with nothing to divide by** (no kills, no finishes, no darts at a target) show "–" in the app and are left out of totals and averages, never counted as zero. | §2.4, §4, §5 |
-| A20 | **Individual statistics in a team match** use only that player's own darts: first 9 is their own first nine darts in the leg, and darts per leg, best and worst leg are shown for the team only, since a leg is a team result. | G-7, §2.4 |
+| A19 | **Statistics with nothing to divide by** (no kills, no finishes, no darts at a target) show "–" in the app and are left out of totals and averages, never counted as zero `[DC5]` `[DC6]`. | §2.4, §4, §5 |
+| A20 | **Individual statistics in a team match** use only that player's own darts: first 9 is their own first nine darts in the leg, and darts per leg, best and worst leg are shown for the team only, since a leg is a team result `[DC7]`. | G-7, §2.4 |
 | A21 | **Random Checkout, Points mode:** each attempt deals its own random target from its bracket, so two players can be dealt different finishes for the same points. Race mode ends in a draw if two players finish the last bracket in the same round (it does not compare darts). | RA-6, RA-7 |
 | A22 | **121 Checkout restarts from the safehouse** (or the start score) after a failed attempt, not one lower. | CO-5 |
 
