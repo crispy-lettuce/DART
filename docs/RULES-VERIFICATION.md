@@ -411,6 +411,10 @@ These are places where the specification was silent or ambiguous and a decision 
 | A9 | X01: a bust counts **3 darts** in both per-dart and typed entry (rules 2; rules 1 counted only the darts entered in per-dart entry). In the practice checkout games a bust always counts the full visit of 3 darts. | X01-9, X01-12, CO-2 |
 | A10 | Darts not entered at Submit are counted as **darts thrown** (misses) in every average, MPR and "darts to finish". | G-3 |
 | A11 | Cricket: after a leg is won the next starts with the next starter; marks and points reset. Extra marks on a number every opponent has closed score nothing in Standard (no one has it open). | CR-4, CR-10 |
+| A12 | In race games, a player who finishes ends their own visit, and the round is completed for the others before the winner is decided. | RC-7 |
+| A13 | Profiles use **finished matches only** for every statistic, including averages. The specification only says abandoned matches are left out of win/loss statistics; leaving their darts out of averages too is my decision. | PF-1 |
+| A14 | Win rate counts draws in the denominator (wins ÷ wins, losses and draws). | PF-4 |
+| A15 | Profile periods are rolling windows (30 and 365 days back from now), not calendar months or years. | PF-2 |
 | A16 | **Checkout attempts count every dart thrown at a one-dart finish**, as DartCounter does, whatever the player was aiming at. The app has no way to know a dart was a deliberate set-up dart (for example S18 on 50 to leave D16, which DART does not suggest: it suggests BULL), so such a dart counts as a missed attempt. | X01-14, §2.4 |
 | A17 | **Killer starts each player on 3 lives** (setup lets you choose 1 to 9; 3 is the default). A treble on your own number as a Killer takes 3 lives at once. | KI-6 |
 | A18 | **Around the Clock with the bull and "doubles and trebles move you on":** a bonus move carries you at most as far as the bull; finishing needs a hit on the bull itself (rules 2 `[RV7]`; rules 1 finished on a D20 on 20 `[ATC]`). | RC-4 |
@@ -418,10 +422,6 @@ These are places where the specification was silent or ambiguous and a decision 
 | A20 | **Individual statistics in a team match** use only that player's own darts: first 9 is their own first nine darts in the leg, and darts per leg, best and worst leg are shown for the team only, since a leg is a team result. | G-7, §2.4 |
 | A21 | **Random Checkout, Points mode:** each attempt deals its own random target from its bracket, so two players can be dealt different finishes for the same points. Race mode ends in a draw if two players finish the last bracket in the same round (it does not compare darts). | RA-6, RA-7 |
 | A22 | **121 Checkout restarts from the safehouse** (or the start score) after a failed attempt, not one lower. | CO-5 |
-| A12 | In race games, a player who finishes ends their own visit, and the round is completed for the others before the winner is decided. | RC-7 |
-| A13 | Profiles use **finished matches only** for every statistic, including averages. The specification only says abandoned matches are left out of win/loss statistics; leaving their darts out of averages too is my decision. | PF-1 |
-| A14 | Win rate counts draws in the denominator (wins ÷ wins, losses and draws). | PF-4 |
-| A15 | Profile periods are rolling windows (30 and 365 days back from now), not calendar months or years. | PF-2 |
 
 ---
 
