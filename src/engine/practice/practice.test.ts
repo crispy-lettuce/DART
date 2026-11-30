@@ -4,11 +4,17 @@ import { ALL_DARTS, parseDart } from '../core/dart';
 import type { GameEvent, Participant } from '../core/events';
 import { type PracticeState, currentAim, hintsPractice, replayPractice, startPractice } from './game';
 import {
+  ANY_DOUBLE,
+  ANY_TREBLE,
   type AtcSettings,
   type BobsSettings,
   type DoublesSettings,
+  type HalveItSettings,
+  HALVE_IT_STANDARD,
   type PracticeSettings,
   type PracticeType,
+  type ShanghaiSettings,
+  type SinglesSettings,
   describePractice,
   sequenceFor,
 } from './rules';
@@ -32,6 +38,24 @@ const doubles = (o: Partial<DoublesSettings> = {}): DoublesSettings => ({
   ...o,
 });
 const bobs = (o: Partial<BobsSettings> = {}): BobsSettings => ({ endBelowZero: true, firstStarter: FIRST, ...o });
+const singles = (o: Partial<SinglesSettings> = {}): SinglesSettings => ({
+  order: 'ascending',
+  bull: true,
+  firstStarter: FIRST,
+  ...o,
+});
+const shanghai = (o: Partial<ShanghaiSettings> = {}): ShanghaiSettings => ({
+  rounds: 7,
+  shanghaiWins: true,
+  firstStarter: FIRST,
+  ...o,
+});
+const halve = (o: Partial<HalveItSettings> = {}): HalveItSettings => ({
+  targets: HALVE_IT_STANDARD,
+  start: 40,
+  firstStarter: FIRST,
+  ...o,
+});
 
 class P {
   log: GameEvent<PracticeSettings>[] = [];
@@ -231,8 +255,8 @@ describe('Doubles training', () => {
     const s = practiceStats(g.state())[0]!;
     expect(s).toMatchObject({ darts: 5, hits: 2, finishedDarts: 5 });
     expect(s.perTarget).toEqual([
-      { aim: 1, darts: 3, hits: 1 },
-      { aim: 2, darts: 2, hits: 1 },
+      { aim: 1, darts: 3, hits: 1, points: 0 },
+      { aim: 2, darts: 2, hits: 1, points: 0 },
     ]);
   });
 });
@@ -321,6 +345,158 @@ describe("Bob's 27", () => {
   });
 });
 
+describe('Singles training', () => {
+  test('three darts at each number: a single scores 1, a double 2, a treble 3, whatever the number', () => {
+    const g = new P('singles', singles()).d('S1 D1 T1 / T5 / ');
+    // Visit 1 at 1: 1 + 2 + 3 = 6. Visit 2 at 2: a T5 is the wrong number.
+    expect(g.state().players[0]?.score).toBe(6);
+    const h = new P('singles', singles()).d('T1 T1 T1 / D2 D2 D2 /');
+    expect(h.state().players[0]?.score).toBe(9 + 6);
+  });
+
+  test('[S1] the outer bull scores 1 and the bull 2', () => {
+    const g = new P('singles', singles());
+    for (let n = 1; n <= 20; n++) g.d('M M M /');
+    expect(currentAim(g.state(), 0)).toBe(25);
+    g.d('S25 BULL BULL /');
+    expect(g.state().players[0]?.score).toBe(5);
+    expect(g.state().status).toBe('finished');
+  });
+
+  test('a perfect game: trebles everywhere and three bulls', () => {
+    const g = new P('singles', singles());
+    for (let n = 1; n <= 20; n++) g.d(`T${n} T${n} T${n} /`);
+    g.d('BULL BULL BULL /');
+    expect(g.state().players[0]?.score).toBe(180 + 6);
+  });
+
+  test('order and bull', () => {
+    expect(sequenceFor('singles', singles())).toHaveLength(21);
+    expect(sequenceFor('singles', singles({ bull: false }))).toHaveLength(20);
+    const r = singles({ order: 'random' });
+    expect(sequenceFor('singles', r, 3)).toEqual(sequenceFor('singles', r, 3));
+    expect(sequenceFor('singles', r, 3)).not.toEqual(sequenceFor('singles', r, 4));
+    expect([...sequenceFor('singles', r, 3)].sort((a, b) => a - b)).toEqual(sequenceFor('singles', singles()));
+    expect(describePractice('singles', r)).toBe('Singles training · random order');
+    expect(describePractice('singles', singles({ bull: false }))).toBe('Singles training · no bull');
+  });
+
+  test('the highest total wins; equal totals draw; stats show points and hit % per number', () => {
+    const g = new P('singles', singles({ bull: false }), players('A', 'B'));
+    for (let n = 1; n <= 20; n++) g.d('D' + n + ' M M /').d('S' + n + ' M M /');
+    expect(g.state()).toMatchObject({ status: 'finished', score: { winner: 0 } });
+    const s = practiceStats(g.state())[0]!;
+    expect(s).toMatchObject({ score: 40, best: 20 });
+    expect(s.perTarget[19]).toEqual({ aim: 20, darts: 3, hits: 1, points: 2 });
+    const d = new P('singles', singles({ bull: false }), players('A', 'B'));
+    for (let n = 1; n <= 20; n++) d.d(`S${n} M M /`).d(`S${n} M M /`);
+    expect(d.state().score.winner).toBeNull();
+  });
+});
+
+describe('Shanghai', () => {
+  test("score only on the round's number, multiplied", () => {
+    const g = new P('shanghai', shanghai({ shanghaiWins: false })).d('S1 M M / T2 D3 S2 /');
+    expect(g.state().players[0]?.score).toBe(1 + 6 + 2);
+  });
+
+  test("[SH] T, S, D of the round's number in one visit is a Shanghai and wins outright", () => {
+    const g = new P('shanghai', shanghai(), players('A', 'B'));
+    g.d('M M M /'); // A round 1
+    g.d('T1 S1 D1'); // B: a Shanghai in round 1
+    expect(g.state().pending).toMatchObject({ finished: true });
+    g.d('S1');
+    expect(g.replay().rejected.map((r) => r.error)).toEqual(['visitLocked']);
+    g.log.pop();
+    g.d('/');
+    expect(g.state()).toMatchObject({ status: 'finished', score: { winner: 1 } });
+    expect(g.state().players[1]?.score).toBe(6);
+  });
+
+  test('with the instant win off, a Shanghai is just its points', () => {
+    const g = new P('shanghai', shanghai({ shanghaiWins: false })).d('T1 S1 D1');
+    expect(g.state().pending?.finished).toBe(false);
+    g.d('/');
+    expect(g.state()).toMatchObject({ status: 'playing' });
+    expect(g.state().players[0]?.score).toBe(6);
+  });
+
+  test('7 or 20 rounds; the highest total after the last round wins, equal is a draw', () => {
+    expect(sequenceFor('shanghai', shanghai())).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(sequenceFor('shanghai', shanghai({ rounds: 20 }))).toHaveLength(20);
+    const g = new P('shanghai', shanghai({ shanghaiWins: false }), players('A', 'B'));
+    for (let n = 1; n <= 7; n++) g.d(`T${n} /`).d(`T${n} /`);
+    expect(g.state()).toMatchObject({ status: 'finished', score: { winner: null } });
+    const h = new P('shanghai', shanghai({ shanghaiWins: false }), players('A', 'B'));
+    for (let n = 1; n <= 7; n++) h.d(`T${n} /`).d('M /');
+    expect(h.state().score.winner).toBe(0);
+    expect(describePractice('shanghai', shanghai())).toBe('Shanghai · 7 rounds');
+    expect(describePractice('shanghai', shanghai({ rounds: 20, shanghaiWins: false }))).toBe(
+      'Shanghai · 20 rounds · no instant win',
+    );
+  });
+});
+
+describe('Halve It', () => {
+  test('the standard list and the start total', () => {
+    expect(sequenceFor('halveit', halve())).toEqual([20, 16, ANY_DOUBLE, 17, 18, ANY_TREBLE, 19, 15, 25]);
+    expect(new P('halveit', halve()).state().players[0]?.score).toBe(40);
+    expect(new P('halveit', halve({ start: 0 })).state().players[0]?.score).toBe(0);
+  });
+
+  test('a number scores the darts that hit it; the rest score nothing', () => {
+    const g = new P('halveit', halve()).d('T20 S20 S19 /');
+    expect(g.state().players[0]?.score).toBe(40 + 60 + 20);
+  });
+
+  test('[HI] missing with all three darts halves the total, rounding down: 37 → 18', () => {
+    const g = new P('halveit', halve({ start: 37 })).d('M M M /');
+    expect(g.state().players[0]?.score).toBe(18);
+    const h = new P('halveit', halve({ start: 0 })).d('S1 S2 S3 /');
+    expect(h.state().players[0]?.score).toBe(0); // 0 halved is 0
+    // Darts at the wrong number count as a miss too.
+    expect(new P('halveit', halve({ start: 40 })).d('S19 S18 S17 /').state().players[0]?.score).toBe(20);
+  });
+
+  test('any double and any treble score the value hit; the bull counts as a double', () => {
+    const g = new P('halveit', halve({ targets: [ANY_DOUBLE, ANY_TREBLE], start: 0 }));
+    g.d('D16 S5 BULL /'); // 32 + 50: the single scores nothing
+    expect(g.state().players[0]?.score).toBe(82);
+    g.d('T19 S20 T20 /'); // 57 + 60
+    expect(g.state().players[0]?.score).toBe(82 + 117);
+  });
+
+  test('in the bull round, 25 and 50 both count', () => {
+    const g = new P('halveit', halve({ targets: [25], start: 0 })).d('S25 BULL M /');
+    expect(g.state().players[0]?.score).toBe(75);
+    expect(g.state().status).toBe('finished');
+  });
+
+  test('custom lists, validation and descriptions', () => {
+    const t = halve({ targets: [ANY_TREBLE, 5, 25] });
+    expect(sequenceFor('halveit', t)).toEqual([ANY_TREBLE, 5, 25]);
+    const ok = (s: HalveItSettings) =>
+      startPractice('halveit', { kind: 'start', seq: 1, settings: s, participants: players('A') }).ok;
+    expect(ok(t)).toBe(true);
+    expect(ok(halve({ targets: [] }))).toBe(false);
+    expect(ok(halve({ targets: [21] }))).toBe(false);
+    expect(ok(halve({ targets: Array.from({ length: 31 }, () => 20) }))).toBe(false);
+    expect(ok(halve({ start: -1 }))).toBe(false);
+    expect(describePractice('halveit', halve())).toBe('Halve It · standard list');
+    expect(describePractice('halveit', t)).toBe('Halve It · 3 targets');
+    expect(describePractice('halveit', halve({ start: 0 }))).toBe('Halve It · standard list · start 0');
+  });
+
+  test('the game ends after the last target; the highest total wins; stats count points', () => {
+    const g = new P('halveit', halve({ targets: [20, 19], start: 0 }), players('A', 'B'));
+    g.d('T20 M M /').d('S20 M M /').d('T19 /').d('M M M /');
+    expect(g.state()).toMatchObject({ status: 'finished', score: { winner: 0 } });
+    const s = practiceStats(g.state());
+    expect(s[0]).toMatchObject({ score: 60 + 57, best: 20 });
+    expect(s[1]).toMatchObject({ score: 10 }); // 20, then a miss halves it
+  });
+});
+
 describe('Practice starts', () => {
   test('are validated', () => {
     const one = players('A');
@@ -372,14 +548,31 @@ describe('Practice starts', () => {
 
 describe('Practice properties', () => {
   const game = fc.record({
-    kind: fc.constantFrom('atc' as const, 'doubles' as const, 'bobs27' as const),
+    kind: fc.constantFrom(
+      'atc' as const,
+      'doubles' as const,
+      'bobs27' as const,
+      'singles' as const,
+      'shanghai' as const,
+      'halveit' as const,
+    ),
     count: fc.integer({ min: 1, max: 3 }),
     actions: fc.array(fc.oneof(fc.integer({ min: 0, max: ALL_DARTS.length - 1 }), fc.constant(-1), fc.constant(-2)), {
       maxLength: 200,
     }),
   });
   const settingsFor = (k: PracticeType): PracticeSettings =>
-    k === 'atc' ? atc({ moveOn: true }) : k === 'doubles' ? doubles({ targets: [1, 5, 20, 25] }) : bobs();
+    k === 'atc'
+      ? atc({ moveOn: true })
+      : k === 'doubles'
+        ? doubles({ targets: [1, 5, 20, 25] })
+        : k === 'singles'
+          ? singles({ order: 'random' })
+          : k === 'shanghai'
+            ? shanghai()
+            : k === 'halveit'
+              ? halve({ start: 37 })
+              : bobs();
 
   test('replay is deterministic; undo restores; indexes stay in range; the game ends only when it should', () => {
     fc.assert(
@@ -401,8 +594,15 @@ describe('Practice properties', () => {
           expect(pl.darts >= 0).toBe(true);
         }
         if (r.state.status === 'finished') {
-          if (g.kind === 'bobs27') expect(r.state.players.every((p) => p.done)).toBe(true);
-          else expect(r.state.players.some((p) => p.done)).toBe(true);
+          const rounds = ['bobs27', 'singles', 'halveit'].includes(g.kind);
+          if (rounds) expect(r.state.players.every((p) => p.done)).toBe(true);
+          else if (g.kind === 'shanghai') {
+            // Everyone finished the rounds, or somebody had a Shanghai.
+            expect(r.state.players.every((p) => p.done) || r.state.visits.some((v) => v.finished)).toBe(true);
+          } else expect(r.state.players.some((p) => p.done)).toBe(true);
+        }
+        for (const pl of r.state.players) {
+          expect(Number.isInteger(pl.score) && pl.score >= (g.kind === 'bobs27' ? -400 : 0)).toBe(true);
         }
       }),
       { numRuns: 150 },

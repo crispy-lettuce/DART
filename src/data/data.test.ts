@@ -194,7 +194,10 @@ describe('cricket games', () => {
 });
 
 describe('practice games', () => {
-  const practice = (type: 'atc' | 'doubles' | 'bobs27', settings: Record<string, unknown>) =>
+  const practice = (
+    type: 'atc' | 'doubles' | 'bobs27' | 'singles' | 'shanghai' | 'halveit',
+    settings: Record<string, unknown>,
+  ) =>
     ({
       type,
       settings: { firstStarter: { kind: 'chosen', index: 0 }, ...settings },
@@ -232,6 +235,22 @@ describe('practice games', () => {
     expect([...first.sequence].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const start = (await db.events.get([g.id, 1]))?.event;
     expect(start).toMatchObject({ kind: 'start', seed: expect.any(Number) });
+  });
+
+  test('Singles training, Shanghai and Halve It are saved, summarised by total, and replayed', async () => {
+    const singles = await createGame(db, practice('singles', { order: 'ascending', bull: true }));
+    expect(singles).toMatchObject({ type: 'singles', summary: 'Alex 0 · Sam 0' });
+    await throwDarts(singles.id, 'S1 D1 T1 /');
+    expect((await db.games.get(singles.id))?.summary).toBe('Alex 6 · Sam 0');
+
+    const shanghai = await createGame(db, practice('shanghai', { rounds: 7, shanghaiWins: true }));
+    await throwDarts(shanghai.id, 'T1 S1 D1 /');
+    expect(await db.games.get(shanghai.id)).toMatchObject({ status: 'finished', winner: 'a' });
+
+    const halve = await createGame(db, practice('halveit', { targets: [20, 101, 25], start: 40 }));
+    expect(halve.summary).toBe('Alex 40 · Sam 40');
+    await throwDarts(halve.id, 'M M M /');
+    expect((await db.games.get(halve.id))?.summary).toBe('Alex 20 · Sam 40');
   });
 
   test('a finished solo practice game and a draw are recorded', async () => {

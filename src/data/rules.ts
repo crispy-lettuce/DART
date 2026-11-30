@@ -14,6 +14,7 @@ import {
   type PracticeState,
   type PracticeType,
   PRACTICE_NAMES,
+  isRoundsGame,
   applyPractice,
   replayPractice,
   startPractice,
@@ -44,7 +45,7 @@ export type AnyReplay = X01Replay | CricketReplay | PracticeReplay | CheckoutRep
 export type AnySettings = X01Settings | CricketSettings | PracticeSettings | CheckoutSettings;
 export type RuleError = X01Error | CricketError | PracticeError;
 
-export const isPractice = (t: GameType): t is PracticeType => t === 'atc' || t === 'doubles' || t === 'bobs27';
+export const isPractice = (t: GameType): t is PracticeType => t in PRACTICE_NAMES;
 export type { AtcSettings, BobsSettings, DoublesSettings, CheckoutSettings };
 
 type Log = readonly GameEvent<AnySettings>[];
@@ -76,9 +77,13 @@ export function applyGame(state: AnyState, e: ResolvedEvent<AnySettings>): Resul
 /** "Alex 121 · Sam 87" for X01; points (or targets closed, for No score) for Cricket. */
 export function summaryLine(names: string[], state: AnyState): string {
   if (state.kind === 'checkout121') return names.map((n, i) => `${n} ${state.players[i]?.target ?? 0}`).join(' · ');
-  if (state.kind === 'bobs27') return names.map((n, i) => `${n} ${state.players[i]?.score ?? 0}`).join(' · ');
-  if (state.kind === 'atc' || state.kind === 'doubles') {
-    return names.map((n, i) => `${n} ${state.players[i]?.index ?? 0}/${state.sequence.length}`).join(' · ');
+  if (state.kind !== 'x01' && state.kind !== 'cricket') {
+    return names
+      .map((n, i) => {
+        const pl = state.players[i];
+        return `${n} ${isRoundsGame(state.kind) ? (pl?.score ?? 0) : `${pl?.index ?? 0}/${state.sequence.length}`}`;
+      })
+      .join(' · ');
   }
   if (state.kind === 'x01') return names.map((n, i) => `${n} ${state.remaining[i] ?? ''}`).join(' · ');
   if (state.settings.scoring === 'noscore') {

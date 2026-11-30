@@ -6,7 +6,7 @@ import { useSetting } from '../../data/hooks';
 import { VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
-import { type Dart, type PracticeReplay, doubleValue, hintsPractice, describePractice } from '../../engine';
+import { type Dart, type PracticeReplay, describePractice, hintsPractice, isRoundsGame } from '../../engine';
 import { BoardPad } from '../board/BoardPad';
 import { IconBoard, IconClose, IconGrid, IconSettings, IconStats } from '../components/Icons';
 import { MESSAGES } from '../game/errors';
@@ -18,7 +18,7 @@ import type { GameSession } from '../game/useGame';
 import ui from '../ui.module.css';
 import styles from './practice.module.css';
 import { PracticeResult, PracticeStatsSheet } from './PracticeStats';
-import { aimShort, aimWords, dartNote, suggestDart } from './text';
+import { aimShort, aimWords, dartNote, scoringNote, suggestDart } from './text';
 
 type SheetState = 'settings' | 'stats' | null;
 
@@ -93,6 +93,7 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
   const missesToAdd = hints && !hints.finished && hints.darts.length > 0 ? hints.dartsLeft : 0;
   const aim = hints?.aim ?? null;
   const highlight = aim === null ? null : suggestDart(state, aim);
+  const note = aim === null ? null : scoringNote(state, aim);
   const active = hints ? (names[hints.participant] ?? '') : '';
   const player = hints ? state.players[hints.participant] : undefined;
 
@@ -127,15 +128,15 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
         const pl = state.players[i];
         const here = playing && state.turn === i;
         const target = state.sequence[pl?.index ?? 0] ?? null;
-        const figure = state.kind === 'bobs27' ? String(pl?.score ?? 0) : pl?.done ? '✓' : aimShort(state.kind, target);
-        const sub =
-          state.kind === 'bobs27'
-            ? pl?.out
-              ? 'Out'
-              : pl?.done
-                ? 'Done'
-                : `Next ${aimShort(state.kind, target)}`
-            : `${pl?.index ?? 0}/${state.sequence.length} · ${pl?.darts ?? 0} darts`;
+        const rounds = isRoundsGame(state.kind);
+        const figure = rounds ? String(pl?.score ?? 0) : pl?.done ? '✓' : aimShort(state.kind, target);
+        const sub = rounds
+          ? pl?.out
+            ? 'Out'
+            : pl?.done
+              ? 'Done'
+              : `Next ${aimShort(state.kind, target)}`
+          : `${pl?.index ?? 0}/${state.sequence.length} · ${pl?.darts ?? 0} darts`;
         return (
           <li
             key={n + String(i)}
@@ -159,10 +160,10 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
       <section className={`${styles.target} ${board ? styles.compact : ''}`} aria-label="Target">
         <span className={styles.targetLabel}>{active} has finished</span>
         <span className={styles.targetBig} data-testid="target">
-          ✓
+          {state.kind === 'shanghai' ? 'Shanghai!' : '✓'}
         </span>
         <span className={styles.targetNote}>
-          <strong>All {state.sequence.length} done</strong>
+          <strong>{state.kind === 'shanghai' ? 'A Shanghai wins' : `All ${state.sequence.length} done`}</strong>
           <span className={ui.muted}>Submit to confirm, or Undo</span>
         </span>
       </section>
@@ -182,11 +183,7 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
               Hit {player.marks + 1} of {state.settings.hitsNeeded}
             </span>
           )}
-          {state.kind === 'bobs27' && (
-            <span className={ui.muted}>
-              +{doubleValue(aim)} a hit · −{doubleValue(aim)} for none
-            </span>
-          )}
+          {note && <span className={ui.muted}>{note}</span>}
           {hints?.provisional !== null && hints?.provisional !== undefined && (
             <span className={ui.num}>
               This visit {hints.provisional > 0 ? '+' : '−'}

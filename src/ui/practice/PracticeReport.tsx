@@ -1,9 +1,16 @@
 import type { GameRecord } from '../../data/db';
 import { participantName } from '../../data/games';
-import { type PracticeState, type PracticeVisit, describePractice, label, practiceStats } from '../../engine';
+import {
+  type PracticeState,
+  type PracticeVisit,
+  describePractice,
+  isRoundsGame,
+  label,
+  practiceStats,
+} from '../../engine';
 import styles from '../history/history.module.css';
 import ui from '../ui.module.css';
-import { PracticeStatsTable, TargetTable, resultLine } from './PracticeStats';
+import { PracticeStatsTable, TargetTable, resultLine, targetTableTitle } from './PracticeStats';
 import { aimShort } from './text';
 
 const visitText = (v: PracticeVisit): string =>
@@ -22,7 +29,7 @@ export function PracticeReport({
   names: string[];
   rejected: number;
 }) {
-  const bobs = state.kind === 'bobs27';
+  const bobs = isRoundsGame(state.kind);
   return (
     <>
       <section className={ui.section} aria-labelledby="stats-h">
@@ -34,7 +41,7 @@ export function PracticeReport({
 
       <section className={ui.section} aria-labelledby="targets-h">
         <h2 id="targets-h" className={ui.label}>
-          Hits / darts at each {state.kind === 'atc' ? 'number' : 'double'}
+          {targetTableTitle(state)}
         </h2>
         <TargetTable state={state} names={names} />
       </section>
@@ -87,17 +94,16 @@ export function practiceReportText(game: GameRecord, state: PracticeState, title
   lines.push('');
   names.forEach((n, i) => {
     const s = stats[i];
-    const parts =
-      state.kind === 'bobs27'
-        ? [`score ${s?.score ?? 0}`]
-        : [s?.finishedDarts === null || !s ? 'not finished' : `${s.finishedDarts} darts to finish`];
+    const parts = isRoundsGame(state.kind)
+      ? [`score ${s?.score ?? 0}`]
+      : [s?.finishedDarts === null || !s ? 'not finished' : `${s.finishedDarts} darts to finish`];
     parts.push(`${s?.completed ?? 0}/${state.sequence.length} done`, `${s?.hits ?? 0}/${s?.darts ?? 0} darts hit`);
     lines.push(`${n}: ${parts.join(', ')}`);
   });
   lines.push('');
   state.visits.forEach((v, i) => {
     const at = aimShort(state.kind, v.darts[0]?.aim ?? null);
-    const result = state.kind === 'bobs27' ? ` → ${v.delta > 0 ? '+' : '−'}${Math.abs(v.delta)}` : '';
+    const result = isRoundsGame(state.kind) ? ` → ${v.delta > 0 ? '+' : '−'}${Math.abs(v.delta)}` : '';
     lines.push(`${i + 1}. ${names[v.participant] ?? '?'} at ${at}: ${visitText(v) || '–'}${result}`);
   });
   return lines.join('\n');

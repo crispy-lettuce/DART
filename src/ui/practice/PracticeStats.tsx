@@ -1,4 +1,4 @@
-import { type PracticeState, practiceStats } from '../../engine';
+import { type PracticeState, isRoundsGame, practiceStats } from '../../engine';
 import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
@@ -11,13 +11,15 @@ const pct = (n: number | null) => (n === null ? '–' : `${n.toFixed(0)}%`);
 
 function rowsFor(state: PracticeState): Row[] {
   const total = state.sequence.length;
-  if (state.kind === 'bobs27') {
+  if (isRoundsGame(state.kind)) {
+    const bobs = state.kind === 'bobs27';
+    const unit = bobs ? 'Doubles' : state.kind === 'shanghai' ? 'Rounds' : 'Targets';
     return [
       ['Final score', (s) => String(s.score ?? '–')],
-      ['Doubles reached', (s) => `${s.completed}/${total}`],
+      [`${unit} played`, (s) => `${s.completed}/${total}`],
       ['Darts hit', (s) => (s.darts === 0 ? '–' : `${s.hits}/${s.darts}`)],
       ['Hit rate', (s) => pct(s.hitRate)],
-      ['Best double', (s) => (s.best === null ? '–' : aimShort('bobs27', s.best))],
+      [bobs ? 'Best double' : 'Best target', (s) => (s.best === null ? '–' : aimShort(state.kind, s.best))],
     ];
   }
   return [
@@ -26,6 +28,14 @@ function rowsFor(state: PracticeState): Row[] {
     ['Darts thrown', (s) => String(s.darts)],
     ['Hit rate', (s) => pct(s.hitRate)],
   ];
+}
+
+/** The per-target table scores points in the games that add to a total (apart from Bob's 27), hits and darts otherwise. */
+export const scoresPoints = (state: PracticeState): boolean => isRoundsGame(state.kind) && state.kind !== 'bobs27';
+
+export function targetTableTitle(state: PracticeState): string {
+  if (scoresPoints(state)) return 'Points at each target';
+  return `Hits / darts at each ${state.kind === 'atc' ? 'number' : 'double'}`;
 }
 
 /** Summary stats for every player. */
@@ -66,7 +76,7 @@ export function TargetTable({ state, names }: { state: PracticeState; names: str
     <table className={styles.statsTable}>
       <thead>
         <tr>
-          <th scope="col">{state.kind === 'atc' ? 'Number' : 'Double'}</th>
+          <th scope="col">{state.kind === 'atc' || scoresPoints(state) ? 'Target' : 'Double'}</th>
           {names.map((n, i) => (
             <th key={n + String(i)} scope="col">
               {n}
@@ -75,14 +85,14 @@ export function TargetTable({ state, names }: { state: PracticeState; names: str
         </tr>
       </thead>
       <tbody>
-        {state.sequence
+        {[...new Set(state.sequence)]
           .filter((aim) => stats.some((s) => s.perTarget.some((t) => t.aim === aim)))
           .map((aim) => (
             <tr key={aim}>
               <th scope="row">{aimShort(state.kind, aim)}</th>
               {stats.map((s, i) => {
                 const t = s.perTarget.find((x) => x.aim === aim);
-                return <td key={i}>{t ? `${t.hits}/${t.darts}` : '–'}</td>;
+                return <td key={i}>{t ? (scoresPoints(state) ? String(t.points) : `${t.hits}/${t.darts}`) : '–'}</td>;
               })}
             </tr>
           ))}
@@ -103,7 +113,7 @@ export function PracticeStatsSheet({
   return (
     <Sheet title="Stats" onClose={onClose}>
       <PracticeStatsTable state={state} names={names} />
-      <h3 className={ui.label}>Hits / darts at each target</h3>
+      <h3 className={ui.label}>{targetTableTitle(state)}</h3>
       <TargetTable state={state} names={names} />
       <button type="button" className={ui.inverse} onClick={onClose}>
         Close
@@ -116,6 +126,7 @@ export function PracticeStatsSheet({
 export function resultLine(state: PracticeState, names: string[]): string {
   const w = state.score.winner;
   if (w === null) return state.participants.length > 1 ? 'A draw' : 'Finished';
+  if (state.kind === 'shanghai' && state.visits.some((v) => v.finished)) return `${names[w]} wins with a Shanghai`;
   return state.participants.length > 1 ? `${names[w]} wins` : `${names[w]} finishes`;
 }
 
@@ -142,9 +153,14 @@ export function PracticeResult({
           {resultLine(state, names)}
           <span className={ui.dot}>.</span>
         </h1>
-        {state.kind === 'bobs27' && state.participants.length === 1 && (
+        {isRoundsGame(state.kind) && state.participants.length === 1 && (
           <p className={ui.muted} style={{ margin: 0 }}>
-            Final score {stats[0]?.score ?? 0}. A perfect game is 1,437.
+            Final score {stats[0]?.score ?? 0}.{' '}
+            {state.kind === 'bobs27'
+              ? 'A perfect game is 1,437.'
+              : state.kind === 'singles'
+                ? 'A perfect game is 186.'
+                : ''}
           </p>
         )}
       </header>

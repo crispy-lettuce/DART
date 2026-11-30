@@ -86,7 +86,7 @@ export function MatchReport() {
               <>
                 {checkoutResultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
               </>
-            ) : state.kind === 'atc' || state.kind === 'doubles' || state.kind === 'bobs27' ? (
+            ) : state.kind !== 'x01' && state.kind !== 'cricket' ? (
               <>
                 {resultLine(state, names)} <span className={ui.num}>{scoreLine(state)}</span>
               </>

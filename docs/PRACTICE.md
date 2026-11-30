@@ -1,6 +1,6 @@
 # Practice games
 
-Four practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training** and **121 Checkout**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. The other five practice games and Killer come next.
+Seven practice games are built: **Around the Clock**, **Bob's 27**, **Doubles training**, **121 Checkout**, **Singles training**, **Shanghai** and **Halve It**. They are for 1 to 5 individual players taking turns (no teams), and use the same event log as X01 and Cricket. Random Checkout, Score training and Killer come next.
 
 Open them from **Play → Practice games**, or the Practice tile on Home.
 
@@ -37,6 +37,23 @@ Start on 27. Three darts at each double from D1 to D20, then the bull.
 - **Game ends below zero** (the standard rule): your game stops when your total goes below zero. Switch it off to play on in the red.
 - A perfect game totals 1,437.
 
+### Singles training
+
+Three darts at each number from 1 to 20, then the bull (which can be left out), in order or in a random order. Every dart that hits the number scores its multiplier: single 1, double 2, treble 3, whatever the number. The outer bull scores 1 and the bull 2. Highest total wins, and a perfect game is 186.
+
+### Shanghai
+
+Rounds 1 to 7 (or 1 to 20). In round *r*, score only on the number *r*, at its value times its ring (a treble 5 in round 5 is 15). A single, a double and a treble of the number in one visit, in any order, is a **Shanghai**. It wins outright, and the game ends there (switch it off to play on). Otherwise the highest total after the last round wins.
+
+### Halve It
+
+A list of targets, one round each, three darts a round.
+
+- **Targets:** the standard list is 20, 16, any double, 17, 18, any treble, 19, 15, bull. Or make your own list of up to 30: numbers, any double, any treble and the bull.
+- **Scoring:** a number scores the darts that hit it. Any double and any treble score the value of the ring hit, and the bull counts as a double. In the bull round the outer bull (25) and the bull (50) both count.
+- **Halving:** three darts with no hit halve your total, rounding down (37 becomes 18).
+- **Start total:** 40 by default (set it to 0 for the plain game; halving 0 leaves 0). The spec doesn't give a start, so I chose 40.
+
 ### 121 Checkout
 
 Finish the target score with a double. Each player has their own ladder, and players take one attempt each in turn.
@@ -60,7 +77,8 @@ Finish the target score with a double. Each player has their own ladder, and pla
 ## Who wins
 
 - **Around the Clock and Doubles training:** when a player finishes, the round is completed so everyone has the same number of visits. Fewest darts wins. Equal darts is a draw. Alone, finishing is the result.
-- **Bob's 27:** highest total when everyone has finished or gone out. Equal totals are a draw.
+- **Bob's 27, Singles training and Halve It:** highest total when everyone has finished (or, in Bob's 27, gone out). Equal totals are a draw.
+- **Shanghai:** a Shanghai wins at once. Otherwise the highest total after the last round, and equal totals are a draw.
 
 A finishing dart locks the visit until Submit (or Undo).
 
@@ -70,10 +88,11 @@ Darts and hit rate for each number or double, and the summary below. These show 
 
 - **Around the Clock and Doubles training:** darts to finish, numbers or doubles done, darts thrown, hit rate.
 - **Bob's 27:** final score, doubles reached, darts hit, hit rate, best double (most hits, then the highest).
+- **Singles training, Shanghai and Halve It:** final score, targets played, darts hit, hit rate and best target (the one that added the most). The report shows points at each target.
 
 ## Code
 
-- `src/engine/practice/`: `rules.ts` (settings, targets, hits), `game.ts` (state, apply, replay), `stats.ts`, and `checkout.ts` (121 Checkout, which has its own state because attempts and a ladder work differently).
+- `src/engine/practice/`: `rules.ts` (settings, targets, hits, scoring), `game.ts` (state, apply, replay: the same engine runs every game that plays a target at a time), `stats.ts`, and `checkout.ts` (121 Checkout, which has its own state because attempts and a ladder work differently).
 - `src/data/rules.ts` sends each game type to its engine.
 - `src/ui/practice/`: the hub, setup, session screen, results and report.
 - Spec checks are in `practice.test.ts` and `checkout.test.ts`, including Bob's 27 (two hits on D1 give 31, three misses on D2 give minus 4, a perfect game gives 1,437) Around the Clock (a D20 finishes on 20 with move-on) and 121 Checkout (finish 121 in 3 darts and 122 in 7, then fail 123: the next attempt is 121).

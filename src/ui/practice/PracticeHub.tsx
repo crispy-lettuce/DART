@@ -7,10 +7,13 @@ const READY = [
   { id: 'atc', name: 'Around the Clock', text: 'Hit 1 to 20 in order, then the bull.' },
   { id: 'bobs27', name: "Bob's 27", text: 'Three darts at each double. Hits add, misses cost.' },
   { id: 'doubles', name: 'Doubles training', text: 'Hit each chosen double in turn. Fewest darts wins.' },
+  { id: 'singles', name: 'Singles training', text: 'Three darts at each number. Scores the multiplier.' },
+  { id: 'shanghai', name: 'Shanghai', text: "Score on the round's number. S, D and T wins." },
+  { id: 'halveit', name: 'Halve It', text: 'Score on each target. Miss them all and halve.' },
   { id: 'checkout121', name: '121 Checkout', text: 'Finish the target. Finish it and it goes up.' },
 ] as const;
 
-const LATER = ['Halve It', 'Random Checkout', 'Score training', 'Shanghai', 'Singles training'];
+const LATER = ['Random Checkout', 'Score training'];
 
 /** The practice games: pick one to set it up. */
 export function PracticeHub() {

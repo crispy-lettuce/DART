@@ -192,3 +192,63 @@ test('121 Checkout shows on the hub and survives closing the app mid-visit', asy
   await expect(page.getByTestId('remaining')).toHaveText('61');
   await expect(page.getByLabel('This visit').getByText('T20')).toBeVisible();
 });
+
+test('Singles training: the multiplier scores, other numbers do not, and the total carries on', async ({ page }) => {
+  await page.goto('./#/play/practice/singles');
+  await addGuests(page, ['Alex']);
+  await start(page);
+  await expect(page.getByTestId('target')).toHaveText('1');
+  await visit(page, ['S1', 'D1', 'T1'], false);
+  await expect(page.getByText('This visit +6')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByTestId('figure-0')).toHaveText('6');
+  await expect(page.getByTestId('target')).toHaveText('2');
+  await visit(page, ['T5', 'M', 'M']); // the wrong number: nothing
+  await expect(page.getByTestId('figure-0')).toHaveText('6');
+  await expect(page.getByTestId('target')).toHaveText('3');
+});
+
+test('Shanghai: a single, double and treble of the round wins outright', async ({ page }) => {
+  await page.goto('./#/play/practice/shanghai');
+  await addGuests(page, ['Alex']);
+  await start(page);
+  await expect(page.getByTestId('target')).toHaveText('1');
+  await visit(page, ['T1', 'S1', 'D1'], false);
+  await expect(page.getByTestId('target')).toHaveText('Shanghai!');
+  await expect(page.getByText('Submit to confirm, or Undo')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit visit' }).click();
+  await expect(page.getByRole('heading', { name: /wins with a Shanghai/ })).toBeVisible();
+});
+
+test('Halve It: the standard list, a miss halves the total, and you can make your own list', async ({ page }) => {
+  await page.goto('./#/play/practice/halveit');
+  await addGuests(page, ['Alex']);
+  await expect(page.getByRole('list', { name: 'Target list' }).getByRole('listitem')).toHaveCount(9);
+  await page.getByRole('spinbutton', { name: 'Start total' }).fill('37');
+  await page.getByRole('group', { name: 'Targets' }).getByText('Make your own').click();
+  // The custom list starts as a copy of the standard list: clear it and build a short one.
+  for (let left = 9; left > 0; left--) {
+    await page.getByRole('list', { name: 'Target list' }).getByRole('button').first().click();
+    await expect(page.getByRole('list', { name: 'Target list' }).getByRole('listitem')).toHaveCount(left - 1);
+  }
+  await expect(page.getByRole('button', { name: 'Choose at least one target' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Add number 20' }).click();
+  await page.getByRole('button', { name: 'Add any double' }).click();
+  await page.getByRole('button', { name: 'Add the bull' }).click();
+  await expect(page.getByRole('list', { name: 'Target list' }).getByRole('listitem')).toHaveCount(3);
+  await start(page);
+  await expect(page.getByTestId('figure-0')).toHaveText('37');
+  await expect(page.getByTestId('target')).toHaveText('20');
+  await visit(page, ['M', 'M', 'M']);
+  await expect(page.getByTestId('figure-0')).toHaveText('18');
+  await expect(page.getByTestId('target')).toHaveText('Any D');
+  await visit(page, ['D16', 'S5', 'BULL'], false);
+  await expect(page.getByText('This visit +82')).toBeVisible();
+});
+
+test('the hub lists Singles training, Shanghai and Halve It', async ({ page }) => {
+  await page.goto('./#/play/practice');
+  for (const n of [/Singles training/, /Shanghai/, /Halve It/]) {
+    await expect(page.getByRole('link', { name: n })).toBeVisible();
+  }
+});
