@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { db } from '../../data';
+import { accountSyncer, useAccounts, useMembers } from '../../data/accounts';
 import { usePlayers } from '../../data/hooks';
-import type { GameRecord } from '../../data/db';
+import type { GameRecord, MemberRecord, PlayerRecord } from '../../data/db';
 import { addPlayer, cleanName } from '../../data/players';
 import { type PreferredDouble, doubleLabel } from '../components/DoubleSelect';
 import { IconClose, IconDown, IconUp } from '../components/Icons';
@@ -138,35 +139,154 @@ export function PlayerSeats({ seats, setSeats }: { seats: Seat[]; setSeats: (s: 
   );
 }
 
+const seatOf = (p: PlayerRecord): Seat => ({
+  id: p.id,
+  name: p.name,
+  guest: false,
+  ...(p.preferredDouble === undefined ? {} : { preferredDouble: p.preferredDouble }),
+});
+
+const problemText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
 function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Seat) => void; onClose: () => void }) {
   const players = usePlayers();
+  const members = useMembers();
+  const accounts = useAccounts();
   const [name, setName] = useState('');
+  const [who, setWho] = useState<MemberRecord | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+
+  // Fetch the member list fresh each time; the last one fetched shows meanwhile (or offline).
+  useEffect(() => {
+    void accountSyncer.refreshMembers().catch(() => {});
+  }, []);
+
   const free = players?.filter((p) => !taken.has(p.id)) ?? [];
   const clean = cleanName(name);
+  const signedIn = (accounts ?? []).some((a) => a.session);
+  // Members not yet on this device as a player (people signed in here are added by "Who are you?").
+  const linkedHere = new Set((players ?? []).flatMap((p) => (p.userId === undefined ? [] : [p.userId])));
+  const accountsHere = new Set((accounts ?? []).map((a) => a.userId));
+  const newMembers = (members ?? []).filter((m) => !linkedHere.has(m.userId) && !accountsHere.has(m.userId));
+
+  const addMember = (m: MemberRecord, choice?: { playerId: string } | { name: string }) => {
+    setBusy(true);
+    setProblem('');
+    void accountSyncer
+      .addMember(m.userId, choice)
+      .then((p) => (taken.has(p.id) ? onClose() : onAdd(seatOf(p))))
+      .catch((e: unknown) => setProblem(problemText(e)))
+      .finally(() => setBusy(false));
+  };
+
+  if (who) {
+    const unlinked = (players ?? []).filter(
+      (p) => p.userId === undefined && !(accounts ?? []).some((a) => a.playerId === p.id),
+    );
+    return (
+      <Sheet title="Who is this?" onClose={onClose}>
+        <p style={{ margin: 0 }}>
+          <strong style={{ overflowWrap: 'anywhere' }}>{who.email ?? 'This person'}</strong> has an account but no
+          player yet. Is it one of the players here? Their matches here then count for them.
+        </p>
+        {unlinked.length > 0 && (
+          <ul className={styles.pickList}>
+            {unlinked.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={styles.pick}
+                  disabled={busy}
+                  onClick={() => addMember(who, { playerId: p.id })}
+                >
+                  <span>It&rsquo;s {p.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className={styles.field}>
+          <span className={ui.label}>{unlinked.length > 0 ? 'Or a new name' : 'Their name'}</span>
+          <input
+            className={ui.input}
+            value={name}
+            maxLength={24}
+            autoComplete="off"
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        {problem && (
+          <p className={ui.error} role="alert">
+            {problem}
+          </p>
+        )}
+        <button type="button" className={ui.inverse} disabled={busy || !clean} onClick={() => addMember(who, { name })}>
+          Save player
+        </button>
+        <button
+          type="button"
+          className={ui.button}
+          onClick={() => {
+            setWho(null);
+            setProblem('');
+          }}
+        >
+          Back
+        </button>
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet title="Add to game" onClose={onClose}>
       {free.length > 0 && (
-        <ul className={styles.pickList}>
+        <ul className={styles.pickList} aria-label="Players">
           {free.map((p) => (
             <li key={p.id}>
-              <button
-                type="button"
-                className={styles.pick}
-                onClick={() =>
-                  onAdd({
-                    id: p.id,
-                    name: p.name,
-                    guest: false,
-                    ...(p.preferredDouble === undefined ? {} : { preferredDouble: p.preferredDouble }),
-                  })
-                }
-              >
+              <button type="button" className={styles.pick} onClick={() => onAdd(seatOf(p))}>
                 <span>{p.name}</span>
                 {p.preferredDouble !== undefined && <span className={ui.muted}>{doubleLabel(p.preferredDouble)}</span>}
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {newMembers.length > 0 && (
+        <>
+          <h3 className={ui.label} style={{ margin: 0 }}>
+            Other members
+          </h3>
+          <ul className={styles.pickList} aria-label="Other members">
+            {newMembers.map((m) => (
+              <li key={m.userId}>
+                <button
+                  type="button"
+                  className={styles.pick}
+                  disabled={busy}
+                  onClick={() => {
+                    setName('');
+                    if (m.player) addMember(m);
+                    else setWho(m);
+                  }}
+                >
+                  <span style={{ overflowWrap: 'anywhere' }}>{m.player?.name ?? m.email ?? 'Member'}</span>
+                  {!m.player && <span className={ui.muted}>not set up yet</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!signedIn && (members ?? []).length === 0 && (
+        <p className={ui.muted} style={{ margin: 0 }}>
+          To pick from everyone with a DART account, sign someone in on this device (More → People).
+        </p>
+      )}
+      {problem && (
+        <p className={ui.error} role="alert">
+          {problem}
+        </p>
       )}
       <label className={styles.field}>
         <span className={ui.label}>New name</span>
@@ -183,9 +303,7 @@ function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Se
           type="button"
           className={ui.inverse}
           disabled={!clean}
-          onClick={() =>
-            void addPlayer(db, { name: clean }).then((p) => onAdd({ id: p.id, name: p.name, guest: false }))
-          }
+          onClick={() => void addPlayer(db, { name: clean }).then((p) => onAdd(seatOf(p)))}
         >
           Save player
         </button>

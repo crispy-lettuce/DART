@@ -126,6 +126,20 @@ export interface PushedRecord {
   seq: number;
 }
 
+/**
+ * Someone with a DART account (any member, not only people signed in here), as last fetched
+ * from the server. Lets players be picked for a match without signing in on this device.
+ */
+export interface MemberRecord {
+  userId: string;
+  /** The player their account is linked to, or null if they have never been set up. */
+  player: PlayerRecord | null;
+  /** Only known while they have no player, so they can be told apart. */
+  email: string | null;
+  /** How far through their account this device has read (accounts are readable by every member). */
+  cursor?: number;
+}
+
 export interface SettingRecord {
   key: string;
   value: unknown;
@@ -140,6 +154,7 @@ export type DartDb = Dexie & {
   outbox: EntityTable<OutboxRecord, 'id'>;
   accounts: EntityTable<AccountRecord, 'userId'>;
   acctPushed: EntityTable<PushedRecord, 'id'>;
+  members: EntityTable<MemberRecord, 'userId'>;
 };
 
 export function createDb(name = 'dart'): DartDb {
@@ -153,5 +168,6 @@ export function createDb(name = 'dart'): DartDb {
   });
   db.version(2).stores({ outbox: 'id' });
   db.version(3).stores({ accounts: 'userId, addedAt', acctPushed: 'id' });
+  db.version(4).stores({ members: 'userId' });
   return db;
 }

@@ -30,45 +30,41 @@ async function savePlayer(page: Page, name: string) {
 
 const PASSWORD = 'correct horse';
 
-/** Signs in on the People screen; `create` makes the account first. */
-async function signIn(page: Page, email: string, create = false) {
+/** Signs in on the People screen. The account must already exist on the server (`server.addUser`). */
+async function signIn(page: Page, email: string) {
   await page.goto('./#/more/people');
   await page.getByRole('button', { name: '+ Sign in a person' }).click();
-  if (create) await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: create ? 'Create account' : 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 test.describe('people and sign-in', () => {
-  test('create an account, then sign in on a second device', async ({ page, browser }) => {
+  test('sign in with a password, then sign in on a second device', async ({ page, browser }) => {
     const server = new FakeAccountServer();
+    server.addUser('robin@example.com', PASSWORD);
     await wire(page, server);
 
     await page.goto('./#/more/people');
     await expect(page.getByText('What is stored')).toBeVisible();
     expect(server.calls).toEqual([]); // nothing leaves the device until someone signs in
 
-    // A wrong password is refused with a plain message.
+    // There is no way to make an account here, and a wrong password is refused with a plain message.
     await page.getByRole('button', { name: '+ Sign in a person' }).click();
-    await page.getByRole('button', { name: 'Create an account' }).click();
+    await expect(page.getByRole('button', { name: /create/i })).toHaveCount(0);
     await page.getByLabel('Email').fill('robin@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('not my password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText("don't match");
+
+    // The right one signs in, then asks who this is.
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
     await expect(row).toContainText('Robin');
-    await row.getByRole('button', { name: 'Sign out' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
-    await page.getByRole('button', { name: 'Sign in again' }).click();
-    await page.getByLabel('Password', { exact: true }).fill('not my password');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText("don't match");
-    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-
     await expect(row).toContainText('robin@example.com');
     await expect(row.getByRole('status')).toContainText('Synced', { timeout: 15_000 });
 
@@ -94,7 +90,8 @@ test.describe('people and sign-in', () => {
       ['alex@example.com', 'Alex'],
       ['sam@example.com', 'Sam'],
     ] as const) {
-      await signIn(page, email, true);
+      server.addUser(email, PASSWORD);
+      await signIn(page, email);
       await page.getByRole('button', { name: `I’m ${who}` }).click();
       await expect(page.getByRole('list', { name: 'People on this device' })).toContainText(email);
     }
@@ -135,7 +132,8 @@ test.describe('people and sign-in', () => {
   test('sign out, sign in again, and delete the account', async ({ page }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
-    await signIn(page, 'robin@example.com', true);
+    server.addUser('robin@example.com', PASSWORD);
+    await signIn(page, 'robin@example.com');
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
@@ -161,7 +159,8 @@ test.describe('people and sign-in', () => {
   test('offline: the app says so and keeps working', async ({ page }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
-    await signIn(page, 'robin@example.com', true);
+    server.addUser('robin@example.com', PASSWORD);
+    await signIn(page, 'robin@example.com');
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
@@ -172,5 +171,70 @@ test.describe('people and sign-in', () => {
     server.online = true;
     await row.getByRole('button', { name: 'Sync now' }).click();
     await expect(row.getByRole('status')).toContainText('Synced');
+  });
+
+  test('members with accounts can be picked when adding players, and the match reaches their account', async ({
+    page,
+  }) => {
+    const server = new FakeAccountServer();
+    await wire(page, server);
+    // Sam set up their player on their own phone; Chris has an account but never opened DART.
+    const sam = server.addUser('sam@example.com', PASSWORD);
+    const tok = (
+      server.handle('/auth/v1/token?grant_type=password', {}, { email: 'sam@example.com', password: PASSWORD })
+        .body as { access_token: string }
+    ).access_token;
+    const samPlayer = { id: 'sam-player', name: 'Sam', archived: false, createdAt: 1, updatedAt: 1, userId: sam };
+    server.handle(
+      '/rest/v1/rpc/acct_push',
+      { authorization: `Bearer ${tok}` },
+      { p_items: [{ kind: 'player', key: samPlayer.id, data: samPlayer, ts: 1 }] },
+    );
+    const chris = server.addUser('chris@example.com', PASSWORD);
+
+    // Only Alex signs in on this device.
+    server.addUser('alex@example.com', PASSWORD);
+    await signIn(page, 'alex@example.com');
+    await page.getByLabel('Your name').fill('Alex');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('list', { name: 'People on this device' })).toContainText('Alex');
+
+    // Sam's player arrives from their account without being picked: everyone's stats are on every device.
+    await page.goto('./#/more/players');
+    await expect(page.getByRole('button', { name: /^Sam/ })).toBeVisible({ timeout: 20_000 });
+
+    await page.goto('./#/play/practice/doubles');
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    const others = page.getByRole('list', { name: 'Other members' });
+    await expect(others.getByRole('button', { name: /chris@example\.com/ })).toContainText('not set up yet');
+
+    // A member never set up is named here.
+    await others.getByRole('button', { name: /chris@example\.com/ }).click();
+    await expect(page.getByRole('heading', { name: 'Who is this?' })).toBeVisible();
+    await page.getByLabel('Their name').fill('Chris');
+    await page.getByRole('button', { name: 'Save player' }).click();
+    await expect(page.getByRole('heading', { name: 'Who is this?' })).toHaveCount(0);
+    await expect.poll(() => server.playerOf(chris)?.name, { timeout: 20_000 }).toBe('Chris');
+    await page.getByRole('button', { name: 'Remove Chris' }).click();
+
+    // Alex (signed in here) and Sam (a member) play a match.
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByRole('list', { name: 'Players' }).getByRole('button', { name: /^Alex/ }).click();
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByRole('list', { name: 'Players' }).getByRole('button', { name: /^Sam/ }).click();
+    await page.getByRole('group', { name: 'Doubles' }).getByText('Choose').click();
+    for (let n = 1; n <= 20; n++)
+      if (n !== 5) await page.getByRole('button', { name: `Double ${n}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Bull', exact: true }).click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await page.getByRole('button', { name: 'Double', exact: true }).click();
+    await page.getByRole('button', { name: 'Double 5', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Miss', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(page.getByRole('heading', { name: 'Alex wins' })).toBeVisible();
+
+    const samGames = () => [...(server.items.get(sam)?.keys() ?? [])].filter((k) => k.startsWith('game:')).length;
+    await expect.poll(samGames, { timeout: 20_000 }).toBe(1);
   });
 });
