@@ -86,6 +86,9 @@ export function ProfileScreen() {
 
       <section className={ui.section} aria-label="Period">
         <Segmented<Period> label="Period" value={period} onChange={setPeriod} options={PERIODS} />
+        <Link to={`/stats/compare?a=${encodeURIComponent(player.id)}`} className={ui.button}>
+          Compare {player.name} with…
+        </Link>
       </section>
 
       {entries.length === 0 ? (

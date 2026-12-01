@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { db } from './index';
 import { latestUnfinished, listUnfinished, loadGame, recentFinished } from './games';
 import { historyRows } from './history';
+import { defaultOpponent, loadCompare } from './compare';
 import { loadProfile } from './profile';
 import { listPlayers } from './players';
 import { SETTING_DEFAULTS, type SettingKey, type SettingValue, setSetting } from './settings';
@@ -44,6 +45,16 @@ export function useHistory() {
 /** One game with its events, live, so a screen updates after an edit. `null` means not found. */
 export function useLiveGame(id: string) {
   return useLiveQuery(async () => (await loadGame(db, id)) ?? null, [id]);
+}
+
+/** Two players and their finished matches, live. `null` means one of them isn't on this device. */
+export function useCompare(aId: string, bId: string) {
+  return useLiveQuery(async () => (await loadCompare(db, aId, bId)) ?? null, [aId, bId]);
+}
+
+/** Who to compare a player with by default (see `defaultOpponent`). `undefined` while loading. */
+export function useDefaultOpponent(playerId: string) {
+  return useLiveQuery(() => (playerId ? defaultOpponent(db, playerId) : Promise.resolve(null)), [playerId]);
 }
 
 /** A player's finished matches, live. `null` means there is no such player. */

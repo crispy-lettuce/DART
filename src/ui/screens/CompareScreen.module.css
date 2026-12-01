@@ -1,0 +1,92 @@
+.pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: inherit;
+  background: var(--color-bg);
+  border: var(--rule-heavy) solid var(--color-rule);
+  border-radius: 0;
+}
+
+.direct {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.directSide {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+}
+
+.directWins {
+  font-size: 2.5rem;
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.directName {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-bold);
+}
+
+.compareTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.compareTable th,
+.compareTable td {
+  padding: var(--space-2) 0;
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+  font-weight: var(--weight-regular);
+  vertical-align: baseline;
+}
+
+.compareTable thead th {
+  font-size: 0.75rem;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.compareTable thead th:first-child,
+.compareTable tbody th {
+  text-align: left;
+}
+
+.compareTable td {
+  width: 28%;
+  text-align: right;
+}
+
+.best {
+  font-weight: var(--weight-black);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}

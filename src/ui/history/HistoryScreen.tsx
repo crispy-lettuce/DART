@@ -15,6 +15,11 @@ export function HistoryScreen() {
   return (
     <>
       <Header title="Matches" />
+      <section className={ui.section} aria-label="Compare">
+        <Link to="/stats/compare" className={ui.button}>
+          Compare two players
+        </Link>
+      </section>
       <section className={ui.section} aria-labelledby="hist">
         <h2 id="hist" className={ui.label}>
           History
