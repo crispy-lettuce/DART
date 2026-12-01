@@ -142,11 +142,17 @@ export class FakeAccountServer {
         }
         return this.store(owner, items);
       }
-      if (path.endsWith('acct_pull')) {
-        const q = body as { p_since?: number; p_limit?: number };
+      if (path.endsWith('acct_pull') || path.endsWith('acct_pull_for')) {
+        const q = body as { p_owner?: string; p_since?: number; p_limit?: number };
+        let source = mine;
+        if (path.endsWith('acct_pull_for')) {
+          if (![...this.users.values()].includes(q.p_owner ?? ''))
+            return { status: 400, body: { message: 'no such member' } };
+          source = this.items.get(q.p_owner ?? '') ?? new Map<string, PulledItem>();
+        }
         const since = q.p_since ?? 0;
         const limit = q.p_limit ?? 500;
-        const all = [...mine.values()].filter((i) => i.seq > since).sort((x, y) => x.seq - y.seq);
+        const all = [...source.values()].filter((i) => i.seq > since).sort((x, y) => x.seq - y.seq);
         const items = all.slice(0, limit);
         return { status: 200, body: { items, max_seq: items.at(-1)?.seq ?? since, more: all.length > limit } };
       }

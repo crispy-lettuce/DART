@@ -205,8 +205,14 @@ export function createAccountSyncer(
     const list = await withToken(via, (t) => remote.members(t));
     const ids = new Set(list.map((m) => m.userId));
     await db.transaction('rw', db.members, db.players, db.accounts, db.outbox, async () => {
+      const cursors = new Map((await db.members.toArray()).map((m) => [m.userId, m.cursor]));
       await db.members.clear();
-      await db.members.bulkPut(list);
+      await db.members.bulkPut(
+        list.map((m) => {
+          const cursor = cursors.get(m.userId);
+          return cursor === undefined ? m : { ...m, cursor };
+        }),
+      );
       // A member whose account has been deleted: their player stays here, no longer linked.
       const here = new Set((await db.accounts.toArray()).map((a) => a.userId));
       for (const p of await db.players.toArray()) {
@@ -219,10 +225,33 @@ export function createAccountSyncer(
     });
   }
 
+  /**
+   * Reads the accounts of members not signed in here, so their player, matches and stats are
+   * all on this device (every member can read every account).
+   */
+  async function pullMembers(): Promise<void> {
+    const via = await anySignedIn();
+    if (!via) return;
+    const signedInHere = new Set((await db.accounts.toArray()).filter((a) => a.session).map((a) => a.userId));
+    for (const m of await db.members.toArray()) {
+      if (signedInHere.has(m.userId)) continue; // their own sync reads it
+      let since = m.cursor ?? 0;
+      for (;;) {
+        const r = await withToken(via, (t) => remote.pullFor(t, m.userId, since, 500));
+        await applyPulled(db, r.items, true);
+        await markReceived(m.userId, r.items);
+        since = r.maxSeq;
+        await db.members.update(m.userId, { cursor: since });
+        if (!r.more) break;
+      }
+    }
+  }
+
   let membersFailed = false;
   async function syncMembers(): Promise<void> {
     try {
       await refreshMembers();
+      await pullMembers();
       await pushForMembers();
       membersFailed = false;
     } catch {

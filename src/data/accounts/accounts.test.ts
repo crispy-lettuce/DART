@@ -374,4 +374,56 @@ describe('members: everyone with an account can be picked on any device', () => 
     expect((await tablet.db.players.get(p.id))?.userId).toBeUndefined();
     expect(await tablet.db.members.get(sam.userId)).toBeUndefined();
   });
+
+  test("every member's full history reaches a device where someone else is signed in", async () => {
+    const server = new FakeAccountServer();
+    // Sam plays a match on their own phone against a guest-like local player.
+    const phone = device(server);
+    const samAcc = (await join(server, phone.syncer, 'sam@example.com')).account;
+    await phone.syncer.linkPerson(samAcc.userId, { name: 'Sam' });
+    const samId = (await phone.db.accounts.get(samAcc.userId))?.playerId as string;
+    const onPhone = await createGame(phone.db, setup(samId));
+    await phone.syncer.syncAll();
+
+    // The tablet, with only Alex signed in, gets Sam's player and that match, without picking Sam.
+    const tablet = device(server);
+    await join(server, tablet.syncer, 'alex@example.com');
+    await tablet.syncer.syncAll();
+    expect(await tablet.db.players.get(samId)).toMatchObject({ name: 'Sam', userId: samAcc.userId });
+    expect(await tablet.db.games.get(onPhone.id)).toBeTruthy();
+    expect(await tablet.db.events.where('gameId').equals(onPhone.id).count()).toBeGreaterThan(0);
+
+    // Nothing is read twice, and nothing read is sent back.
+    server.calls.length = 0;
+    await tablet.syncer.syncAll();
+    expect(server.calls.filter((c) => c === 'acct_push_for')).toEqual([]);
+    const cursor = (await tablet.db.members.get(samAcc.userId))?.cursor ?? 0;
+    expect(cursor).toBeGreaterThan(0);
+    const applied: number[] = [];
+    const realPull = server.handle.bind(server);
+    server.handle = (path, headers, body) => {
+      const r = realPull(path, headers, body);
+      if (path.endsWith('acct_pull_for')) applied.push((r.body as { items: unknown[] }).items.length);
+      return r;
+    };
+    await tablet.syncer.syncAll();
+    expect(applied.length).toBeGreaterThan(0);
+    expect(applied.every((n) => n === 0)).toBe(true); // read from where it left off: nothing new
+    server.handle = realPull;
+
+    // A later match on Sam's phone arrives too.
+    const later = await createGame(phone.db, setup(samId));
+    await phone.syncer.syncAll();
+    await tablet.syncer.syncAll();
+    expect(await tablet.db.games.get(later.id)).toBeTruthy();
+  });
+
+  test('a member signed in here is read by their own sync, not as a member', async () => {
+    const server = new FakeAccountServer();
+    const { syncer } = device(server);
+    await join(server, syncer, 'alex@example.com');
+    server.calls.length = 0;
+    await syncer.syncAll();
+    expect(server.calls).not.toContain('acct_pull_for');
+  });
 });

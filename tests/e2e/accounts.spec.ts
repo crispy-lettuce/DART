@@ -199,10 +199,13 @@ test.describe('people and sign-in', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('list', { name: 'People on this device' })).toContainText('Alex');
 
+    // Sam's player arrives from their account without being picked: everyone's stats are on every device.
+    await page.goto('./#/more/players');
+    await expect(page.getByRole('button', { name: /^Sam/ })).toBeVisible({ timeout: 20_000 });
+
     await page.goto('./#/play/practice/doubles');
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
     const others = page.getByRole('list', { name: 'Other members' });
-    await expect(others.getByRole('button', { name: /^Sam/ })).toBeVisible();
     await expect(others.getByRole('button', { name: /chris@example\.com/ })).toContainText('not set up yet');
 
     // A member never set up is named here.
@@ -218,7 +221,7 @@ test.describe('people and sign-in', () => {
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
     await page.getByRole('list', { name: 'Players' }).getByRole('button', { name: /^Alex/ }).click();
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
-    await page.getByRole('list', { name: 'Other members' }).getByRole('button', { name: /^Sam/ }).click();
+    await page.getByRole('list', { name: 'Players' }).getByRole('button', { name: /^Sam/ }).click();
     await page.getByRole('group', { name: 'Doubles' }).getByText('Choose').click();
     for (let n = 1; n <= 20; n++)
       if (n !== 5) await page.getByRole('button', { name: `Double ${n}`, exact: true }).click();

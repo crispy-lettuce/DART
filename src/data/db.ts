@@ -136,6 +136,8 @@ export interface MemberRecord {
   player: PlayerRecord | null;
   /** Only known while they have no player, so they can be told apart. */
   email: string | null;
+  /** How far through their account this device has read (accounts are readable by every member). */
+  cursor?: number;
 }
 
 export interface SettingRecord {

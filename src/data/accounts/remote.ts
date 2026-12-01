@@ -10,6 +10,13 @@ export interface AccountRemote {
   deleteAccount(token: string): Promise<void>;
   /** Everyone with an account, and the player each is linked to. */
   members(token: string): Promise<{ userId: string; player: PlayerRecord | null; email: string | null }[]>;
+  /** Reads another member's account (every member can read every account). */
+  pullFor(
+    token: string,
+    owner: string,
+    since: number,
+    limit?: number,
+  ): Promise<Pick<PullResult, 'items' | 'maxSeq' | 'more'>>;
   /** Saves items (a match they played, or their player) to another member's account. */
   pushFor(token: string, owner: string, items: SyncItem[]): Promise<{ accepted: number; conflicts: string[] }>;
 }
@@ -71,6 +78,14 @@ export function createAccountRemote(fetchFn: typeof fetch = (...a) => fetch(...a
         email: string | null;
       }[];
       return r.map((m) => ({ userId: m.user_id, player: m.player ?? null, email: m.email ?? null }));
+    },
+    async pullFor(token, owner, since, limit = 500) {
+      const r = (await call(fetchFn, token, 'acct_pull_for', { p_owner: owner, p_since: since, p_limit: limit })) as {
+        items: PulledItem[];
+        max_seq: number;
+        more: boolean;
+      };
+      return { items: r.items, maxSeq: r.max_seq, more: r.more };
     },
     async pushFor(token, owner, items) {
       const r = (await call(fetchFn, token, 'acct_push_for', { p_owner: owner, p_items: items })) as {
