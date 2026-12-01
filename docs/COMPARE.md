@@ -4,7 +4,7 @@
 
 ## What it does
 
-- **Where:** Stats tab → *Compare two players*, or any player's profile → *Compare … with…*. The address is `/stats/compare?a=<player>&b=<player>`, so a comparison can be bookmarked or sent.
+- **Where:** Stats tab → *Compare*, or any player's profile → *Compare … with…*. The address is `/stats/compare?a=<player>&b=<player>`, so a comparison can be bookmarked or sent.
 - **Who:** two dropdowns (Player A, Player B) and *Swap players*. A is the person signed in on this device (else the first player); B is whoever A last finished a match against (else the first other player). The same player can't be chosen twice. Members' players are on every device where someone is signed in (docs/ACCOUNTS.md), so any two members can be compared on one tablet.
 - **Against each other:** matches won by each, and how many they played, from every finished match where they were on opposite sides (never narrowed by the scope below).
 - **Overall:** matches, wins, losses and win rate for each.
@@ -20,4 +20,4 @@
 
 ## Not yet
 
-Filters (start score, checkout mode), trend charts, records, heatmaps and the dashboard tabs from the spec. Teams are compared by their members' own statistics, not as a team.
+Heatmaps (the rest of the dashboard is in `docs/DASHBOARD.md`). Teams are compared by their members' own statistics, not as a team.

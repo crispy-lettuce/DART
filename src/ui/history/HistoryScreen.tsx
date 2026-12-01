@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useHistory } from '../../data/hooks';
 import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history';
 import { Header } from '../components/Header';
+import { StatsNav } from '../dashboard/StatsNav';
 import ui from '../ui.module.css';
 import styles from './history.module.css';
 
@@ -9,17 +10,13 @@ export function dateLabel(ms: number): string {
   return new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/** The Stats tab for now: every match, newest first. The stats dashboard arrives in phase 5. */
+/** Every match, newest first. */
 export function HistoryScreen() {
   const rows = useHistory();
   return (
     <>
-      <Header title="Matches" />
-      <section className={ui.section} aria-label="Compare">
-        <Link to="/stats/compare" className={ui.button}>
-          Compare two players
-        </Link>
-      </section>
+      <Header title="Stats" />
+      <StatsNav />
       <section className={ui.section} aria-labelledby="hist">
         <h2 id="hist" className={ui.label}>
           History

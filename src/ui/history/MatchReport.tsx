@@ -37,14 +37,14 @@ export function MatchReport() {
   const [title, setTitle] = useState('');
   const [shared, setShared] = useState('');
 
-  if (loaded === undefined) return <Header title="Match" back="/stats" />;
+  if (loaded === undefined) return <Header title="Match" back="/stats/matches" />;
   if (loaded === null || loaded.game.deletedAt !== undefined) {
     return (
       <>
-        <Header title="Match" back="/stats" />
+        <Header title="Match" back="/stats/matches" />
         <section className={ui.section}>
           <p style={{ margin: 0 }}>That match isn&rsquo;t on this device.</p>
-          <Link to="/stats" className={ui.button}>
+          <Link to="/stats/matches" className={ui.button}>
             All matches
           </Link>
         </section>
@@ -86,7 +86,7 @@ export function MatchReport() {
 
   return (
     <>
-      <Header title={heading} back="/stats" />
+      <Header title={heading} back="/stats/matches" />
 
       <section className={ui.section} aria-label="Result">
         <p className={ui.muted} style={{ margin: 0 }}>
@@ -217,7 +217,7 @@ export function MatchReport() {
           <button
             type="button"
             className={ui.primary}
-            onClick={() => void deleteGame(db, game.id).then(() => navigate('/stats', { replace: true }))}
+            onClick={() => void deleteGame(db, game.id).then(() => navigate('/stats/matches', { replace: true }))}
           >
             Delete
           </button>

@@ -4,7 +4,7 @@
 
 ## Where things are
 
-- **Stats tab → Matches:** every match, newest first (in progress, finished and abandoned), with its date, format and result. Home's "Last results" rows open the same report, and "All matches" goes to the list. The stats dashboard arrives in phase 5; until then this tab is the history.
+- **Stats tab → Matches:** every match, newest first (in progress, finished and abandoned), with its date, format and result. Home's "Last results" rows open the same report, and "All matches" goes to the list. The Dashboard, Records and Compare pages sit beside it (see `docs/DASHBOARD.md`).
 - **Match report:** the result, a stats table (3-dart average, first 9, checkouts, highest score and finish, best and worst leg, 180s, 140+, 100+), and the **scoresheet**: every leg, and in each leg every visit with the player, the darts (or "total" for a keypad visit), the score (or Bust), what was left, and a tick on the checkout.
 - **Actions:** Resume (for a match in progress), Share as text (the share sheet, or the clipboard), Rename, Delete.
 
