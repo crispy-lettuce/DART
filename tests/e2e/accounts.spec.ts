@@ -30,45 +30,41 @@ async function savePlayer(page: Page, name: string) {
 
 const PASSWORD = 'correct horse';
 
-/** Signs in on the People screen; `create` makes the account first. */
-async function signIn(page: Page, email: string, create = false) {
+/** Signs in on the People screen. The account must already exist on the server (`server.addUser`). */
+async function signIn(page: Page, email: string) {
   await page.goto('./#/more/people');
   await page.getByRole('button', { name: '+ Sign in a person' }).click();
-  if (create) await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: create ? 'Create account' : 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 test.describe('people and sign-in', () => {
-  test('create an account, then sign in on a second device', async ({ page, browser }) => {
+  test('sign in with a password, then sign in on a second device', async ({ page, browser }) => {
     const server = new FakeAccountServer();
+    server.addUser('robin@example.com', PASSWORD);
     await wire(page, server);
 
     await page.goto('./#/more/people');
     await expect(page.getByText('What is stored')).toBeVisible();
     expect(server.calls).toEqual([]); // nothing leaves the device until someone signs in
 
-    // A wrong password is refused with a plain message.
+    // There is no way to make an account here, and a wrong password is refused with a plain message.
     await page.getByRole('button', { name: '+ Sign in a person' }).click();
-    await page.getByRole('button', { name: 'Create an account' }).click();
+    await expect(page.getByRole('button', { name: /create/i })).toHaveCount(0);
     await page.getByLabel('Email').fill('robin@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('not my password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText("don't match");
+
+    // The right one signs in, then asks who this is.
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
     await expect(row).toContainText('Robin');
-    await row.getByRole('button', { name: 'Sign out' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
-    await page.getByRole('button', { name: 'Sign in again' }).click();
-    await page.getByLabel('Password', { exact: true }).fill('not my password');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText("don't match");
-    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-
     await expect(row).toContainText('robin@example.com');
     await expect(row.getByRole('status')).toContainText('Synced', { timeout: 15_000 });
 
@@ -94,7 +90,8 @@ test.describe('people and sign-in', () => {
       ['alex@example.com', 'Alex'],
       ['sam@example.com', 'Sam'],
     ] as const) {
-      await signIn(page, email, true);
+      server.addUser(email, PASSWORD);
+      await signIn(page, email);
       await page.getByRole('button', { name: `I’m ${who}` }).click();
       await expect(page.getByRole('list', { name: 'People on this device' })).toContainText(email);
     }
@@ -135,7 +132,8 @@ test.describe('people and sign-in', () => {
   test('sign out, sign in again, and delete the account', async ({ page }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
-    await signIn(page, 'robin@example.com', true);
+    server.addUser('robin@example.com', PASSWORD);
+    await signIn(page, 'robin@example.com');
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');
@@ -161,7 +159,8 @@ test.describe('people and sign-in', () => {
   test('offline: the app says so and keeps working', async ({ page }) => {
     const server = new FakeAccountServer();
     await wire(page, server);
-    await signIn(page, 'robin@example.com', true);
+    server.addUser('robin@example.com', PASSWORD);
+    await signIn(page, 'robin@example.com');
     await page.getByLabel('Your name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
     const row = page.getByRole('list', { name: 'People on this device' }).getByRole('listitem');

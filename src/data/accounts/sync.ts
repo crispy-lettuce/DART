@@ -21,8 +21,6 @@ export interface AccountSyncer {
   /** True if any account last failed or was offline. */
   needsRetry(): boolean;
   subscribe(fn: () => void): () => void;
-  /** Creates an account with an email and password, signs it in, and fetches what it holds (nothing yet). */
-  createAccount(email: string, password: string): Promise<{ account: AccountRecord; needsPerson: boolean }>;
   /** Signs a person in, and fetches what their account already holds. */
   signIn(email: string, password: string): Promise<{ account: AccountRecord; needsPerson: boolean }>;
   /** Says which local player is this person. */
@@ -290,7 +288,6 @@ export function createAccountSyncer(
       subs.add(fn);
       return () => subs.delete(fn);
     },
-    createAccount: async (email, password) => startSession(email, await auth.signUp(email, password)),
     signIn: async (email, password) => startSession(email, await auth.signInWithPassword(email, password)),
     async linkPerson(userId, choice) {
       const acct = await db.accounts.get(userId);

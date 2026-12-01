@@ -116,9 +116,9 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 
 **R21 · Backup by automatic sync (Decided: option A).** Manual export isn't enough, so matches are backed up automatically to the DART Supabase project, opt-in, with a recovery code and no accounts. Design, protection and limits are in `docs/SYNC.md`. Manual export (JSON/CSV) is kept as a second line of defence in the rest of phase 1b. This brings part of the Supabase work forward from phase 4.
 
-**R22 · Accounts by email code (Decided).** Each person can have their own passwordless account (Supabase Auth email code) that keeps their profile across devices; several people can be signed in on one device and each match is copied to every participant's account. Guests stay local. This replaces the spec's "no user accounts in version 1" non-goal and is the base for remote play. Design, privacy and the manual Supabase email setup are in `docs/ACCOUNTS.md`.
+**R22 · Accounts (Decided).** Each person can have their own email-and-password account (Supabase Auth; made by hand by the owner, no sign-up in the app, as in Recipe Wrangler) that keeps their profile across devices; several people can be signed in on one device and each match is copied to every participant's account. Guests stay local. This replaces the spec's "no user accounts in version 1" non-goal and is the base for remote play. Design, privacy and how to add a person are in `docs/ACCOUNTS.md`.
 
-**Parked: Supabase dashboard steps for accounts.** Sign-in is now email + password (no emails). In Authentication → Providers → Email switch *Confirm email* off and set minimum password length 8; then try a real sign-up and sign-in on a phone. A forgotten-password flow needs custom SMTP and is not built. Details in `docs/ACCOUNTS.md`.
+**Parked: Supabase dashboard steps for accounts.** Switch *Allow new users to sign up* off, add each person under Authentication → Users → Add user (tick *Auto Confirm User*), then try a real sign-in on a phone. Steps in `docs/ACCOUNTS.md` → *Adding a person*.
 
 **R23 · Rule versions (Decided).** After an external review of the rules document, each game records the rules version it was started under (rules 1 = before; rules 2 = now) so a rule fix never changes a game already played. See `docs/RULES-VERIFICATION.md` section 8A.
 

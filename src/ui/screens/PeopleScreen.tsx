@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import { db } from '../../data';
-import {
-  AuthError,
-  accountSyncer,
-  looksLikeEmail,
-  MIN_PASSWORD_LENGTH,
-  useAccountStatus,
-  useAccounts,
-} from '../../data/accounts';
+import { AuthError, accountSyncer, looksLikeEmail, useAccountStatus, useAccounts } from '../../data/accounts';
 import type { AccountRecord } from '../../data/db';
 import { usePlayers } from '../../data/hooks';
 import { Header } from '../components/Header';
@@ -44,8 +37,8 @@ export function PeopleScreen() {
           in on the same device: each match is saved to everyone who played in it.
         </p>
         <p className={ui.muted} style={{ margin: 0 }}>
-          You sign in with your email address and a password. Guests don&rsquo;t need an account, and nothing is saved
-          online for them.
+          You sign in with the email address and password you were given. Accounts are set up by whoever runs this app,
+          not here. Guests don&rsquo;t need an account, and nothing is saved online for them.
         </p>
         <button type="button" className={ui.inverse} onClick={() => setAdding({})}>
           + Sign in a person
@@ -165,27 +158,26 @@ function SignInSheet({
   onClose: () => void;
   onSignedIn: (userId: string, needsPerson: boolean) => void;
 }) {
-  const [mode, setMode] = useState<'signIn' | 'create'>('signIn');
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
-  const creating = mode === 'create';
-  const ready = looksLikeEmail(email) && (creating ? password.length >= MIN_PASSWORD_LENGTH : password !== '');
+  const ready = looksLikeEmail(email) && password !== '';
 
   const submit = () => {
     setBusy(true);
     setProblem('');
-    void (creating ? accountSyncer.createAccount(email, password) : accountSyncer.signIn(email, password))
+    void accountSyncer
+      .signIn(email, password)
       .then((r) => onSignedIn(r.account.userId, r.needsPerson))
       .catch((e: unknown) => setProblem(e instanceof AuthError ? e.message : problemText(e)))
       .finally(() => setBusy(false));
   };
 
   return (
-    <Sheet title={creating ? 'Create an account' : 'Sign in'} onClose={onClose}>
+    <Sheet title="Sign in" onClose={onClose}>
       <form
         className={styles.form}
         onSubmit={(e) => {
@@ -199,7 +191,7 @@ function SignInSheet({
             className={ui.input}
             type="email"
             inputMode="email"
-            autoComplete="email"
+            autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
             value={email}
@@ -211,7 +203,7 @@ function SignInSheet({
           <input
             className={ui.input}
             type={showPassword ? 'text' : 'password'}
-            autoComplete={creating ? 'new-password' : 'current-password'}
+            autoComplete="current-password"
             autoCapitalize="none"
             spellCheck={false}
             value={password}
@@ -222,31 +214,17 @@ function SignInSheet({
           <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} /> Show
           password
         </label>
-        {creating && (
-          <p className={ui.muted} style={{ margin: 0 }}>
-            At least {MIN_PASSWORD_LENGTH} characters. There is no way to reset a forgotten password yet, so choose one
-            you will remember or keep it in a password manager.
-          </p>
-        )}
         {problem && (
           <p className={ui.error} role="alert">
             {problem}
           </p>
         )}
         <button type="submit" className={ui.primary} disabled={busy || !ready}>
-          {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
+          {busy ? 'Signing in…' : 'Sign in'}
         </button>
-        <button
-          type="button"
-          className={ui.button}
-          disabled={busy}
-          onClick={() => {
-            setProblem('');
-            setMode(creating ? 'signIn' : 'create');
-          }}
-        >
-          {creating ? 'I already have an account' : 'Create an account'}
-        </button>
+        <p className={ui.muted} style={{ margin: 0 }}>
+          Forgotten your password, or need an account? Ask whoever runs this app.
+        </p>
         <button type="button" className={ui.button} onClick={onClose}>
           Cancel
         </button>

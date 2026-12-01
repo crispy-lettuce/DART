@@ -10,19 +10,7 @@ export interface Session {
   expiresAt: number;
 }
 
-export type AuthErrorKind =
-  | 'offline'
-  | 'rateLimited'
-  | 'badLogin'
-  | 'invalidEmail'
-  | 'weakPassword'
-  | 'exists'
-  | 'confirmEmail'
-  | 'expired'
-  | 'other';
-
-/** Shortest password the app accepts. Set the same minimum in the Supabase dashboard. */
-export const MIN_PASSWORD_LENGTH = 8;
+export type AuthErrorKind = 'offline' | 'rateLimited' | 'badLogin' | 'notConfirmed' | 'expired' | 'other';
 
 /** A failure of sign-in, with something the person can be told. */
 export class AuthError extends Error {
@@ -37,9 +25,7 @@ export class AuthError extends Error {
 }
 
 export interface AuthClient {
-  /** Creates an account and signs it in. */
-  signUp(email: string, password: string): Promise<Session>;
-  /** Signs in to an existing account. */
+  /** Signs in to an account. Accounts are made by hand in the Supabase dashboard; the app can't create them. */
   signInWithPassword(email: string, password: string): Promise<Session>;
   /** Gets a new session from a refresh token. A refresh token can be used once. */
   refresh(refreshToken: string): Promise<Session>;
@@ -109,30 +95,13 @@ export function createAuthClient(
   }
 
   return {
-    async signUp(email, password) {
-      const { status, json } = await call('signup', { email: normaliseEmail(email), password });
-      if (status === 429) throw new AuthError('Too many tries. Wait a minute and try again.', 'rateLimited', 429);
-      if (status === 422 && errorCode(json) === 'user_already_registered') {
-        throw new AuthError('There is already an account for that email. Use Sign in instead.', 'exists', status);
-      }
-      if (status === 422 && errorCode(json) === 'weak_password') {
-        throw new AuthError(message(json), 'weakPassword', status);
-      }
-      if (status === 400 || status === 422) throw new AuthError(message(json), 'invalidEmail', status);
-      if (status < 200 || status >= 300) throw new AuthError(message(json), 'other', status);
-      // With "Confirm email" switched on in Supabase, no session comes back until the link is clicked.
-      if (!(json as TokenResponse | null)?.access_token) {
-        throw new AuthError('Check your email and confirm your address, then sign in.', 'confirmEmail', status);
-      }
-      return toSession(json, normaliseEmail(email));
-    },
     async signInWithPassword(email, password) {
       const { status, json } = await call('token?grant_type=password', { email: normaliseEmail(email), password });
       if (status === 429) throw new AuthError('Too many tries. Wait a minute and try again.', 'rateLimited', 429);
       if (status === 400 && errorCode(json) === 'email_not_confirmed') {
         throw new AuthError(
-          'Confirm your email address first (check your inbox), then sign in.',
-          'confirmEmail',
+          "This account hasn't been confirmed yet. Ask whoever set it up to confirm it in Supabase.",
+          'notConfirmed',
           status,
         );
       }

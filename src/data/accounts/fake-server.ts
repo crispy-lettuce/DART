@@ -12,8 +12,6 @@ interface Reply {
  */
 export class FakeAccountServer {
   online = true;
-  /** Like Supabase's "Confirm email" setting: sign-ups get no session until confirmed. */
-  requireConfirmation = false;
   calls: string[] = [];
   private seq = 0;
   private users = new Map<string, string>(); // email → id
@@ -22,6 +20,15 @@ export class FakeAccountServer {
   private refresh = new Map<string, string>(); // refresh token → user id
   private tokenCount = 0;
   readonly items = new Map<string, Map<string, PulledItem>>(); // user id → "kind:key" → item
+
+  /** Adds an account, as the owner does in the Supabase dashboard (Authentication → Users → Add user). */
+  addUser(email: string, password: string): string {
+    const e = email.trim().toLowerCase();
+    const id = this.users.get(e) ?? crypto.randomUUID();
+    this.users.set(e, id);
+    this.passwords.set(e, password);
+    return id;
+  }
 
   /** Makes every access token stop working (as if they had run out). */
   expireAccessTokens(): void {
@@ -53,24 +60,10 @@ export class FakeAccountServer {
     return this.access.get(auth.replace(/^Bearer /, '')) ?? null;
   }
 
-  /** Answers one request. `path` is what follows the host, e.g. `/auth/v1/otp`. */
+  /** Answers one request. `path` is what follows the host, e.g. `/auth/v1/logout`. */
   handle(path: string, headers: Record<string, string>, body: unknown): Reply {
     this.calls.push((path.split('?')[0] ?? path).replace(/^\/(auth|rest)\/v1\/(rpc\/)?/, ''));
     const b = (body ?? {}) as Record<string, string | undefined>;
-    if (path.startsWith('/auth/v1/signup')) {
-      const email = (b.email ?? '').toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        return { status: 422, body: { error_code: 'validation_failed', msg: 'Unable to validate email address' } };
-      if ((b.password ?? '').length < 8)
-        return { status: 422, body: { error_code: 'weak_password', msg: 'Password should be at least 8 characters.' } };
-      if (this.users.has(email))
-        return { status: 422, body: { error_code: 'user_already_registered', msg: 'User already registered' } };
-      const id = crypto.randomUUID();
-      this.users.set(email, id);
-      this.passwords.set(email, b.password ?? '');
-      if (this.requireConfirmation) return { status: 200, body: { id, email } };
-      return this.newSession(id, email);
-    }
     if (path.startsWith('/auth/v1/token') && path.includes('grant_type=password')) {
       const email = (b.email ?? '').toLowerCase();
       if (!this.users.has(email) || this.passwords.get(email) !== b.password)
