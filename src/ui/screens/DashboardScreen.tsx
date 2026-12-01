@@ -1,24 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useProfile } from '../../data/hooks';
-import { type DashPeriod, periodWindow, previousWindow } from '../../data/periods';
 import { type DashFilters, type DashRow, type GameKey, GAME_LABELS, dashboard } from '../../engine';
 import type { FinishRule } from '../../engine';
 import { Header } from '../components/Header';
-import { Segmented } from '../components/Segmented';
 import { Sparkline, TrendChart } from '../dashboard/TrendChart';
+import { PeriodControls, usePeriod, windowLabel } from '../dashboard/period';
 import { StatsNav } from '../dashboard/StatsNav';
 import { useStatsPlayer } from '../dashboard/useStatsPlayer';
 import styles from '../dashboard/dashboard.module.css';
 import ui from '../ui.module.css';
 import { formatStat } from './ProfileScreen';
-
-const PERIODS: { value: DashPeriod; label: string }[] = [
-  { value: 'month', label: 'Month' },
-  { value: 'year', label: 'Year' },
-  { value: 'all', label: 'All time' },
-  { value: 'custom', label: 'Dates' },
-];
 
 const FINISH: { value: FinishRule | ''; label: string }[] = [
   { value: '', label: 'Any finish' },
@@ -26,26 +18,6 @@ const FINISH: { value: FinishRule | ''; label: string }[] = [
   { value: 'master', label: 'Master out' },
   { value: 'straight', label: 'Straight out' },
 ];
-
-const monthName = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-const dayName = (ms: number) =>
-  new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-/** 2026-06-03 for an <input type="date">, in local time. */
-const toInput = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const fromInput = (v: string): number | null => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : null;
-};
-
-function windowLabel(period: DashPeriod, w: { from: number; to: number }): string {
-  if (period === 'all') return 'All time';
-  if (period === 'month') return monthName(w.from);
-  if (period === 'year') return String(new Date(w.from).getFullYear());
-  return `${dayName(w.from)} – ${dayName(w.to - 1)}`;
-}
 
 function change(row: DashRow): { text: string; label: string } | null {
   if (row.value === null || row.previous === null || row.value === row.previous) return null;
@@ -81,20 +53,9 @@ function Eye({ on }: { on: boolean }) {
 export function DashboardScreen() {
   const { params, update, players, playerId, loading } = useStatsPlayer();
   const data = useProfile(playerId);
-  // The clock is read once, when the screen opens, so the windows are steady while it is on screen.
-  const [now] = useState(() => Date.now());
-
-  const period = (['month', 'year', 'all', 'custom'] as const).find((p) => p === params.get('per')) ?? 'month';
-  const offset = Math.min(0, Number(params.get('o')) || 0);
-  const custom = useMemo(() => {
-    const from = fromInput(params.get('from') ?? '');
-    const to = fromInput(params.get('to') ?? '');
-    return from !== null && to !== null && to >= from ? { from, to: to + 86_400_000 } : undefined;
-  }, [params]);
+  const { now, period, offset, win, prev, label: periodText } = usePeriod(params);
 
   const games = useMemo(() => data?.entries.map((e) => e.game) ?? [], [data]);
-  const win = useMemo(() => periodWindow(period, offset, now, custom), [period, offset, now, custom]);
-  const prev = useMemo(() => previousWindow(period, offset, now, custom), [period, offset, now, custom]);
 
   const startRaw = Number(params.get('sc'));
   const finishRaw = FINISH.find((f) => f.value !== '' && f.value === params.get('fr'))?.value ?? null;
@@ -138,7 +99,6 @@ export function DashboardScreen() {
 
   const o = d.record;
   const total = o.wins + o.losses + o.draws;
-  const periodText = windowLabel(period, win);
 
   return (
     <>
@@ -215,61 +175,16 @@ export function DashboardScreen() {
             </label>
           </div>
         )}
-        <Segmented<DashPeriod>
-          label="Period"
-          value={period}
-          options={PERIODS}
-          onChange={(v) => update({ per: v, o: null })}
+        <PeriodControls
+          params={params}
+          update={update}
+          now={now}
+          period={period}
+          offset={offset}
+          win={win}
+          label={periodText}
+          earliest={earliest}
         />
-        {(period === 'month' || period === 'year') && (
-          <div className={styles.stepper}>
-            <button
-              type="button"
-              aria-label={period === 'month' ? 'Previous month' : 'Previous year'}
-              disabled={win.from <= earliest}
-              onClick={() => update({ o: String(offset - 1) })}
-            >
-              ‹
-            </button>
-            <span className={styles.stepperLabel} data-testid="period-label">
-              {periodText}
-            </span>
-            <button
-              type="button"
-              aria-label={period === 'month' ? 'Next month' : 'Next year'}
-              disabled={offset >= 0}
-              onClick={() => update({ o: String(offset + 1) })}
-            >
-              ›
-            </button>
-          </div>
-        )}
-        {period === 'custom' && (
-          <div className={styles.dates}>
-            <label className={styles.field}>
-              <span className={ui.label}>From</span>
-              <input
-                type="date"
-                className={styles.select}
-                value={params.get('from') ?? toInput(now - 30 * 86_400_000)}
-                max={params.get('to') ?? toInput(now)}
-                onChange={(e) => update({ from: e.target.value, to: params.get('to') ?? toInput(now) })}
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={ui.label}>To</span>
-              <input
-                type="date"
-                className={styles.select}
-                value={params.get('to') ?? toInput(now)}
-                min={params.get('from') ?? undefined}
-                onChange={(e) =>
-                  update({ to: e.target.value, from: params.get('from') ?? toInput(now - 30 * 86_400_000) })
-                }
-              />
-            </label>
-          </div>
-        )}
       </section>
 
       {kinds.available.length === 0 ? (

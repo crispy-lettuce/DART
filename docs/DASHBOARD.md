@@ -4,7 +4,7 @@
 
 ## What it does
 
-The Stats tab has four pages, linked at the top: **Dashboard**, **Records**, **Matches** (the old list of every match) and **Compare**.
+The Stats tab has five pages, linked at the top: **Dashboard**, **Records**, **Heatmap**, **Matches** (the old list of every match) and **Compare**.
 
 **Dashboard**
 - **Whose:** a Player dropdown. It starts on the person signed in on this device, else the first player. The address keeps the choice, so a view can be bookmarked or sent.
@@ -18,12 +18,20 @@ The Stats tab has four pages, linked at the top: **Dashboard**, **Records**, **M
 
 **Records:** personal bests over all time, by game, each with its date and a link to the match: X01 highest match average, best leg, highest checkout, highest score, most 180s in a match, and a 9-darter (a 501 leg won in nine darts); Cricket and Tactics best MPR, best leg, most 9-mark rounds; the best result in each practice game and Killer.
 
+**Heatmap:** where a player's darts have landed, over every finished match in the chosen period and kind of game (or all games).
+- Only darts entered on the **dartboard** have a position, in every game that has the board (X01, Cricket, the practice games, Killer). Darts entered with the grid or keypad, and the misses Submit adds for darts not entered, have none, and Score training has none. The page says so when there is nothing to show.
+- The picture is a smoothed density: each dart lights the board around it, so a cluster glows and a stray dart stays faint. *Show each dart* adds a dot per dart (on by default up to 150 darts).
+- Under it: how many darts, from how many matches, the most-hit segments (T20, S19…) and how many missed the board or scored nothing.
+- In a team match each member has only their own darts.
+- Player and Game as on the dashboard, and the same period controls (Month, Year, All time, Dates), kept in the address.
+
 ## How it works
 
 - `src/engine/dashboard.ts` is pure: `dashboard(player, games, filters, window, previousWindow)` and `personalRecords(player, games)`. Every figure comes from `buildProfile` (one match at a time for the trend points, all the period's matches for the period figure), so a number here is the number on the player's profile: statistics are added up from raw totals, never averages of averages. Tests: `src/engine/dashboard.test.ts` ([DB3]–[DB8]).
 - `src/data/periods.ts` turns Month, Year or Dates into a time window in local time (the engine has no clock). Tests: [DB1], [DB2].
 - `src/ui/dashboard/chart.ts` holds the chart arithmetic (axis ticks on round numbers, whole numbers for counts, never below zero for figures that can't be); `TrendChart.tsx` draws it as SVG using the app's colours, so it follows the Day and Night themes.
-- Screens: `DashboardScreen.tsx`, `RecordsScreen.tsx`, `StatsNav.tsx`. Browser tests: `tests/e2e/dashboard.spec.ts`.
+- `src/engine/heat.ts` is pure too: `dartSpots` (a player's positioned darts in any finished game), `heatCells` (the smoothed density on a 6 mm grid, 12 mm reach) and `summariseSpots`. Tests: [HM1]–[HM6].
+- Screens: `DashboardScreen.tsx`, `RecordsScreen.tsx`, `HeatmapScreen.tsx`, `StatsNav.tsx`; the period controls are shared (`ui/dashboard/period.tsx`). Browser tests: `tests/e2e/dashboard.spec.ts`.
 
 ## Design choices
 
@@ -33,4 +41,4 @@ The Stats tab has four pages, linked at the top: **Dashboard**, **Records**, **M
 
 ## Not yet
 
-Heatmaps across games (each match report has its own), the spec's Party tab, filter chips, and a Checkout-mode filter beyond finish rule. Teams are counted by their members' own statistics.
+The spec's Party tab, filter chips, and a checkout-mode filter beyond finish rule. A heatmap per target (for example only darts thrown at T20) and a heatmap of unfinished matches are possible follow-ups. Teams are counted by their members' own statistics.

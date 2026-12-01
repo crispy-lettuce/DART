@@ -11,6 +11,7 @@ import { ProfileScreen } from '../ui/screens/ProfileScreen';
 import { PeopleScreen } from '../ui/screens/PeopleScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
 import { DashboardScreen } from '../ui/screens/DashboardScreen';
+import { HeatmapScreen } from '../ui/screens/HeatmapScreen';
 import { RecordsScreen } from '../ui/screens/RecordsScreen';
 import { HistoryScreen } from '../ui/history/HistoryScreen';
 import { MatchReport } from '../ui/history/MatchReport';
@@ -43,6 +44,7 @@ const router = createHashRouter([
       { path: 'stats', element: <DashboardScreen /> },
       { path: 'stats/matches', element: <HistoryScreen /> },
       { path: 'stats/records', element: <RecordsScreen /> },
+      { path: 'stats/heatmap', element: <HeatmapScreen /> },
       { path: 'stats/compare', element: <CompareScreen /> },
       { path: 'stats/:id', element: <MatchReport /> },
       { path: 'more', element: <MoreScreen /> },

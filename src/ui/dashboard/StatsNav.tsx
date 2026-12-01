@@ -4,11 +4,12 @@ import styles from './dashboard.module.css';
 const LINKS = [
   { to: '/stats', label: 'Dashboard', end: true },
   { to: '/stats/records', label: 'Records', end: false },
+  { to: '/stats/heatmap', label: 'Heatmap', end: false },
   { to: '/stats/matches', label: 'Matches', end: false },
   { to: '/stats/compare', label: 'Compare', end: false },
 ];
 
-/** The four pages of the Stats tab. */
+/** The pages of the Stats tab. */
 export function StatsNav() {
   return (
     <nav aria-label="Stats pages" className={styles.nav}>
