@@ -27,4 +27,4 @@ The match report has a **Heatmap** section when any dart has a position: the boa
 ## Not done yet
 
 - Keyboard and screen-reader users should use the grid; the board is pointer-only.
-- Heatmaps across many matches arrive with the stats dashboard (phase 5).
+- Heatmaps across many matches are on Stats → Heatmap (`docs/DASHBOARD.md`).
