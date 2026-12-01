@@ -172,4 +172,66 @@ test.describe('people and sign-in', () => {
     await row.getByRole('button', { name: 'Sync now' }).click();
     await expect(row.getByRole('status')).toContainText('Synced');
   });
+
+  test('members with accounts can be picked when adding players, and the match reaches their account', async ({
+    page,
+  }) => {
+    const server = new FakeAccountServer();
+    await wire(page, server);
+    // Sam set up their player on their own phone; Chris has an account but never opened DART.
+    const sam = server.addUser('sam@example.com', PASSWORD);
+    const tok = (
+      server.handle('/auth/v1/token?grant_type=password', {}, { email: 'sam@example.com', password: PASSWORD })
+        .body as { access_token: string }
+    ).access_token;
+    const samPlayer = { id: 'sam-player', name: 'Sam', archived: false, createdAt: 1, updatedAt: 1, userId: sam };
+    server.handle(
+      '/rest/v1/rpc/acct_push',
+      { authorization: `Bearer ${tok}` },
+      { p_items: [{ kind: 'player', key: samPlayer.id, data: samPlayer, ts: 1 }] },
+    );
+    const chris = server.addUser('chris@example.com', PASSWORD);
+
+    // Only Alex signs in on this device.
+    server.addUser('alex@example.com', PASSWORD);
+    await signIn(page, 'alex@example.com');
+    await page.getByLabel('Your name').fill('Alex');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('list', { name: 'People on this device' })).toContainText('Alex');
+
+    await page.goto('./#/play/practice/doubles');
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    const others = page.getByRole('list', { name: 'Other members' });
+    await expect(others.getByRole('button', { name: /^Sam/ })).toBeVisible();
+    await expect(others.getByRole('button', { name: /chris@example\.com/ })).toContainText('not set up yet');
+
+    // A member never set up is named here.
+    await others.getByRole('button', { name: /chris@example\.com/ }).click();
+    await expect(page.getByRole('heading', { name: 'Who is this?' })).toBeVisible();
+    await page.getByLabel('Their name').fill('Chris');
+    await page.getByRole('button', { name: 'Save player' }).click();
+    await expect(page.getByRole('heading', { name: 'Who is this?' })).toHaveCount(0);
+    await expect.poll(() => server.playerOf(chris)?.name, { timeout: 20_000 }).toBe('Chris');
+    await page.getByRole('button', { name: 'Remove Chris' }).click();
+
+    // Alex (signed in here) and Sam (a member) play a match.
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByRole('list', { name: 'Players' }).getByRole('button', { name: /^Alex/ }).click();
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByRole('list', { name: 'Other members' }).getByRole('button', { name: /^Sam/ }).click();
+    await page.getByRole('group', { name: 'Doubles' }).getByText('Choose').click();
+    for (let n = 1; n <= 20; n++)
+      if (n !== 5) await page.getByRole('button', { name: `Double ${n}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Bull', exact: true }).click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await page.getByRole('button', { name: 'Double', exact: true }).click();
+    await page.getByRole('button', { name: 'Double 5', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Miss', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(page.getByRole('heading', { name: 'Alex wins' })).toBeVisible();
+
+    const samGames = () => [...(server.items.get(sam)?.keys() ?? [])].filter((k) => k.startsWith('game:')).length;
+    await expect.poll(samGames, { timeout: 20_000 }).toBe(1);
+  });
 });

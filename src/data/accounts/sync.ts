@@ -25,6 +25,14 @@ export interface AccountSyncer {
   signIn(email: string, password: string): Promise<{ account: AccountRecord; needsPerson: boolean }>;
   /** Says which local player is this person. */
   linkPerson(userId: string, choice: PersonChoice): Promise<void>;
+  /** Fetches everyone with an account (needs someone signed in on this device). */
+  refreshMembers(): Promise<void>;
+  /**
+   * Brings a member onto this device as a player, so they can be picked for a match and their
+   * matches reach their account. A member who has never been set up needs `choice`: an
+   * unlinked player already here, or a new name.
+   */
+  addMember(userId: string, choice?: PersonChoice): Promise<PlayerRecord>;
   /** Stops syncing for this person on this device. Their data stays here and in their account. */
   signOut(userId: string): Promise<void>;
   /** Deletes the account and everything stored under it. The player and matches stay on this device. */
@@ -102,15 +110,14 @@ export function createAccountSyncer(
     });
   }
 
-  /** What this person's account is missing: their player, and their matches and the events after what was sent. */
-  async function pendingFor(acct: AccountRecord): Promise<Pending[]> {
-    const playerId = acct.playerId;
+  /** What an account is missing: its player, and their matches and the events after what was sent. */
+  async function pendingFor(userId: string, playerId: string | null, withPlayer = true): Promise<Pending[]> {
     if (!playerId) return [];
     const out: Pending[] = [];
     const player = await db.players.get(playerId);
-    if (player) {
+    if (player && withPlayer) {
       const ts = player.updatedAt ?? player.createdAt;
-      const id = pid(acct.userId, 'player', playerId);
+      const id = pid(userId, 'player', playerId);
       const m = await db.acctPushed.get(id);
       if (!m || ts > m.ts) out.push({ item: { kind: 'player', key: playerId, data: player, ts }, mark: { id, ts } });
     }
@@ -118,7 +125,7 @@ export function createAccountSyncer(
       g.participants.some((p) => p.members.some((member) => member.id === playerId)),
     );
     for (const g of games) {
-      const id = pid(acct.userId, 'game', g.id);
+      const id = pid(userId, 'game', g.id);
       const m = await db.acctPushed.get(id);
       if (!m || g.updatedAt > m.ts) {
         out.push({ item: { kind: 'game', key: g.id, data: g, ts: g.updatedAt }, mark: { id, ts: g.updatedAt } });
@@ -143,7 +150,7 @@ export function createAccountSyncer(
   }
 
   async function pushAll(acct: AccountRecord): Promise<void> {
-    const pending = await pendingFor(acct);
+    const pending = await pendingFor(acct.userId, acct.playerId);
     for (let i = 0; i < pending.length; i += BATCH) {
       const batch = pending.slice(i, i + BATCH);
       await withToken(acct.userId, (t) =>
@@ -153,6 +160,74 @@ export function createAccountSyncer(
         ),
       );
       await putMarks(batch.map((p) => p.mark));
+    }
+  }
+
+  /** Someone signed in here, whose token can be used for member-wide calls. */
+  async function anySignedIn(): Promise<string | null> {
+    return (await db.accounts.orderBy('addedAt').toArray()).find((a) => a.session)?.userId ?? null;
+  }
+
+  /**
+   * Sends matches to the accounts of members who played here but aren't signed in here,
+   * using the token of someone who is. Their account checks the player is theirs.
+   */
+  async function pushForMembers(): Promise<void> {
+    const via = await anySignedIn();
+    if (!via) return;
+    const signedInHere = new Set((await db.accounts.toArray()).filter((a) => a.session).map((a) => a.userId));
+    const members = new Map((await db.members.toArray()).map((m) => [m.userId, m]));
+    const players = (await db.players.toArray()).filter(
+      (p) => p.userId !== undefined && !signedInHere.has(p.userId) && members.has(p.userId),
+    );
+    for (const p of players) {
+      const owner = p.userId as string;
+      const theirs = members.get(owner)?.player;
+      // If their account already has a different player, don't offer this one; matches still go.
+      const pending = await pendingFor(owner, p.id, !theirs || theirs.id === p.id);
+      for (let i = 0; i < pending.length; i += BATCH) {
+        const batch = pending.slice(i, i + BATCH);
+        await withToken(via, (t) =>
+          remote.pushFor(
+            t,
+            owner,
+            batch.map((x) => x.item),
+          ),
+        );
+        await putMarks(batch.map((x) => x.mark));
+      }
+    }
+  }
+
+  async function refreshMembers(): Promise<void> {
+    const via = await anySignedIn();
+    if (!via) return;
+    const list = await withToken(via, (t) => remote.members(t));
+    const ids = new Set(list.map((m) => m.userId));
+    await db.transaction('rw', db.members, db.players, db.accounts, db.outbox, async () => {
+      await db.members.clear();
+      await db.members.bulkPut(list);
+      // A member whose account has been deleted: their player stays here, no longer linked.
+      const here = new Set((await db.accounts.toArray()).map((a) => a.userId));
+      for (const p of await db.players.toArray()) {
+        if (p.userId === undefined || ids.has(p.userId) || here.has(p.userId)) continue;
+        const unlinked: PlayerRecord = { ...p, updatedAt: now() };
+        delete unlinked.userId;
+        await db.players.put(unlinked);
+        await markDirty(db, [{ kind: 'player', key: p.id }]);
+      }
+    });
+  }
+
+  let membersFailed = false;
+  async function syncMembers(): Promise<void> {
+    try {
+      await refreshMembers();
+      await pushForMembers();
+      membersFailed = false;
+    } catch {
+      membersFailed = true; // tried again with the next sync
+      for (const f of [...subs]) f();
     }
   }
 
@@ -283,7 +358,7 @@ export function createAccountSyncer(
 
   return {
     getStatus: (userId) => statuses.get(userId) ?? IDLE,
-    needsRetry: () => [...statuses.values()].some((s) => s.phase === 'offline' || s.phase === 'error'),
+    needsRetry: () => membersFailed || [...statuses.values()].some((s) => s.phase === 'offline' || s.phase === 'error'),
     subscribe(fn) {
       subs.add(fn);
       return () => subs.delete(fn);
@@ -313,8 +388,9 @@ export function createAccountSyncer(
       const acct = await db.accounts.get(userId);
       if (!acct) return;
       await withToken(userId, (t) => remote.deleteAccount(t));
-      await db.transaction('rw', db.accounts, db.acctPushed, db.players, db.outbox, async () => {
+      await db.transaction('rw', db.accounts, db.acctPushed, db.players, db.outbox, db.members, async () => {
         await db.accounts.delete(userId);
+        await db.members.delete(userId);
         const marks = (await db.acctPushed.toCollection().primaryKeys()).filter((k) => k.startsWith(`${userId}|`));
         await db.acctPushed.bulkDelete(marks);
         if (acct.playerId) {
@@ -334,6 +410,45 @@ export function createAccountSyncer(
     async syncAll() {
       const accounts = await db.accounts.toArray();
       await Promise.all(accounts.filter((a) => a.session).map((a) => syncAccount(a.userId)));
+      await syncMembers();
+    },
+    refreshMembers,
+    async addMember(userId, choice) {
+      const existing = (await db.players.toArray()).find((p) => p.userId === userId);
+      if (existing) return existing;
+      const member = await db.members.get(userId);
+      if (!member) throw new Error('That person is not a member');
+      if (member.player) {
+        const p = member.player;
+        await applyPulled(db, [{ kind: 'player', key: p.id, data: p, ts: p.updatedAt ?? p.createdAt, seq: 0 }], true);
+        await putMarks([{ id: pid(userId, 'player', p.id), ts: p.updatedAt ?? p.createdAt }]);
+        const here = await db.players.get(p.id);
+        if (here?.userId === userId) return here;
+        throw new Error('Could not add that person');
+      }
+      if (!choice) throw new Error('Say who this is first');
+      let playerId: string;
+      if ('playerId' in choice) {
+        const p = await db.players.get(choice.playerId);
+        if (!p) throw new Error('No such player');
+        if (p.userId !== undefined) throw new Error('That player is already linked to an account');
+        if ((await db.accounts.toArray()).some((a) => a.playerId === p.id))
+          throw new Error('That player is already someone else on this device');
+        playerId = p.id;
+      } else {
+        const name = cleanName(choice.name);
+        if (!name) throw new Error('Please give a name');
+        playerId = (await addPlayer(db, { name })).id;
+      }
+      let linked: PlayerRecord | undefined;
+      await db.transaction('rw', db.players, db.outbox, async () => {
+        const p = await db.players.get(playerId);
+        if (!p) throw new Error('No such player');
+        linked = { ...p, userId, updatedAt: now() };
+        await db.players.put(linked);
+        await markDirty(db, [{ kind: 'player', key: playerId }]);
+      });
+      return linked as PlayerRecord;
     },
   };
 }

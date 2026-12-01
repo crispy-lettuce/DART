@@ -6,7 +6,7 @@ interface Reply {
 }
 
 /**
- * An in-memory stand-in for the account side of the server (email and password sign-in and the three
+ * An in-memory stand-in for the account side of the server (email and password sign-in and the
  * `acct_*` functions), with the same rules as the real ones. Used by the unit and browser tests.
  * `handle` is the HTTP surface, so the real clients run against it unchanged.
  */
@@ -60,6 +60,36 @@ export class FakeAccountServer {
     return this.access.get(auth.replace(/^Bearer /, '')) ?? null;
   }
 
+  /** The player an account is linked to: the newest player item that names the account. */
+  playerOf(userId: string): { id: string; name: string } | null {
+    const players = [...(this.items.get(userId)?.values() ?? [])]
+      .filter((i) => i.kind === 'player' && (i.data as { userId?: string }).userId === userId)
+      .sort((x, y) => y.seq - x.seq);
+    return (players[0]?.data as { id: string; name: string } | undefined) ?? null;
+  }
+
+  private store(owner: string, items: SyncItem[]): Reply {
+    if (items.length > 500) return { status: 400, body: { message: 'too many items' } };
+    const mine = this.items.get(owner) ?? new Map<string, PulledItem>();
+    this.items.set(owner, mine);
+    let accepted = 0;
+    const conflicts: string[] = [];
+    for (const it of items) {
+      const k = `${it.kind}:${it.key}`;
+      const cur = mine.get(k);
+      if (it.kind === 'event') {
+        if (!cur) {
+          mine.set(k, { ...it, seq: ++this.seq });
+          accepted++;
+        } else if (JSON.stringify(cur.data) !== JSON.stringify(it.data)) conflicts.push(it.key);
+      } else if (!cur || it.ts >= cur.ts) {
+        mine.set(k, { ...it, seq: ++this.seq });
+        accepted++;
+      }
+    }
+    return { status: 200, body: { accepted, conflicts } };
+  }
+
   /** Answers one request. `path` is what follows the host, e.g. `/auth/v1/logout`. */
   handle(path: string, headers: Record<string, string>, body: unknown): Reply {
     this.calls.push((path.split('?')[0] ?? path).replace(/^\/(auth|rest)\/v1\/(rpc\/)?/, ''));
@@ -88,24 +118,29 @@ export class FakeAccountServer {
       const mine = this.items.get(id) ?? new Map<string, PulledItem>();
       this.items.set(id, mine);
       if (path.endsWith('acct_push')) {
-        const items = (body as { p_items?: SyncItem[] } | null)?.p_items ?? [];
-        if (items.length > 500) return { status: 400, body: { message: 'too many items' } };
-        let accepted = 0;
-        const conflicts: string[] = [];
+        return this.store(id, (body as { p_items?: SyncItem[] } | null)?.p_items ?? []);
+      }
+      if (path.endsWith('acct_members')) {
+        const members = [...this.users].map(([email, userId]) => {
+          const player = this.playerOf(userId);
+          return { user_id: userId, player, email: player ? null : email };
+        });
+        return { status: 200, body: members };
+      }
+      if (path.endsWith('acct_push_for')) {
+        const q = body as { p_owner?: string; p_items?: SyncItem[] } | null;
+        const owner = q?.p_owner ?? '';
+        if (![...this.users.values()].includes(owner)) return { status: 400, body: { message: 'no such member' } };
+        const items = q?.p_items ?? [];
+        const current = this.playerOf(owner);
         for (const it of items) {
-          const k = `${it.kind}:${it.key}`;
-          const cur = mine.get(k);
-          if (it.kind === 'event') {
-            if (!cur) {
-              mine.set(k, { ...it, seq: ++this.seq });
-              accepted++;
-            } else if (JSON.stringify(cur.data) !== JSON.stringify(it.data)) conflicts.push(it.key);
-          } else if (!cur || it.ts >= cur.ts) {
-            mine.set(k, { ...it, seq: ++this.seq });
-            accepted++;
+          if (it.kind !== 'player') continue;
+          const d = it.data as { id?: string; userId?: string };
+          if (d.userId !== owner || d.id !== it.key || (current && current.id !== it.key)) {
+            return { status: 403, body: { message: "that is not this member's player" } };
           }
         }
-        return { status: 200, body: { accepted, conflicts } };
+        return this.store(owner, items);
       }
       if (path.endsWith('acct_pull')) {
         const q = body as { p_since?: number; p_limit?: number };

@@ -246,3 +246,132 @@ describe('signing out and deleting', () => {
     expect(players[0]?.userId).toBeUndefined();
   });
 });
+
+describe('members: everyone with an account can be picked on any device', () => {
+  const gameKeys = (server: FakeAccountServer, userId: string) =>
+    [...(server.items.get(userId)?.keys() ?? [])].filter((k) => k.startsWith('game:'));
+
+  test('nothing is fetched until someone is signed in here', async () => {
+    const server = new FakeAccountServer();
+    server.addUser('a@example.com', PW);
+    const { db, syncer } = device(server);
+    await syncer.refreshMembers();
+    expect(server.calls).toEqual([]);
+    expect(await db.members.count()).toBe(0);
+  });
+
+  test('the list has every member; one with no player yet shows by email only', async () => {
+    const server = new FakeAccountServer();
+    const { db, syncer } = device(server);
+    const acc = (await join(server, syncer, 'a@example.com')).account;
+    await syncer.linkPerson(acc.userId, { name: 'Alex' });
+    const sam = server.addUser('sam@example.com', PW);
+    await syncer.refreshMembers();
+    const members = await db.members.toArray();
+    expect(members).toHaveLength(2);
+    expect(members.find((m) => m.userId === acc.userId)).toMatchObject({ player: { name: 'Alex' }, email: null });
+    expect(members.find((m) => m.userId === sam)).toMatchObject({ player: null, email: 'sam@example.com' });
+  });
+
+  test('a member set up elsewhere is picked here, and the match reaches their account', async () => {
+    const server = new FakeAccountServer();
+    // Sam set up their player on their own phone.
+    const phone = device(server);
+    const samAcc = (await join(server, phone.syncer, 'sam@example.com')).account;
+    await phone.syncer.linkPerson(samAcc.userId, { name: 'Sam' });
+
+    // On the tablet only Alex is signed in.
+    const tablet = device(server);
+    const alexAcc = (await join(server, tablet.syncer, 'alex@example.com')).account;
+    await tablet.syncer.linkPerson(alexAcc.userId, { name: 'Alex' });
+    await tablet.syncer.refreshMembers();
+    const sam = await tablet.syncer.addMember(samAcc.userId);
+    const samId = (await phone.db.accounts.get(samAcc.userId))?.playerId;
+    expect(sam).toMatchObject({ name: 'Sam', userId: samAcc.userId, id: samId });
+    expect(await tablet.syncer.addMember(samAcc.userId)).toMatchObject({ id: sam.id }); // no duplicate
+
+    const alexId = (await tablet.db.accounts.get(alexAcc.userId))?.playerId as string;
+    const game = await createGame(tablet.db, setup(alexId, sam.id));
+    await tablet.syncer.syncAll();
+    expect(gameKeys(server, alexAcc.userId)).toContain(`game:${game.id}`);
+    expect(gameKeys(server, samAcc.userId)).toContain(`game:${game.id}`);
+    expect([...(server.items.get(samAcc.userId)?.keys() ?? [])].some((k) => k.startsWith('event:'))).toBe(true);
+
+    // Sam's phone gets the match.
+    await phone.syncer.syncAll();
+    expect(await phone.db.games.get(game.id)).toBeTruthy();
+  });
+
+  test('a member never set up is named here; when they sign in later they are already that player', async () => {
+    const server = new FakeAccountServer();
+    const tablet = device(server);
+    const alexAcc = (await join(server, tablet.syncer, 'alex@example.com')).account;
+    await tablet.syncer.linkPerson(alexAcc.userId, { name: 'Alex' });
+    const chris = server.addUser('chris@example.com', PW);
+    await tablet.syncer.refreshMembers();
+    await expect(tablet.syncer.addMember(chris)).rejects.toThrow();
+    const p = await tablet.syncer.addMember(chris, { name: 'Chris' });
+    expect(p).toMatchObject({ name: 'Chris', userId: chris });
+
+    const alexId = (await tablet.db.accounts.get(alexAcc.userId))?.playerId as string;
+    const game = await createGame(tablet.db, setup(alexId, p.id));
+    await tablet.syncer.syncAll();
+    expect(server.playerOf(chris)).toMatchObject({ id: p.id, name: 'Chris' });
+    expect(gameKeys(server, chris)).toContain(`game:${game.id}`);
+
+    const phone = device(server);
+    const r = await phone.syncer.signIn('chris@example.com', PW);
+    expect(r.needsPerson).toBe(false);
+    expect(r.account.playerId).toBe(p.id);
+    expect(await phone.db.games.get(game.id)).toBeTruthy();
+  });
+
+  test('a member can be an existing player here; their past matches go to their account', async () => {
+    const server = new FakeAccountServer();
+    const tablet = device(server);
+    const old = await addPlayer(tablet.db, { name: 'Chris' });
+    const past = await createGame(tablet.db, setup(old.id));
+    await join(server, tablet.syncer, 'alex@example.com');
+    const chris = server.addUser('chris@example.com', PW);
+    await tablet.syncer.refreshMembers();
+    const p = await tablet.syncer.addMember(chris, { playerId: old.id });
+    expect(p).toMatchObject({ id: old.id, userId: chris });
+    await tablet.syncer.syncAll();
+    expect(gameKeys(server, chris)).toContain(`game:${past.id}`);
+  });
+
+  test("another member's player can't be replaced", async () => {
+    const server = new FakeAccountServer();
+    const phone = device(server);
+    const sam = (await join(server, phone.syncer, 'sam@example.com')).account;
+    await phone.syncer.linkPerson(sam.userId, { name: 'Sam' });
+    const tablet = device(server);
+    const alex = (await join(server, tablet.syncer, 'alex@example.com')).account;
+    const token = (await tablet.db.accounts.get(alex.userId))?.session?.accessToken ?? '';
+    const r = server.handle(
+      '/rest/v1/rpc/acct_push_for',
+      { authorization: `Bearer ${token}` },
+      {
+        p_owner: sam.userId,
+        p_items: [{ kind: 'player', key: 'other', data: { id: 'other', name: 'X', userId: sam.userId }, ts: 1 }],
+      },
+    );
+    expect(r.status).toBe(403);
+    expect(server.playerOf(sam.userId)).toMatchObject({ name: 'Sam' });
+  });
+
+  test("a deleted member's player stays here, unlinked", async () => {
+    const server = new FakeAccountServer();
+    const phone = device(server);
+    const sam = (await join(server, phone.syncer, 'sam@example.com')).account;
+    await phone.syncer.linkPerson(sam.userId, { name: 'Sam' });
+    const tablet = device(server);
+    await join(server, tablet.syncer, 'alex@example.com');
+    await tablet.syncer.refreshMembers();
+    const p = await tablet.syncer.addMember(sam.userId);
+    await phone.syncer.deleteAccount(sam.userId);
+    await tablet.syncer.refreshMembers();
+    expect((await tablet.db.players.get(p.id))?.userId).toBeUndefined();
+    expect(await tablet.db.members.get(sam.userId)).toBeUndefined();
+  });
+});

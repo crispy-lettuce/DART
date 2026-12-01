@@ -1,3 +1,4 @@
+import type { PlayerRecord } from '../db';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../sync/config';
 import { type PullResult, type PulledItem, RemoteError, type SyncItem } from '../sync/remote';
 
@@ -7,6 +8,10 @@ export interface AccountRemote {
   pull(token: string, since: number, limit?: number): Promise<Pick<PullResult, 'items' | 'maxSeq' | 'more'>>;
   /** Deletes the account and everything stored under it. */
   deleteAccount(token: string): Promise<void>;
+  /** Everyone with an account, and the player each is linked to. */
+  members(token: string): Promise<{ userId: string; player: PlayerRecord | null; email: string | null }[]>;
+  /** Saves items (a match they played, or their player) to another member's account. */
+  pushFor(token: string, owner: string, items: SyncItem[]): Promise<{ accepted: number; conflicts: string[] }>;
 }
 
 async function call(fetchFn: typeof fetch, token: string, fn: string, body: unknown): Promise<unknown> {
@@ -58,6 +63,21 @@ export function createAccountRemote(fetchFn: typeof fetch = (...a) => fetch(...a
     },
     async deleteAccount(token) {
       await call(fetchFn, token, 'acct_delete_account', {});
+    },
+    async members(token) {
+      const r = (await call(fetchFn, token, 'acct_members', {})) as {
+        user_id: string;
+        player: PlayerRecord | null;
+        email: string | null;
+      }[];
+      return r.map((m) => ({ userId: m.user_id, player: m.player ?? null, email: m.email ?? null }));
+    },
+    async pushFor(token, owner, items) {
+      const r = (await call(fetchFn, token, 'acct_push_for', { p_owner: owner, p_items: items })) as {
+        accepted: number;
+        conflicts: string[];
+      };
+      return { accepted: r.accepted, conflicts: r.conflicts };
     },
   };
 }
