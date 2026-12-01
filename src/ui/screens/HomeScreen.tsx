@@ -149,7 +149,7 @@ export function HomeScreen() {
             );
           })}
         </ol>
-        <Link to="/stats" className={ui.button}>
+        <Link to="/stats/matches" className={ui.button}>
           All matches
         </Link>
       </section>

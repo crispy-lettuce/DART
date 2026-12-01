@@ -22,3 +22,4 @@ export * from './practice/randomcheckout';
 export * from './practice/killer';
 export * from './profile';
 export * from './compare';
+export * from './dashboard';

@@ -1,0 +1,36 @@
+# DART – Stats dashboard
+
+1 Dec 2026 · the Stats tab (docs/SPEC.md → Stats). Trends, filters, periods, records and head to head, from finished matches. Builds on player profiles (`src/engine/profile.ts`, shown under More → Players) and comparison (`docs/COMPARE.md`).
+
+## What it does
+
+The Stats tab has four pages, linked at the top: **Dashboard**, **Records**, **Matches** (the old list of every match) and **Compare**.
+
+**Dashboard**
+- **Whose:** a Player dropdown. It starts on the person signed in on this device, else the first player. The address keeps the choice, so a view can be bookmarked or sent.
+- **Which game:** a Game dropdown listing the kinds of game that player has finished (X01, Cricket, each practice game, Killer…).
+- **X01 filters:** Start score (any, or one that was played) and Finish (any, Double, Master or Straight out). They narrow every figure on the page.
+- **Period:** Month, Year, All time or Dates. Month and Year are calendar ones with ‹ › arrows (the arrow back stops at the first match, and you can't go past now). Dates takes a from and a to date, both included.
+- **Results:** a bar of matches won, drawn and lost in the period (just a count for solo practice games).
+- **Trend chart:** one statistic at a time, one dot per match in the order they were played, with a dashed line at the figure for the period before. Press or drag across the chart, or use the arrow keys, to read any match: its figure, date and a link to the match. *Show as table* lists the same figures.
+- **Statistics:** a row per statistic with a small trend line, the figure for the period, how it moved against the period before (▲ or ▼ and by how much, spoken as "up/down … better/worse"), and an eye button that puts it on the chart. "Better" takes account of statistics where fewer is better (darts per leg, best leg, darts to finish…).
+- **Head to head:** the opponents in the period with the record against each, linking to Compare.
+
+**Records:** personal bests over all time, by game, each with its date and a link to the match: X01 highest match average, best leg, highest checkout, highest score, most 180s in a match, and a 9-darter (a 501 leg won in nine darts); Cricket and Tactics best MPR, best leg, most 9-mark rounds; the best result in each practice game and Killer.
+
+## How it works
+
+- `src/engine/dashboard.ts` is pure: `dashboard(player, games, filters, window, previousWindow)` and `personalRecords(player, games)`. Every figure comes from `buildProfile` (one match at a time for the trend points, all the period's matches for the period figure), so a number here is the number on the player's profile: statistics are added up from raw totals, never averages of averages. Tests: `src/engine/dashboard.test.ts` ([DB3]–[DB8]).
+- `src/data/periods.ts` turns Month, Year or Dates into a time window in local time (the engine has no clock). Tests: [DB1], [DB2].
+- `src/ui/dashboard/chart.ts` holds the chart arithmetic (axis ticks on round numbers, whole numbers for counts, never below zero for figures that can't be); `TrendChart.tsx` draws it as SVG using the app's colours, so it follows the Day and Night themes.
+- Screens: `DashboardScreen.tsx`, `RecordsScreen.tsx`, `StatsNav.tsx`. Browser tests: `tests/e2e/dashboard.spec.ts`.
+
+## Design choices
+
+- **One statistic on the chart at a time.** The eye button moves the chart to another statistic rather than overlaying several: statistics have different units, and two scales on one chart mislead.
+- **Matches are spaced evenly, not by date.** Several matches on one day would sit on top of each other on a time axis. The first and last dates are shown at the ends.
+- **No red or green for better and worse.** The signal red marks the selected point and row only; changes are shown by ▲ ▼ and in words.
+
+## Not yet
+
+Heatmaps across games (each match report has its own), the spec's Party tab, filter chips, and a Checkout-mode filter beyond finish rule. Teams are counted by their members' own statistics.

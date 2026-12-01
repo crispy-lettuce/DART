@@ -99,7 +99,7 @@ test("Bob's 27 ends when the total goes below zero, then shows the result and th
   await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('row', { name: /Final score/ })).toContainText('-3');
   await page.getByRole('button', { name: 'Home' }).click();
-  await page.goto('./#/stats');
+  await page.goto('./#/stats/matches');
   await page.getByRole('link', { name: /Bob's 27/ }).click();
   await expect(page.getByRole('heading', { name: 'Scoresheet' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Edit visit/ })).toHaveCount(0);
@@ -186,7 +186,7 @@ test('121 Checkout: finish and the target goes up, a bust, a failed attempt, the
   await expect(page.getByRole('dialog').getByRole('row', { name: /Highest target/ })).toContainText('121');
   await page.getByRole('button', { name: 'Home' }).click();
 
-  await page.goto('./#/stats');
+  await page.goto('./#/stats/matches');
   await page.getByRole('link', { name: /121 Checkout/ }).click();
   await expect(page.getByRole('heading', { name: 'Attempts' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'T20 T11 D14' })).toBeVisible();
@@ -302,7 +302,7 @@ test('Score training: type visit totals, impossible totals are refused, the draf
   await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('row', { name: /Average/ })).toContainText('80.0');
   await page.getByRole('button', { name: 'Home' }).click();
-  await page.goto('./#/stats');
+  await page.goto('./#/stats/matches');
   await page.getByRole('link', { name: /Score training/ }).click();
   await expect(page.getByRole('heading', { name: 'Visits' })).toBeVisible();
   await expect(page.getByRole('table').last().getByRole('cell', { name: '100' })).toBeVisible();
@@ -338,7 +338,7 @@ test('Random Checkout: a dealt finish is taken for points; the bracket and route
   await expect(page.getByRole('heading', { name: /Alex finishes/ })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('row', { name: /Points/ })).toContainText('1');
   await page.getByRole('button', { name: 'Home' }).click();
-  await page.goto('./#/stats');
+  await page.goto('./#/stats/matches');
   await page.getByRole('link', { name: /Random Checkout/ }).click();
   await expect(page.getByRole('heading', { name: 'Attempts', exact: true })).toBeVisible();
 });
@@ -389,7 +389,7 @@ test('Killer: choose numbers, become a Killer, take lives, and win', async ({ pa
   await expect(page.getByRole('heading', { name: /Alex wins/ })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('row', { name: /Kills/ })).toContainText('2');
   await page.getByRole('button', { name: 'Home' }).click();
-  await page.goto('./#/stats');
+  await page.goto('./#/stats/matches');
   await page.getByRole('link', { name: /Alex v Sam v Jo/ }).click();
   await expect(page.getByRole('heading', { name: 'Scoresheet' })).toBeVisible();
 });

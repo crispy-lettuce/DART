@@ -498,6 +498,7 @@ test.describe('history and the scoresheet', () => {
     await page.getByRole('button', { name: 'Leave game' }).click();
 
     await page.getByRole('link', { name: 'Stats' }).click();
+    await page.getByRole('link', { name: 'Matches' }).click();
     const row = page.getByRole('link', { name: /Alex v Sam/ });
     await expect(row).toContainText('In progress');
     await row.click();
@@ -667,6 +668,7 @@ test.describe('tap the board', () => {
     // The match report shows where the darts landed.
     await page.getByRole('button', { name: 'Leave game' }).click();
     await page.getByRole('link', { name: 'Stats' }).click();
+    await page.getByRole('link', { name: 'Matches' }).click();
     await page.getByRole('link', { name: /Alex/ }).click();
     await expect(page.getByTestId('heatmap')).toBeVisible();
     await expect(page.getByTestId('heatmap-count')).toContainText('3 darts with a position');

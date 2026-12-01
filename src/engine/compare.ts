@@ -28,6 +28,9 @@ const LOWER_IS_BETTER = new Set([
   'killer:place',
 ]);
 
+/** Is a smaller figure the better one for this statistic of this game? */
+export const isLowerBetter = (key: GameKey, id: string): boolean => LOWER_IS_BETTER.has(`${key}:${id}`);
+
 /** Counts that say how much was played, not how well: shown, but neither side is highlighted. */
 const NEUTRAL = new Set(['atc:finished', 'doubles:finished', 'checkout121:attempts', 'randomcheckout:attempts']);
 

@@ -10,6 +10,8 @@ import { CompareScreen } from '../ui/screens/CompareScreen';
 import { ProfileScreen } from '../ui/screens/ProfileScreen';
 import { PeopleScreen } from '../ui/screens/PeopleScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
+import { DashboardScreen } from '../ui/screens/DashboardScreen';
+import { RecordsScreen } from '../ui/screens/RecordsScreen';
 import { HistoryScreen } from '../ui/history/HistoryScreen';
 import { MatchReport } from '../ui/history/MatchReport';
 import { Placeholder } from '../ui/screens/Placeholder';
@@ -38,7 +40,9 @@ const router = createHashRouter([
         path: 'remote',
         element: <Placeholder title="Remote" text="Play someone on their own board. Coming in a later build." />,
       },
-      { path: 'stats', element: <HistoryScreen /> },
+      { path: 'stats', element: <DashboardScreen /> },
+      { path: 'stats/matches', element: <HistoryScreen /> },
+      { path: 'stats/records', element: <RecordsScreen /> },
       { path: 'stats/compare', element: <CompareScreen /> },
       { path: 'stats/:id', element: <MatchReport /> },
       { path: 'more', element: <MoreScreen /> },

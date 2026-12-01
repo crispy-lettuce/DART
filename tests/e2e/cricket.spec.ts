@@ -79,7 +79,7 @@ test('undo takes back the winning dart; the match is saved and can be resumed an
   await page.getByRole('button', { name: 'Yes, leg won' }).click();
   await page.getByRole('button', { name: 'Home' }).click();
 
-  await page.goto('./#/stats');
+  await page.goto('./#/stats/matches');
   await page.getByRole('link', { name: /Alex v Sam/ }).click();
   await expect(page.getByText('Cricket · No score · Best of 1')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'T20 T19 T18' })).toBeVisible();

@@ -35,7 +35,7 @@ test.describe('compare two players', () => {
     await playAlexVsSam(page);
 
     await page.goto('./#/stats');
-    await page.getByRole('link', { name: 'Compare two players' }).click();
+    await page.getByRole('navigation', { name: 'Stats pages' }).getByRole('link', { name: 'Compare' }).click();
     await expect(page.getByRole('heading', { name: 'Compare players', level: 1 })).toBeVisible();
 
     // Alex and Sam are picked, as Sam is who Alex last played.
