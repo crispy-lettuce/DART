@@ -6,6 +6,7 @@ import { requestPersistentStorage } from '../device/device';
 import { GameScreen } from '../ui/game/GameScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
 import { MoreScreen } from '../ui/screens/MoreScreen';
+import { CompareScreen } from '../ui/screens/CompareScreen';
 import { ProfileScreen } from '../ui/screens/ProfileScreen';
 import { PeopleScreen } from '../ui/screens/PeopleScreen';
 import { PlayersScreen } from '../ui/screens/PlayersScreen';
@@ -38,6 +39,7 @@ const router = createHashRouter([
         element: <Placeholder title="Remote" text="Play someone on their own board. Coming in a later build." />,
       },
       { path: 'stats', element: <HistoryScreen /> },
+      { path: 'stats/compare', element: <CompareScreen /> },
       { path: 'stats/:id', element: <MatchReport /> },
       { path: 'more', element: <MoreScreen /> },
       { path: 'more/people', element: <PeopleScreen /> },

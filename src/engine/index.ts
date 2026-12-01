@@ -21,3 +21,4 @@ export * from './practice/score';
 export * from './practice/randomcheckout';
 export * from './practice/killer';
 export * from './profile';
+export * from './compare';

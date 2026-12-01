@@ -453,3 +453,55 @@ describe('player profiles', () => {
     expect(await loadProfile(db, 'nobody')).toBeUndefined();
   });
 });
+
+describe('comparing two players', () => {
+  let clock = 10_000;
+  async function playDoubles(a: { id: string; name: string }, b: { id: string; name: string }, aWins = true) {
+    const people = [a, b].map((p) => ({ id: p.id, members: [{ id: p.id }] }));
+    const names = { [a.id]: a.name, [b.id]: b.name };
+    const settings = { targets: [5], order: 'ascending', firstStarter: { kind: 'chosen', index: 0 } };
+    clock += 1000; // each game ends later than the last, so "most recent" is unambiguous
+    const g = await createGame(db, { type: 'doubles', settings, participants: people, names } as never, clock);
+    const text = aWins ? 'D5 / M M M /' : 'M M M / D5 /';
+    for (const d of text.split(' ')) {
+      if (d === '/') await appendInput(db, g.id, { kind: 'submit' }, clock);
+      else await appendInput(db, g.id, { kind: 'dart', dart: parseDart(d) }, clock);
+    }
+    return g;
+  }
+
+  test('loads both players and every finished match either was in, once each', async () => {
+    const { loadCompare } = await import('./compare');
+    const alex = await addPlayer(db, { name: 'Alex' });
+    const sam = await addPlayer(db, { name: 'Sam' });
+    const jo = await addPlayer(db, { name: 'Jo' });
+    const g1 = await playDoubles(alex, sam);
+    const g2 = await playDoubles(alex, jo, false);
+    const g3 = await playDoubles(sam, jo);
+    const deleted = await playDoubles(alex, sam);
+    await deleteGame(db, deleted.id);
+
+    const data = (await loadCompare(db, alex.id, sam.id))!;
+    expect([data.a.name, data.b.name]).toEqual(['Alex', 'Sam']);
+    expect(data.games.map((g) => g.id).sort()).toEqual([g1.id, g2.id, g3.id].sort()); // each once, none deleted
+    expect(await loadCompare(db, alex.id, 'nobody')).toBeUndefined();
+  });
+
+  test('the default opponent is whoever they last finished a match against, else the first other player', async () => {
+    const { defaultOpponent } = await import('./compare');
+    const alex = await addPlayer(db, { name: 'Alex' });
+    const sam = await addPlayer(db, { name: 'Sam' });
+    const jo = await addPlayer(db, { name: 'Jo' });
+    expect(await defaultOpponent(db, alex.id)).toBe(jo.id); // nobody played yet: first by name
+    await playDoubles(alex, sam);
+    expect(await defaultOpponent(db, alex.id)).toBe(sam.id);
+    await playDoubles(alex, jo);
+    expect(await defaultOpponent(db, alex.id)).toBe(jo.id); // the most recent
+    expect(await defaultOpponent(db, 'nobody')).toBe(alex.id);
+    const solo = createDb(`test-solo-${n}`);
+    const only = await addPlayer(solo, { name: 'Only' });
+    expect(await defaultOpponent(solo, only.id)).toBeNull();
+    solo.close();
+    await solo.delete();
+  });
+});
