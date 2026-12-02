@@ -6,7 +6,9 @@ import type { GameRecord, MemberRecord, PlayerRecord } from '../../data/db';
 import { addPlayer, cleanName } from '../../data/players';
 import { type PreferredDouble, doubleLabel } from '../components/DoubleSelect';
 import { IconClose, IconDown, IconUp } from '../components/Icons';
+import { isBotId } from '../../engine';
 import { Sheet } from '../components/Sheet';
+import { BotSheet } from './BotSheet';
 import ui from '../ui.module.css';
 import styles from './SetupScreen.module.css';
 
@@ -61,7 +63,16 @@ export function HelpSheet({ card: h, onClose }: { card: HelpCard; onClose: () =>
 }
 
 /** The players of a game: add, reorder and remove. */
-export function PlayerSeats({ seats, setSeats }: { seats: Seat[]; setSeats: (s: Seat[]) => void }) {
+export function PlayerSeats({
+  seats,
+  setSeats,
+  allowBot = false,
+}: {
+  seats: Seat[];
+  setSeats: (s: Seat[]) => void;
+  /** Offer DartBot in the Add sheet (only for games a bot can play). */
+  allowBot?: boolean;
+}) {
   const [adding, setAdding] = useState(false);
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
@@ -82,7 +93,7 @@ export function PlayerSeats({ seats, setSeats }: { seats: Seat[]; setSeats: (s: 
               <span className={`${ui.muted} ${styles.order}`}>{i + 1}</span>
               <span className={styles.seatName}>
                 {s.name}
-                {s.guest && <span className={ui.muted}> · guest</span>}
+                {s.guest && <span className={ui.muted}>{isBotId(s.id) ? ' · bot' : ' · guest'}</span>}
               </span>
               {s.preferredDouble !== undefined && (
                 <span className={`${ui.muted} ${styles.pref}`}>{doubleLabel(s.preferredDouble)}</span>
@@ -127,6 +138,7 @@ export function PlayerSeats({ seats, setSeats }: { seats: Seat[]; setSeats: (s: 
       </section>
       {adding && (
         <AddSheet
+          allowBot={allowBot}
           taken={new Set(seats.map((s) => s.id))}
           onAdd={(seat) => {
             if (seats.length < MAX_SEATS) setSeats([...seats, seat]);
@@ -148,7 +160,17 @@ const seatOf = (p: PlayerRecord): Seat => ({
 
 const problemText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Seat) => void; onClose: () => void }) {
+function AddSheet({
+  taken,
+  onAdd,
+  onClose,
+  allowBot,
+}: {
+  taken: Set<string>;
+  onAdd: (s: Seat) => void;
+  onClose: () => void;
+  allowBot: boolean;
+}) {
   const players = usePlayers();
   const members = useMembers();
   const accounts = useAccounts();
@@ -156,6 +178,7 @@ function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Se
   const [who, setWho] = useState<MemberRecord | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [bot, setBot] = useState(false);
 
   // Fetch the member list fresh each time; the last one fetched shows meanwhile (or offline).
   useEffect(() => {
@@ -179,6 +202,8 @@ function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Se
       .catch((e: unknown) => setProblem(problemText(e)))
       .finally(() => setBusy(false));
   };
+
+  if (bot) return <BotSheet onAdd={onAdd} onBack={() => setBot(false)} />;
 
   if (who) {
     const unlinked = (players ?? []).filter(
@@ -316,6 +341,11 @@ function AddSheet({ taken, onAdd, onClose }: { taken: Set<string>; onAdd: (s: Se
           Guest, this game
         </button>
       </div>
+      {allowBot && (
+        <button type="button" className={ui.button} onClick={() => setBot(true)}>
+          DartBot
+        </button>
+      )}
       <button type="button" className={ui.button} onClick={onClose}>
         Cancel
       </button>

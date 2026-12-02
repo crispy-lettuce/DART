@@ -259,7 +259,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - Engines first, each with its spec checks as tests, then the screens.
 - **Cricket and Tactics (Standard, Cut-throat, No score), with the marks grid as the entry pad, the dartboard, leg and match results, MPR stats and history: done, see `docs/CRICKET.md`.**
 - **Around the Clock, Bob's 27, Doubles training, 121 Checkout, Singles training, Shanghai, Halve It, Score training and Random Checkout: done, so all nine practice games are built; see `docs/PRACTICE.md`.**
-- **Killer: done, see `docs/PRACTICE.md`.** **Compare two players: done, see `docs/COMPARE.md`** (first part of the stats dashboard). **Stats dashboard (trends, filters, periods, records, head to head): done, see `docs/DASHBOARD.md`.** **Heatmaps across games: done (Stats → Heatmap).** Next: DartBot (phase 3), team setup and remote play.
+- **Killer: done, see `docs/PRACTICE.md`.** **Compare two players: done, see `docs/COMPARE.md`** (first part of the stats dashboard). **Stats dashboard (trends, filters, periods, records, head to head): done, see `docs/DASHBOARD.md`.** **Heatmaps across games: done (Stats → Heatmap).** Next: DartBot (phase 3: **X01 done, see `docs/DARTBOT.md`; Cricket and the practice games next**), team setup and remote play.
 - Practice games share one "session" screen pattern with per-game panels.
 - Design first: Option B Killer, practice hub and session screens.
 

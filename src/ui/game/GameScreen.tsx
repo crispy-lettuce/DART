@@ -21,7 +21,9 @@ import { IconBoard, IconClose, IconGrid, IconKeypad, IconSettings, IconStats } f
 import { BoardPad } from '../board/BoardPad';
 import ui from '../ui.module.css';
 import styles from './game.module.css';
+import { BotTurn } from './BotTurn';
 import { DartPad, Keypad } from './pads';
+import { useBotTurn } from './useBotTurn';
 import { DartSlots, LegTable, PhonePlayers, TabletPlayers } from './panels';
 import { LegSummary, MatchResult } from './results';
 import {
@@ -115,6 +117,10 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
   const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
   if (ack !== ackLegs) setAckLegs(ack);
+
+  // A DartBot plays its own turns, one dart at a time, unless something needs attention first.
+  const legSummaryUp = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
+  const botTurn = useBotTurn({ state, send, paused: sheet !== null || legSummaryUp });
 
   useEffect(() => {
     if (!message) return;
@@ -226,6 +232,8 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   const visitFull = locked === null && (hints?.darts.length ?? 0) >= 3;
   const showLegSummary = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
 
+  const botActive = botTurn.bot !== null && !showLegSummary && sheet === null;
+
   const header = (
     <header className={styles.gameHeader}>
       <div className={styles.titles}>
@@ -323,6 +331,10 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
       />
     );
 
+  const botPanel = botTurn.bot && (
+    <BotTurn name={view.active?.name ?? 'DartBot'} darts={hints?.darts ?? []} locked={locked} onSkip={botTurn.skip} />
+  );
+
   return (
     <div className={tablet ? styles.tablet : styles.phone}>
       {header}
@@ -333,15 +345,15 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
             <LegTable leg={state.legs.at(-1)} names={names} />
           </div>
           <div className={styles.tabletRight}>
-            {entry}
-            {pad}
+            {botActive ? botPanel : entry}
+            {botActive ? null : pad}
           </div>
         </div>
       ) : (
         <>
-          <PhonePlayers view={view} compact={mode === 'darts'} />
-          {entry}
-          {pad}
+          <PhonePlayers view={view} compact={mode === 'darts' || botActive} />
+          {botActive ? botPanel : entry}
+          {botActive ? null : pad}
         </>
       )}
 
@@ -356,7 +368,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
           onPick={(i) => void send({ kind: 'starter', participantId: game.participants[i]?.id ?? '' })}
         />
       )}
-      {pendingCheckout && !sheet && (
+      {pendingCheckout && !sheet && !botActive && (
         <GameShotSheet name={view.active?.name ?? ''} onYes={() => void submit()} onUndo={() => void undo()} />
       )}
       {sheet?.kind === 'finish' && (

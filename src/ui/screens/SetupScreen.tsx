@@ -23,6 +23,7 @@ import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
 import styles from './SetupScreen.module.css';
+import { isBotId } from '../../engine';
 import { Group, HelpSheet, type HelpCard, InProgressSheet, PlayerSeats, type Seat, randomIndex } from './setupParts';
 
 type StartPreset = '301' | '501' | '701' | 'custom';
@@ -131,7 +132,8 @@ export function SetupScreen() {
   const startScore = preset === 'custom' ? custom : Number(preset);
   const customValid = Number.isInteger(custom) && custom >= START_SCORE_MIN && custom <= START_SCORE_MAX;
   const format: MatchFormat = sets ? { sets, legs } : { legs };
-  const canStart = seats.length > 0 && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
+  const botsOk = kind === 'x01' || !seats.some((s) => isBotId(s.id));
+  const canStart = seats.length > 0 && botsOk && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
 
   const start = async () => {
     if (!canStart) return;
@@ -213,7 +215,12 @@ export function SetupScreen() {
         </Link>
       </section>
 
-      <PlayerSeats seats={seats} setSeats={setSeats} />
+      <PlayerSeats seats={seats} setSeats={setSeats} allowBot={kind === 'x01'} />
+      {kind !== 'x01' && seats.some((s) => isBotId(s.id)) && (
+        <p className={ui.error} role="alert" style={{ padding: '0 var(--gutter)' }}>
+          DartBot plays X01 for now. Remove it to play this game.
+        </p>
+      )}
 
       {kind === 'x01' ? (
         <>
