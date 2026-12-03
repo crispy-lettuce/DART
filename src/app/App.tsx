@@ -23,7 +23,7 @@ import { SetupScreen } from '../ui/screens/SetupScreen';
 import { ErrorBoundary, RouteError, UnhandledErrors } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { UpdatePrompt } from './UpdatePrompt';
-import { useTheme } from './useTheme';
+import { useDisplayPrefs, useTheme } from './useTheme';
 
 // Hash URLs (#/play) so deep links work on GitHub Pages without a 404 workaround.
 const router = createHashRouter([
@@ -59,6 +59,7 @@ const router = createHashRouter([
 
 export function App() {
   useTheme();
+  useDisplayPrefs();
   useEffect(() => {
     void requestPersistentStorage();
   }, []);

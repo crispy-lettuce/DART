@@ -94,3 +94,22 @@
     color-scheme: dark;
   }
 }
+
+/* Accessibility mode (Settings → Display): larger text and stronger contrast for muted text and rules. */
+:root[data-access='on'] {
+  font-size: 118.75%;
+  --color-muted: #3d3b37;
+  --color-rule-soft: #8c887f;
+}
+
+:root[data-access='on'][data-theme='night'] {
+  --color-muted: #cfcbc3;
+  --color-rule-soft: #77736b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-access='on']:not([data-theme='day']) {
+    --color-muted: #cfcbc3;
+    --color-rule-soft: #77736b;
+  }
+}

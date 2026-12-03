@@ -757,3 +757,22 @@
   text-transform: uppercase;
   color: var(--color-muted);
 }
+
+/* Left-handed: Submit on the left, Undo (and Miss) to the right. */
+:global(:root[data-hand='left']) .keypad .keySubmit {
+  grid-column: 1;
+  grid-row: 4;
+}
+
+:global(:root[data-hand='left']) .keypad .keyUndo {
+  grid-column: 3;
+  grid-row: 4;
+}
+
+:global(:root[data-hand='left']) .padFoot {
+  direction: rtl;
+}
+
+:global(:root[data-hand='left']) .padFoot > * {
+  direction: ltr;
+}

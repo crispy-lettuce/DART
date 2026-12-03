@@ -18,6 +18,20 @@ export const SETTING_DEFAULTS = {
   'cricket.dartStyle': 'grid' as DartStyle,
   /** Practice games: the number grid, or the dartboard. */
   'practice.dartStyle': 'grid' as DartStyle,
+  /** X01: a voice calls each visit ("One hundred and eighty!") and the end of a leg. */
+  caller: false,
+  /** With the caller on: "You require 32" when the next player is on a finish. */
+  callRequire: true,
+  /** The phone voice the caller uses; empty for the phone's British English voice if it has one. */
+  callerVoice: '',
+  /** X01: the three-dart average on the player cards. */
+  showAverage: true,
+  /** Larger text and stronger contrast. */
+  accessible: false,
+  /** Keep the screen on during a game. */
+  keepAwake: true,
+  /** Left-handed: Submit on the left of the pads, Undo and Miss to the right. */
+  leftHanded: false,
 };
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

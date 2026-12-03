@@ -26,6 +26,7 @@ import styles from './game.module.css';
 import { BotTurn } from './BotTurn';
 import { DartPad, Keypad } from './pads';
 import { useBotTurn } from './useBotTurn';
+import { useCaller } from './useCaller';
 import { DartSlots, LegTable, PhonePlayers, TabletPlayers } from './panels';
 import { LegSummary, MatchResult } from './results';
 import {
@@ -107,12 +108,17 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   const [autoSubmit] = useSetting('autoSubmit');
   const [confirmGameShot] = useSetting('confirmGameShot');
   const [vibrateOn] = useSetting('vibrate');
+  const [showAverage] = useSetting('showAverage');
   const tablet = useMediaQuery(TABLET_QUERY);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [message, setMessage] = useState('');
   const [ackLegs, setAckLegs] = useState<number | null>(null);
 
   const state = loaded.replay.state;
+  useCaller(
+    state,
+    loaded.game.participants.map((p) => participantName(loaded.game.names, p)),
+  );
   const completed = state.legs.filter((l) => l.winner !== null).length;
   useWakeLock(state.status === 'playing');
 
@@ -144,7 +150,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   // so its darts are always on screen (including after closing and reopening the app).
   const mode = state.pending ? 'darts' : savedMode;
   const names = game.participants.map((p) => participantName(game.names, p));
-  const view = boardView(state, game.names, showCheckout);
+  const view = boardView(state, game.names, showCheckout, showAverage);
   const hints = view.hints;
   const buzz = (pattern: number | number[]) => vibrateOn && vibrate(pattern);
   const fail = (e: AppendError | 'storageError') =>

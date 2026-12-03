@@ -247,7 +247,12 @@ export function SettingsSheet({
         />
       </fieldset>
       {game !== 'score' && (
-        <GameToggles checkout={game === 'x01' || game === 'checkout'} confirm={game === 'x01' || game === 'cricket'} />
+        <GameToggles
+          checkout={game === 'x01' || game === 'checkout'}
+          confirm={game === 'x01' || game === 'cricket'}
+          x01={game === 'x01'}
+          inGame
+        />
       )}
       {confirming ? (
         <div className={styles.twoOne}>

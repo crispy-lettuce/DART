@@ -39,7 +39,13 @@ export interface BoardView {
 export const avg = (n: number | null): string => (n === null ? '–' : n.toFixed(2));
 
 /** Everything the scoreboard shows, worked out from the replayed state. */
-export function boardView(state: X01State, names: Record<string, string>, showCheckout: boolean): BoardView {
+export function boardView(
+  state: X01State,
+  names: Record<string, string>,
+  showCheckout: boolean,
+  /** Off: the average is left off the player cards (an empty string). */
+  showAverage = true,
+): BoardView {
   const hints = hintsX01(state);
   const stats = x01Stats(state).participants;
   const leg = state.legs.at(-1);
@@ -57,7 +63,7 @@ export function boardView(state: X01State, names: Record<string, string>, showCh
       remaining,
       legs: state.score.legs[i] ?? 0,
       sets: withSets ? (state.score.sets[i] ?? 0) : null,
-      average: avg(stats[i]?.average ?? null),
+      average: showAverage ? avg(stats[i]?.average ?? null) : '',
       last: visits.length ? String(visits.at(-1)?.points ?? '') : '–',
       dartsThisLeg: legVisits.reduce((n, v) => n + v.dartsThrown, 0) + pendingDarts,
       checkout: showCheckout ? (route ?? (active && hints?.noCheckout ? 'No checkout' : null)) : null,
