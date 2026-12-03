@@ -8,6 +8,7 @@ import { type CricketState } from './cricket/game';
 import { cricketStats } from './cricket/stats';
 import type { X01State } from './x01/game';
 import { x01Stats } from './x01/stats';
+import { botName, parseBotId } from './bot/spec';
 
 /**
  * A player's profile: lifetime statistics worked out from the matches they played.
@@ -91,6 +92,7 @@ export interface GameSection {
 }
 
 export interface HeadToHead {
+  /** A saved player's id, or `bot:DartBot 7` for every DartBot of that level or setting. */
   readonly opponentId: string;
   readonly name: string;
   readonly played: number;
@@ -386,14 +388,19 @@ export function buildProfile(playerId: string, games: readonly ProfileGame[]): P
     const winner = m.state.score.winner;
     m.state.participants.forEach((p, i) => {
       const other = p.members[0];
-      if (i === m.index || p.members.length !== 1 || other === undefined || other.id.startsWith(GUEST_PREFIX)) return;
-      const row = rivals.get(other.id) ?? { name: m.game.names[other.id] ?? '?', played: 0, won: 0, lost: 0, drawn: 0 };
+      if (i === m.index || p.members.length !== 1 || other === undefined) return;
+      // Guests have no record; DartBot does, one per level (or custom setting), named like "DartBot 7".
+      const bot = parseBotId(other.id);
+      if (other.id.startsWith(GUEST_PREFIX) && bot === null) return;
+      const key = bot ? `bot:${botName(bot)}` : other.id;
+      const name = bot ? botName(bot) : (m.game.names[other.id] ?? '?');
+      const row = rivals.get(key) ?? { name, played: 0, won: 0, lost: 0, drawn: 0 };
       row.played += 1;
-      row.name = m.game.names[other.id] ?? row.name;
+      row.name = name;
       if (m.result === 'draw') row.drawn += 1;
       else if (winner === m.index) row.won += 1;
       else if (winner === i) row.lost += 1;
-      rivals.set(other.id, row);
+      rivals.set(key, row);
     });
   }
   const headToHead = [...rivals.entries()]

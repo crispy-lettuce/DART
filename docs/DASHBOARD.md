@@ -8,13 +8,13 @@ The Stats tab has five pages, linked at the top: **Dashboard**, **Records**, **H
 
 **Dashboard**
 - **Whose:** a Player dropdown. It starts on the person signed in on this device, else the first player. The address keeps the choice, so a view can be bookmarked or sent.
-- **Which game:** a Game dropdown listing the kinds of game that player has finished (X01, Cricket, each practice game, Killer…).
+- **Which game:** a Game dropdown listing the kinds of game that player has finished, grouped as the spec's tabs: X01, Cricket (and Tactics), Practice and Party (Killer).
 - **X01 filters:** Start score (any, or one that was played) and Finish (any, Double, Master or Straight out). They narrow every figure on the page.
 - **Period:** Month, Year, All time or Dates. Month and Year are calendar ones with ‹ › arrows (the arrow back stops at the first match, and you can't go past now). Dates takes a from and a to date, both included.
 - **Results:** a bar of matches won, drawn and lost in the period (just a count for solo practice games).
 - **Trend chart:** one statistic at a time, one dot per match in the order they were played, with a dashed line at the figure for the period before. Press or drag across the chart, or use the arrow keys, to read any match: its figure, date and a link to the match. *Show as table* lists the same figures.
 - **Statistics:** a row per statistic with a small trend line, the figure for the period, how it moved against the period before (▲ or ▼ and by how much, spoken as "up/down … better/worse"), and an eye button that puts it on the chart. "Better" takes account of statistics where fewer is better (darts per leg, best leg, darts to finish…).
-- **Head to head:** the opponents in the period with the record against each, linking to Compare.
+- **Head to head:** the opponents in the period with the record against each, linking to Compare. Each DartBot level (or custom setting) has its own row, "DartBot 7", counting every bot of that level; guests have none.
 
 **Records:** personal bests over all time, by game, each with its date and a link to the match: X01 highest match average, best leg, highest checkout, highest score, most 180s in a match, and a 9-darter (a 501 leg won in nine darts); Cricket and Tactics best MPR, best leg, most 9-mark rounds; the best result in each practice game and Killer.
 
@@ -41,4 +41,4 @@ The Stats tab has five pages, linked at the top: **Dashboard**, **Records**, **H
 
 ## Not yet
 
-The spec's Party tab, filter chips, and a checkout-mode filter beyond finish rule. A heatmap per target (for example only darts thrown at T20) and a heatmap of unfinished matches are possible follow-ups. Teams are counted by their members' own statistics.
+Filter chips (the filters are dropdowns), and a checkout-mode filter beyond finish rule. A heatmap per target (for example only darts thrown at T20) and a heatmap of unfinished matches are possible follow-ups. Teams are counted by their members' own statistics.

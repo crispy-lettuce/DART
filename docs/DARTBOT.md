@@ -24,7 +24,7 @@
 - **Where it aims.** For each dart it aims at the middle of a target on the board (in mm, from `src/engine/core/board.ts`): the checkout route's first dart when the score can be finished with the darts left; otherwise treble 20 while far from a finish; then the dart that leaves the shortest finish (a favourite double on a tie), never one that busts. Double In: double 20 until it opens; Master In: treble 20. `src/engine/bot/aim.ts`.
 - **Where it lands.** The aim point plus random scatter: a normal spread of *σ* mm in each direction. The dart is whatever is on the board at that point, so T20 drifts to 1 and 5, or misses the board, and the position is saved with the dart (so it shows on heatmaps' darts-with-position counts and in the match). `src/engine/bot/throw.ts`.
 - **Scatter by skill.** Each level has its own σ, from 37 mm (level 1) to 5.4 mm (level 20). A custom bot's σ comes from its target average; if it has a checkout percentage, darts at a double use a separate σ for which the chance of hitting a double (an 8 mm ring, about 52 mm across) equals that percentage.
-- **Its moves are saved as events** like a player's (darts with positions, then Submit), so a saved match replays exactly and the random numbers are never needed again. The bot's settings are in its player id (`guest-bot-L07-…` or `guest-bot-A065C030-…`), so a rematch plays the same bot. Bots have no profile, stats page or head to head (they are guests).
+- **Its moves are saved as events** like a player's (darts with positions, then Submit), so a saved match replays exactly and the random numbers are never needed again. The bot's settings are in its player id (`guest-bot-L07-…` or `guest-bot-A065C030-…`), so a rematch plays the same bot. Bots have no profile or stats page of their own (they are guests), but your head to head has a row for each DartBot level you've played.
 
 ## Levels
 
@@ -51,7 +51,6 @@ The target runs in a straight line from 20 to 110 (about 4.7 a level), as decide
 - It doesn't play team matches, and a match of bots only needs someone to open it and watch.
 - Level ranges are one simulated figure, not the low–high bands DartCounter shows.
 - "Bot score sounds" from the spec are not built (there are no score sounds yet).
-- Stats against bots (head to head by level) are not built yet.
 
 ## Tests
 

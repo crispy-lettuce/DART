@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { X01Leg, X01State } from '../../engine';
-import { x01Stats } from '../../engine';
+import { SCORE_BANDS, describeFormat, describeRules, x01Stats } from '../../engine';
+import { Heatmap, positionsFor } from '../board/Heatmap';
 import { useSetting } from '../../data/hooks';
 import type { DartStyle, EntryMode, Theme } from '../../data/settings';
 import { Segmented } from '../components/Segmented';
@@ -369,6 +370,37 @@ export function StatsTable({
   );
 }
 
+/** Visits by score band (180 exactly, 160–179, … 40–59), side by side. */
+export function BandsTable({ state, names }: { state: X01State; names: string[] }) {
+  const stats = x01Stats(state).participants;
+  return (
+    <table className={styles.statsTable} aria-label="Score bands">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="visually-hidden">Band</span>
+          </th>
+          {names.map((n, i) => (
+            <th key={n + String(i)} scope="col">
+              {n}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {SCORE_BANDS.map((b) => (
+          <tr key={b}>
+            <th scope="row">{b === '180' ? '180' : `${b.slice(0, -1)}–${Number(b.slice(0, -1)) + 19}`}</th>
+            {stats.map((s, i) => (
+              <td key={i}>{s.bands[b]}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function StatsSheet({
   state,
   names,
@@ -380,9 +412,33 @@ export function StatsSheet({
   people?: Record<string, string>;
   onClose: () => void;
 }) {
+  const [page, setPage] = useState<'summary' | 'heatmap' | 'bands'>('summary');
+  const anyPositions = names.some((_, i) => positionsFor(state, i).length > 0);
   return (
     <Sheet title="Match stats" onClose={onClose}>
-      <StatsTable state={state} names={names} {...(people ? { people } : {})} />
+      <p className={ui.muted} style={{ margin: 0 }}>
+        {describeFormat(state.settings.format)} · {describeRules(state.settings)}
+      </p>
+      <Segmented<'summary' | 'heatmap' | 'bands'>
+        label="Stats page"
+        value={page}
+        onChange={setPage}
+        options={[
+          { value: 'summary', label: 'Summary' },
+          { value: 'heatmap', label: 'Heatmap' },
+          { value: 'bands', label: 'Score bands' },
+        ]}
+      />
+      {page === 'summary' && <StatsTable state={state} names={names} {...(people ? { people } : {})} />}
+      {page === 'heatmap' &&
+        (anyPositions ? (
+          <Heatmap state={state} names={names} />
+        ) : (
+          <p style={{ margin: 0 }} data-testid="no-heatmap">
+            No darts with a position yet. Enter darts on the dartboard to see where they land.
+          </p>
+        ))}
+      {page === 'bands' && <BandsTable state={state} names={names} />}
       <button type="button" className={ui.inverse} onClick={onClose}>
         Close
       </button>

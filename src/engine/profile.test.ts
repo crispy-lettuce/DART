@@ -87,6 +87,20 @@ describe('profile: X01', () => {
     expect(buildProfile('A', [game('g3', vsGuest)])).toMatchObject({ played: 1, wins: 1 });
   });
 
+  test('[PR3b] head-to-head has a row for each DartBot level, whichever bot of that level it was', () => {
+    const vsBot = (id: string, win: boolean) =>
+      game(
+        id,
+        new Script({ participants: players('A', `guest-bot-L07-${id}`), startScore: 101 })
+          .darts(win ? 'T20 T11 D4 /' : 'M M M / T20 T11 D4 /')
+          .state(),
+      );
+    const p = buildProfile('A', [vsBot('x', true), vsBot('y', false), vsBot('z', true)]);
+    expect(p.headToHead).toEqual([
+      { opponentId: 'bot:DartBot 7', name: 'DartBot 7', played: 3, won: 2, lost: 1, drawn: 0 },
+    ]);
+  });
+
   test('[PR4] a player not in the game, and an unfinished game, are left out', () => {
     expect(buildProfile('C', games)).toMatchObject({ played: 0, winRate: null, sections: [], headToHead: [] });
     const unfinished = new Script({ participants: players('A', 'B'), startScore: 101 }).darts('T20 M M /').state();
