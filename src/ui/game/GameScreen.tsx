@@ -297,7 +297,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
       {mode === 'keypad' ? (
         <>
           <span className={`${styles.entryLabel} ${message ? styles.entryMessage : ''}`} role="status">
-            {message || (view.active ? `Visit total for ${view.active.name}` : '')}
+            {message || (view.active ? `Visit total for ${view.active.thrower ?? view.active.name}` : '')}
           </span>
           <span className={`${styles.digits} ${ui.num}`} data-testid="digits">
             {digits}
@@ -411,7 +411,9 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
         />
       )}
       {sheet?.kind === 'settings' && <SettingsSheet onClose={() => setSheet(null)} onAbandon={() => void abandon()} />}
-      {sheet?.kind === 'stats' && <StatsSheet state={state} names={names} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'stats' && (
+        <StatsSheet state={state} names={names} people={game.names} onClose={() => setSheet(null)} />
+      )}
       {showLegSummary && (
         <LegSummary
           state={state}

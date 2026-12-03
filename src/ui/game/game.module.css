@@ -741,3 +741,19 @@
   font-weight: var(--weight-bold);
   pointer-events: none;
 }
+
+.thrower {
+  margin: 0;
+  padding: var(--space-1) var(--gutter) 0;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+
+.peopleHeading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}

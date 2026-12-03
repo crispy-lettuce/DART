@@ -7,6 +7,7 @@ import { addPlayer, cleanName } from '../../data/players';
 import { type PreferredDouble, doubleLabel } from '../components/DoubleSelect';
 import { IconClose, IconDown, IconUp } from '../components/Icons';
 import { isBotId } from '../../engine';
+import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { BotSheet } from './BotSheet';
 import ui from '../ui.module.css';
@@ -17,7 +18,12 @@ export interface Seat {
   name: string;
   preferredDouble?: PreferredDouble;
   guest: boolean;
+  /** Team number (1 to 5) when the game is played in teams. */
+  team?: number;
 }
+
+/** The team a new seat joins: teams 1 and 2 in turn, so two pairs need no changes. */
+export const nextTeam = (seats: readonly Seat[]): number => (seats.length % 2) + 1;
 
 export const MAX_SEATS = 5;
 
@@ -67,11 +73,14 @@ export function PlayerSeats({
   seats,
   setSeats,
   allowBot = false,
+  teams,
 }: {
   seats: Seat[];
   setSeats: (s: Seat[]) => void;
   /** Offer DartBot in the Add sheet (only for games a bot can play). */
   allowBot?: boolean;
+  /** For games that can be played in teams: whether they are, and how to switch. */
+  teams?: { on: boolean; set: (on: boolean) => void };
 }) {
   const [adding, setAdding] = useState(false);
   const move = (i: number, dir: -1 | 1) => {
@@ -87,6 +96,20 @@ export function PlayerSeats({
         <h2 id="players-h" className={ui.label}>
           Players · {seats.length} of {MAX_SEATS}
         </h2>
+        {teams && (
+          <Segmented<'single' | 'teams'>
+            label="Single players or teams"
+            value={teams.on ? 'teams' : 'single'}
+            onChange={(v) => {
+              teams.set(v === 'teams');
+              if (v === 'teams') setSeats(seats.map((x, i) => ({ ...x, team: x.team ?? (i % 2) + 1 })));
+            }}
+            options={[
+              { value: 'single', label: 'Single players' },
+              { value: 'teams', label: 'Teams' },
+            ]}
+          />
+        )}
         <ol className={styles.seats}>
           {seats.map((s, i) => (
             <li key={s.id} className={ui.row}>
@@ -95,8 +118,24 @@ export function PlayerSeats({
                 {s.name}
                 {s.guest && <span className={ui.muted}>{isBotId(s.id) ? ' · bot' : ' · guest'}</span>}
               </span>
-              {s.preferredDouble !== undefined && (
+              {s.preferredDouble !== undefined && !teams?.on && (
                 <span className={`${ui.muted} ${styles.pref}`}>{doubleLabel(s.preferredDouble)}</span>
+              )}
+              {teams?.on && (
+                <select
+                  className={styles.teamSelect}
+                  aria-label={`Team for ${s.name}`}
+                  value={s.team ?? 1}
+                  onChange={(e) =>
+                    setSeats(seats.map((x) => (x.id === s.id ? { ...x, team: Number(e.target.value) } : x)))
+                  }
+                >
+                  {[1, 2, 3, 4, 5].map((t) => (
+                    <option key={t} value={t}>
+                      Team {t}
+                    </option>
+                  ))}
+                </select>
               )}
               <button
                 type="button"
@@ -141,7 +180,7 @@ export function PlayerSeats({
           allowBot={allowBot}
           taken={new Set(seats.map((s) => s.id))}
           onAdd={(seat) => {
-            if (seats.length < MAX_SEATS) setSeats([...seats, seat]);
+            if (seats.length < MAX_SEATS) setSeats([...seats, teams?.on ? { ...seat, team: nextTeam(seats) } : seat]);
             setAdding(false);
           }}
           onClose={() => setAdding(false)}
@@ -390,12 +429,13 @@ export function InProgressSheet({
 
 /** Players saved by the last setup, matched against the current player list. */
 export function restoreSeats(
-  saved: { id: string; guest: boolean; name: string }[],
+  saved: { id: string; guest: boolean; name: string; team?: number }[],
   players: { id: string; name: string; preferredDouble?: PreferredDouble | undefined }[],
 ): Seat[] {
   const byId = new Map(players.map((p) => [p.id, p]));
   return saved.flatMap((seat): Seat[] => {
-    if (seat.guest) return [{ id: seat.id, name: seat.name, guest: true }];
+    const team = seat.team === undefined ? {} : { team: seat.team };
+    if (seat.guest) return [{ id: seat.id, name: seat.name, guest: true, ...team }];
     const p = byId.get(seat.id);
     return p
       ? [
@@ -404,6 +444,7 @@ export function restoreSeats(
             name: p.name,
             guest: false,
             ...(p.preferredDouble === undefined ? {} : { preferredDouble: p.preferredDouble }),
+            ...team,
           },
         ]
       : [];

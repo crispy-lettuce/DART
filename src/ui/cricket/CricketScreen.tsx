@@ -15,6 +15,7 @@ import {
   describeFormat,
   botMoveCricket,
   currentCricketThrower,
+  nextThrower,
   hintsCricket,
   label as dartLabel,
 } from '../../engine';
@@ -163,6 +164,14 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
     </header>
   );
 
+  /** In a team: who throws its next visit (now, if it is the team's turn). */
+  const teamThrower = (i: number): string | null => {
+    const p = state.participants[i];
+    if (!p || p.members.length < 2) return null;
+    const id = playing && state.turn === i ? currentCricketThrower(state) : nextThrower(p, state.rotation[i] ?? 0);
+    return game.names[id] ?? null;
+  };
+
   const players = (
     <ul
       className={styles.players}
@@ -185,6 +194,11 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
             <span className={`${styles.playerLegs} ${ui.num}`}>
               {withSets && `Sets ${state.score.sets[i] ?? 0} · `}Legs {state.score.legs[i] ?? 0}
             </span>
+            {teamThrower(i) && (
+              <span className={`${styles.playerLegs}`} data-testid={active ? 'team-thrower' : undefined}>
+                {teamThrower(i)} {active ? 'to throw' : 'next'}
+              </span>
+            )}
           </li>
         );
       })}
@@ -371,7 +385,9 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
       {sheet === 'settings' && (
         <SettingsSheet game="cricket" onClose={() => setSheet(null)} onAbandon={() => void abandon()} />
       )}
-      {sheet === 'stats' && <CricketStatsSheet state={state} names={names} onClose={() => setSheet(null)} />}
+      {sheet === 'stats' && (
+        <CricketStatsSheet state={state} names={names} people={game.names} onClose={() => setSheet(null)} />
+      )}
       {showLegSummary && (
         <CricketLegSummary
           state={state}

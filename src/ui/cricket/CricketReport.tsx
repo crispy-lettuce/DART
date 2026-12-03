@@ -24,7 +24,17 @@ export function cricketVisitText(v: CricketVisit): string {
 const pointsOf = (v: CricketVisit) => v.darts.reduce((n, d) => n + d.points, 0);
 
 /** Stats and a visit-by-visit scoresheet of a Cricket match. Cricket visits can't be edited yet. */
-export function CricketReport({ state, names, rejected }: { state: CricketState; names: string[]; rejected: number }) {
+export function CricketReport({
+  state,
+  names,
+  people,
+  rejected,
+}: {
+  state: CricketState;
+  names: string[];
+  people?: Record<string, string>;
+  rejected: number;
+}) {
   const scoring = state.settings.scoring !== 'noscore';
   return (
     <>
@@ -32,7 +42,7 @@ export function CricketReport({ state, names, rejected }: { state: CricketState;
         <h2 id="stats-h" className={ui.label}>
           Stats
         </h2>
-        <CricketStatsTable state={state} names={names} />
+        <CricketStatsTable state={state} names={names} {...(people ? { people } : {})} />
       </section>
 
       <section className={ui.section} aria-labelledby="sheet-h">
@@ -56,7 +66,11 @@ export function CricketReport({ state, names, rejected }: { state: CricketState;
                 {leg.visits.map((v, vi) => (
                   <tr key={vi} className={v.won ? styles.checkoutRow : undefined}>
                     <td className={ui.muted}>{vi + 1}</td>
-                    <td>{names[v.participant] ?? '?'}</td>
+                    <td>
+                      {(state.participants[v.participant]?.members.length ?? 1) > 1 && people
+                        ? (people[v.thrower] ?? '?')
+                        : (names[v.participant] ?? '?')}
+                    </td>
                     <td className={styles.dartsCell}>{cricketVisitText(v)}</td>
                     <td className={styles.scored}>
                       {v.marks}

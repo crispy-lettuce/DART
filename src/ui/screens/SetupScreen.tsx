@@ -23,7 +23,17 @@ import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
 import styles from './SetupScreen.module.css';
-import { Group, HelpSheet, type HelpCard, InProgressSheet, PlayerSeats, type Seat, randomIndex } from './setupParts';
+import { isBotId } from '../../engine';
+import {
+  Group,
+  HelpSheet,
+  type HelpCard,
+  InProgressSheet,
+  PlayerSeats,
+  type Seat,
+  randomIndex,
+  restoreSeats,
+} from './setupParts';
 
 type StartPreset = '301' | '501' | '701' | 'custom';
 type StarterMode = 'first' | 'random' | 'bullUp';
@@ -32,7 +42,9 @@ type GameKind = 'x01' | 'cricket';
 /** What the setup screen remembers between games (R: last-used settings per game). */
 interface SavedSetup {
   game: GameKind;
-  seats: { id: string; guest: boolean; name: string }[];
+  seats: { id: string; guest: boolean; name: string; team?: number }[];
+  /** Played as teams (X01 and Cricket only). */
+  teams?: boolean;
   variant: CricketVariant;
   scoring: CricketScoring;
   preset: StartPreset;
@@ -85,6 +97,7 @@ export function SetupScreen() {
   const players = usePlayers();
   const [loaded, setLoaded] = useState(false);
   const [seats, setSeats] = useState<Seat[]>([]);
+  const [teamMode, setTeamMode] = useState(false);
   const [kind, setKind] = useState<GameKind>(DEFAULTS.game);
   const [variant, setVariant] = useState<CricketVariant>(DEFAULTS.variant);
   const [scoring, setScoring] = useState<CricketScoring>(DEFAULTS.scoring);
@@ -106,14 +119,8 @@ export function SetupScreen() {
     if (loaded || players === undefined) return;
     void getValue<SavedSetup>(db, SAVED_KEY).then((saved) => {
       const s = { ...DEFAULTS, ...saved };
-      const byId = new Map(players.map((p) => [p.id, p]));
-      setSeats(
-        s.seats.flatMap((seat): Seat[] => {
-          if (seat.guest) return [{ id: seat.id, name: seat.name, guest: true }];
-          const p = byId.get(seat.id);
-          return p ? [{ id: p.id, name: p.name, guest: false, preferredDouble: p.preferredDouble }] : [];
-        }),
-      );
+      setSeats(restoreSeats(s.seats, players));
+      setTeamMode(s.teams ?? false);
       setKind(asked === 'x01' || asked === 'cricket' ? asked : s.game);
       setVariant(s.variant);
       setScoring(s.scoring);
@@ -131,17 +138,34 @@ export function SetupScreen() {
   const startScore = preset === 'custom' ? custom : Number(preset);
   const customValid = Number.isInteger(custom) && custom >= START_SCORE_MIN && custom <= START_SCORE_MAX;
   const format: MatchFormat = sets ? { sets, legs } : { legs };
-  const canStart = seats.length > 0 && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
+  // Teams: at least two, every one with someone in it, and no DartBot (it can't join a team).
+  const teamNumbers = [...new Set(seats.map((x) => x.team ?? 1))].sort((a, b) => a - b);
+  const teamProblem = !teamMode
+    ? ''
+    : seats.some((x) => isBotId(x.id))
+      ? "DartBot can't play in a team. Remove it, or play as single players."
+      : teamNumbers.length < 2
+        ? 'Put the players in at least two teams.'
+        : '';
+  const canStart =
+    seats.length > 0 && teamProblem === '' && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
 
   const start = async () => {
     if (!canStart) return;
     setBusy(true);
     setProblem('');
     try {
-      const participants: Participant[] = seats.map((s) => ({
+      const member = (s: Seat) => ({
         id: s.id,
-        members: [{ id: s.id, ...(s.preferredDouble === undefined ? {} : { preferredDouble: s.preferredDouble }) }],
-      }));
+        ...(s.preferredDouble === undefined ? {} : { preferredDouble: s.preferredDouble }),
+      });
+      // In teams, a participant is a team: its members throw in the order they are listed.
+      const participants: Participant[] = teamMode
+        ? teamNumbers.map((t) => ({
+            id: `team-${t}-${crypto.randomUUID().slice(0, 8)}`,
+            members: seats.filter((s) => (s.team ?? 1) === t).map(member),
+          }))
+        : seats.map((s) => ({ id: s.id, members: [member(s)] }));
       const firstStarter = starter === 'first' ? ({ kind: 'chosen', index: 0 } as const) : { kind: starter };
       const names = Object.fromEntries(seats.map((s) => [s.id, s.name]));
       const settings: X01Settings = { startScore, startRule, finishRule, format, firstStarter };
@@ -155,15 +179,21 @@ export function SetupScreen() {
         ),
         'Saving the new game',
       );
-      if (starter === 'random' && seats.length > 1) {
-        const pick = seats[randomIndex(seats.length)] as Seat;
+      if (starter === 'random' && participants.length > 1) {
+        const pick = participants[randomIndex(participants.length)] as Participant;
         await withTimeout(appendInput(db, game.id, { kind: 'starter', participantId: pick.id }), 'Choosing who starts');
       }
       const saved: SavedSetup = {
         game: kind,
         variant,
         scoring,
-        seats: seats.map((s) => ({ id: s.id, guest: s.guest, name: s.name })),
+        seats: seats.map((s) => ({
+          id: s.id,
+          guest: s.guest,
+          name: s.name,
+          ...(s.team === undefined ? {} : { team: s.team }),
+        })),
+        teams: teamMode,
         preset,
         custom,
         startRule,
@@ -189,7 +219,7 @@ export function SetupScreen() {
     else await start();
   };
 
-  const first = seats[0]?.name ?? 'First player';
+  const first = teamMode ? `Team ${teamNumbers[0] ?? 1}` : (seats[0]?.name ?? 'First player');
 
   return (
     <>
@@ -213,7 +243,12 @@ export function SetupScreen() {
         </Link>
       </section>
 
-      <PlayerSeats seats={seats} setSeats={setSeats} allowBot />
+      <PlayerSeats seats={seats} setSeats={setSeats} allowBot teams={{ on: teamMode, set: setTeamMode }} />
+      {teamProblem && seats.length > 0 && (
+        <p className={ui.error} role="alert" style={{ padding: '0 var(--gutter)' }}>
+          {teamProblem}
+        </p>
+      )}
 
       {kind === 'x01' ? (
         <>

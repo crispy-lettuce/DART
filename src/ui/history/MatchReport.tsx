@@ -137,11 +137,12 @@ export function MatchReport() {
           state={state}
           names={names}
           gameId={game.id}
+          people={game.names}
           events={x01Log(events)}
           rejected={replay.rejected.length}
         />
       ) : state.kind === 'cricket' ? (
-        <CricketReport state={state} names={names} rejected={replay.rejected.length} />
+        <CricketReport state={state} names={names} people={game.names} rejected={replay.rejected.length} />
       ) : state.kind === 'killer' ? (
         <KillerReport state={state} names={names} rejected={replay.rejected.length} />
       ) : state.kind === 'randomcheckout' ? (
@@ -235,12 +236,14 @@ function X01Report({
   state,
   names,
   gameId,
+  people,
   events,
   rejected,
 }: {
   state: X01State;
   names: string[];
   gameId: string;
+  people: Record<string, string>;
   events: readonly GameEvent<X01Settings>[];
   rejected: number;
 }) {
@@ -251,7 +254,7 @@ function X01Report({
         <h2 id="stats-h" className={ui.label}>
           Stats
         </h2>
-        <StatsTable state={state} names={names} />
+        <StatsTable state={state} names={names} people={people} />
       </section>
 
       {names.some((_, i) => positionsFor(state, i).length > 0) && (
@@ -288,7 +291,11 @@ function X01Report({
               </thead>
               <tbody>
                 {leg.visits.map((v, vi) => {
-                  const who = names[v.participant] ?? '?';
+                  // In a team match, the person who threw the visit.
+                  const who =
+                    (state.participants[v.participant]?.members.length ?? 1) > 1
+                      ? (people[v.thrower] ?? '?')
+                      : (names[v.participant] ?? '?');
                   return (
                     <tr key={vi} className={v.checkout ? styles.checkoutRow : undefined}>
                       <td className={ui.muted}>{vi + 1}</td>

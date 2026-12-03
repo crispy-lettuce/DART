@@ -6,6 +6,7 @@ import {
   describeFormat,
   describeRules,
   hintsX01,
+  nextThrower,
   routeLabel,
   x01Stats,
 } from '../../engine';
@@ -21,6 +22,8 @@ export interface PlayerView {
   dartsThisLeg: number;
   checkout: string | null;
   active: boolean;
+  /** In a team: who throws the team's next visit (now, if it is their turn). */
+  thrower: string | null;
 }
 
 export interface BoardView {
@@ -59,6 +62,10 @@ export function boardView(state: X01State, names: Record<string, string>, showCh
       dartsThisLeg: legVisits.reduce((n, v) => n + v.dartsThrown, 0) + pendingDarts,
       checkout: showCheckout ? (route ?? (active && hints?.noCheckout ? 'No checkout' : null)) : null,
       active,
+      thrower:
+        p.members.length > 1
+          ? (names[active && hints ? hints.thrower : nextThrower(p, state.rotation[i] ?? 0)] ?? null)
+          : null,
     };
   });
   const s = state.score;
