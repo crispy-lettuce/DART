@@ -69,8 +69,12 @@ export function gameShort(game: GameRecord): string {
   return describePractice(game.type, game.settings);
 }
 
-/** "501 · First to 3 legs · Double out", or "Cricket · Standard · First to 3 legs". */
+/** "501 · First to 3 legs · Double out", or "Cricket · Standard · First to 3 legs"; remote matches say so. */
 export function gameLabel(game: GameRecord): string {
+  return game.remote ? `Remote · ${baseLabel(game)}` : baseLabel(game);
+}
+
+function baseLabel(game: GameRecord): string {
   if (game.type === 'x01') {
     return `${game.settings.startScore} · ${describeFormat(game.settings.format)} · ${describeRules(game.settings)}`;
   }

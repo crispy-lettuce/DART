@@ -5,20 +5,25 @@ import ui from '../ui.module.css';
 import { DartSlots } from './panels';
 import styles from './bot.module.css';
 
-/** Shown in place of the entry pad while DartBot throws: the darts so far, each as a dot on the board, and a way to skip ahead. */
+/** Shown in place of the entry pad while DartBot (or a remote opponent) throws: the darts so far, each as a dot on the board, and a way to skip ahead. */
 export function BotTurn({
   name,
   darts,
   locked,
   onSkip,
+  testId = 'bot-turn',
+  children,
 }: {
   name: string;
   darts: readonly { dart: Dart }[];
   locked: 'bust' | 'checkout' | null;
-  onSkip: () => void;
+  /** DartBot only: skip the animation. */
+  onSkip?: () => void;
+  testId?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className={styles.bot} data-testid="bot-turn">
+    <div className={styles.bot} data-testid={testId}>
       <p className={styles.title} role="status">
         {name} is throwing…
       </p>
@@ -42,9 +47,12 @@ export function BotTurn({
           ),
         )}
       </svg>
-      <button type="button" className={ui.button} onClick={onSkip}>
-        Skip
-      </button>
+      {onSkip && (
+        <button type="button" className={ui.button} onClick={onSkip}>
+          Skip
+        </button>
+      )}
+      {children}
     </div>
   );
 }

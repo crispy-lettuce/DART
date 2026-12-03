@@ -140,6 +140,7 @@ export function MatchReport() {
           people={game.names}
           events={x01Log(events)}
           rejected={replay.rejected.length}
+          editable={!game.remote}
         />
       ) : state.kind === 'cricket' ? (
         <CricketReport state={state} names={names} people={game.names} rejected={replay.rejected.length} />
@@ -239,6 +240,7 @@ function X01Report({
   people,
   events,
   rejected,
+  editable,
 }: {
   state: X01State;
   names: string[];
@@ -246,6 +248,8 @@ function X01Report({
   people: Record<string, string>;
   events: readonly GameEvent<X01Settings>[];
   rejected: number;
+  /** Remote matches can't be edited: both phones must keep the same scoresheet. */
+  editable: boolean;
 }) {
   const [editing, setEditing] = useState<{ visit: X01Visit; who: string } | null>(null);
   return (
@@ -271,7 +275,9 @@ function X01Report({
           Scoresheet
         </h2>
         <p className={ui.muted} style={{ margin: 0 }}>
-          Tap Edit on any visit to correct it. Later scores are recalculated.
+          {editable
+            ? 'Tap Edit on any visit to correct it. Later scores are recalculated.'
+            : 'A remote match can’t be edited, so both players keep the same scoresheet.'}
         </p>
         {state.legs.map((leg, li) => (
           <div key={li} className={styles.leg}>
@@ -309,14 +315,16 @@ function X01Report({
                       </td>
                       <td className={ui.muted}>{v.endScore}</td>
                       <td>
-                        <button
-                          type="button"
-                          className={styles.editButton}
-                          aria-label={`Edit visit ${vi + 1} of leg ${leg.legNo}, ${who}`}
-                          onClick={() => setEditing({ visit: v, who })}
-                        >
-                          Edit
-                        </button>
+                        {editable && (
+                          <button
+                            type="button"
+                            className={styles.editButton}
+                            aria-label={`Edit visit ${vi + 1} of leg ${leg.legNo}, ${who}`}
+                            onClick={() => setEditing({ visit: v, who })}
+                          >
+                            Edit
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

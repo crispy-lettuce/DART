@@ -166,7 +166,7 @@ async function openRound(
   );
   await db.games.update(game.id, { remote: { code: link.code, role: link.role } });
   const first = (settings as { firstStarter?: { kind: string } }).firstStarter;
-  if (first?.kind === 'random' || first?.kind === 'bullUp') {
+  if (first?.kind === 'random') {
     const who = participants[draw()];
     if (who) await appendInput(db, game.id, { kind: 'starter', participantId: who.id }, now);
   }

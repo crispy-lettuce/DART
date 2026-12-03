@@ -193,7 +193,7 @@ Two players in different places each throw at their own board and enter their ow
 
 **Extras:** quick messages ("Game on", "Nice darts", "Well played", "Rematch?"). Video isn't included; use a normal video call alongside.
 
-**Technical:** one Supabase Realtime channel per match, with anonymous sign-in (no account). Each dart is an event carrying a sequence number; both devices run the same rules engine on the same events. The server rejects an event out of turn or out of sequence. Finished matches are deleted from the server after 7 days.
+**Technical:** (as built, see `docs/REMOTE.md`: database functions polled about every 0.7 s, and a secret key per phone instead of anonymous sign-in) one Supabase Realtime channel per match, with anonymous sign-in (no account). Each dart is an event carrying a sequence number; both devices run the same rules engine on the same events. The server rejects an event out of turn or out of sequence. Finished matches are deleted from the server after 7 days.
 
 ## Statistics, records and history
 

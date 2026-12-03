@@ -20,6 +20,8 @@ import { KillerSetup } from '../ui/practice/KillerSetup';
 import { PracticeHub } from '../ui/practice/PracticeHub';
 import { PracticeSetup } from '../ui/practice/PracticeSetup';
 import { SetupScreen } from '../ui/screens/SetupScreen';
+import { RemoteRoom } from '../ui/remote/RemoteRoom';
+import { RemoteScreen } from '../ui/remote/RemoteScreen';
 import { ErrorBoundary, RouteError, UnhandledErrors } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { UpdatePrompt } from './UpdatePrompt';
@@ -37,10 +39,8 @@ const router = createHashRouter([
       { path: 'play/killer', element: <KillerSetup /> },
       { path: 'play/practice', element: <PracticeHub /> },
       { path: 'play/practice/:game', element: <PracticeSetup /> },
-      {
-        path: 'remote',
-        element: <Placeholder title="Remote" text="Play someone on their own board. Coming in a later build." />,
-      },
+      { path: 'remote', element: <RemoteScreen /> },
+      { path: 'remote/:code', element: <RemoteRoom /> },
       { path: 'stats', element: <DashboardScreen /> },
       { path: 'stats/matches', element: <HistoryScreen /> },
       { path: 'stats/records', element: <RecordsScreen /> },

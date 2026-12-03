@@ -34,6 +34,8 @@ import { BotTurn } from '../game/BotTurn';
 import { useBotTurn } from '../game/useBotTurn';
 import { CricketLegSummary, CricketMatchResult, LegWonSheet } from './results';
 import { Marks, targetLabel } from './Marks';
+import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
+import { useRemoteGame } from '../remote/useRemoteGame';
 
 type SheetState = 'settings' | 'stats' | null;
 
@@ -68,9 +70,13 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
 
   // A DartBot plays its own turns, one dart at a time, unless something needs attention first.
   const legSummaryUp = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
+  const thrower = state.status === 'playing' ? currentCricketThrower(state) : null;
+  // A remote match: the other phone enters its player's darts; this one waits and watches.
+  const remote = useRemoteGame(session, thrower);
+  const theirTurn = remote !== null && thrower !== null && thrower !== remote.me;
   const botTurn = useBotTurn({
     state,
-    thrower: state.status === 'playing' ? currentCricketThrower(state) : null,
+    thrower,
     inVisit: state.pending !== null,
     move: botMoveCricket,
     send,
@@ -97,6 +103,11 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
 
   const undo = async () => {
     setSheet(null);
+    if (remote && !remote.canUndo) {
+      // Their visit is the latest: only they can take it back, so ask (spec: Corrections).
+      if (!remote.undoWaiting) remote.askUndo();
+      return setMessage(`Asked ${remote.themName} to undo`);
+    }
     const r = await send({ kind: 'undo' });
     if (!r.ok) fail(r.error);
   };
@@ -138,10 +149,21 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const showLegSummary = playing && ackLegs !== null && completed > ackLegs;
   const board = style === 'board';
   const lastDart = hints?.darts.at(-1);
-  const botActive = botTurn.bot !== null && !showLegSummary && sheet === null;
-  const botPanel = botTurn.bot && (
-    <BotTurn name={names[state.turn] ?? 'DartBot'} darts={hints?.darts ?? []} locked={null} onSkip={botTurn.skip} />
-  );
+  const botActive = (botTurn.bot !== null && !showLegSummary && sheet === null) || theirTurn;
+  const botPanel =
+    remote && theirTurn ? (
+      <RemoteTurn
+        remote={remote}
+        name={names[state.turn] ?? ''}
+        darts={hints?.darts ?? []}
+        locked={null}
+        onUndo={() => void undo()}
+      />
+    ) : (
+      botTurn.bot && (
+        <BotTurn name={names[state.turn] ?? 'DartBot'} darts={hints?.darts ?? []} locked={null} onSkip={botTurn.skip} />
+      )
+    );
 
   const header = (
     <header className={gameStyles.gameHeader}>
@@ -329,6 +351,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   return (
     <div className={tablet && board ? gameStyles.tablet : gameStyles.phone}>
       {header}
+      {remote && <RemoteBanner remote={remote} />}
       {tablet && board ? (
         <div className={gameStyles.tabletBody}>
           <div className={gameStyles.tabletLeft}>
@@ -363,6 +386,8 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
         </>
       )}
 
+      {remote && <RemoteToast remote={remote} className={gameStyles.toast} />}
+      {remote?.undoAsked && <UndoAskSheet remote={remote} />}
       {message && (
         <div className={gameStyles.toast} role="status">
           {message}
@@ -401,7 +426,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
         <CricketMatchResult
           state={state}
           names={names}
-          onRematch={() => void rematch()}
+          onRematch={() => void (remote ? remote.rematch() : rematch())}
           onHome={() => void navigate('/')}
           onUndo={() => void undo()}
         />

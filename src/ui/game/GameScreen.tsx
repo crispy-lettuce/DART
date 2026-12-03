@@ -47,6 +47,8 @@ import { RandomCheckoutScreen } from '../practice/RandomCheckoutScreen';
 import { ScoreScreen } from '../practice/ScoreScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { boardView } from './view';
+import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
+import { useRemoteGame } from '../remote/useRemoteGame';
 
 type SheetState =
   | { kind: 'settings' }
@@ -58,7 +60,7 @@ type SheetState =
 /** Opens a game by id and shows the screen for its type. */
 export function GameScreen() {
   const { id = '' } = useParams();
-  const { loaded, send, digits, setDigits, failure } = useGame(id);
+  const { loaded, send, digits, setDigits, reload, failure } = useGame(id);
   if (failure) return <Failure text={failure} />;
   if (loaded === undefined) return <Opening />;
   if (loaded === null) return <NotHere />;
@@ -83,9 +85,11 @@ export function GameScreen() {
     return <PracticeScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<PracticeReplay>} />;
   }
   if (loaded.game.type === 'cricket') {
-    return <CricketScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<CricketReplay>} />;
+    return (
+      <CricketScreen key={id} session={{ loaded, send, digits, setDigits, reload } as GameSession<CricketReplay>} />
+    );
   }
-  return <X01Screen key={id} session={{ loaded, send, digits, setDigits } as GameSession<X01Replay>} />;
+  return <X01Screen key={id} session={{ loaded, send, digits, setDigits, reload } as GameSession<X01Replay>} />;
 }
 
 function NotHere() {
@@ -128,9 +132,13 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
 
   // A DartBot plays its own turns, one dart at a time, unless something needs attention first.
   const legSummaryUp = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
+  const thrower = state.status === 'playing' ? currentThrower(state) : null;
+  // A remote match: the other phone enters its player's darts; this one waits and watches.
+  const remote = useRemoteGame(session, thrower);
+  const theirTurn = remote !== null && thrower !== null && thrower !== remote.me;
   const botTurn = useBotTurn({
     state,
-    thrower: state.status === 'playing' ? currentThrower(state) : null,
+    thrower,
     inVisit: state.pending !== null,
     move: botMoveX01,
     send,
@@ -163,6 +171,11 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
 
   const undo = async () => {
     setSheet(null);
+    if (remote && !remote.canUndo) {
+      // Their visit is the latest: only they can take it back, so ask (spec: Corrections).
+      if (!remote.undoWaiting) remote.askUndo();
+      return setMessage(`Asked ${remote.themName} to undo`);
+    }
     const r = await send({ kind: 'undo' });
     if (!r.ok) fail(r.error);
   };
@@ -248,6 +261,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   const showLegSummary = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
 
   const botActive = botTurn.bot !== null && !showLegSummary && sheet === null;
+  const waiting = botActive || theirTurn;
 
   const header = (
     <header className={styles.gameHeader}>
@@ -278,6 +292,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
       </button>
     </header>
   );
+  const banner = remote && <RemoteBanner remote={remote} />;
 
   const entry = (
     <div className={styles.entry} aria-label="Entry">
@@ -346,13 +361,30 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
       />
     );
 
-  const botPanel = botTurn.bot && (
-    <BotTurn name={view.active?.name ?? 'DartBot'} darts={hints?.darts ?? []} locked={locked} onSkip={botTurn.skip} />
-  );
+  const botPanel =
+    remote && theirTurn ? (
+      <RemoteTurn
+        remote={remote}
+        name={view.active?.name ?? ''}
+        darts={hints?.darts ?? []}
+        locked={locked}
+        onUndo={() => void undo()}
+      />
+    ) : (
+      botTurn.bot && (
+        <BotTurn
+          name={view.active?.name ?? 'DartBot'}
+          darts={hints?.darts ?? []}
+          locked={locked}
+          onSkip={botTurn.skip}
+        />
+      )
+    );
 
   return (
     <div className={tablet ? styles.tablet : styles.phone}>
       {header}
+      {banner}
       {tablet ? (
         <div className={styles.tabletBody}>
           <div className={styles.tabletLeft}>
@@ -360,18 +392,20 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
             <LegTable leg={state.legs.at(-1)} names={names} />
           </div>
           <div className={styles.tabletRight}>
-            {botActive ? botPanel : entry}
-            {botActive ? null : pad}
+            {waiting ? botPanel : entry}
+            {waiting ? null : pad}
           </div>
         </div>
       ) : (
         <>
-          <PhonePlayers view={view} compact={mode === 'darts' || botActive} />
-          {botActive ? botPanel : entry}
-          {botActive ? null : pad}
+          <PhonePlayers view={view} compact={mode === 'darts' || waiting} />
+          {waiting ? botPanel : entry}
+          {waiting ? null : pad}
         </>
       )}
 
+      {remote && <RemoteToast remote={remote} className={styles.toast} />}
+      {remote?.undoAsked && <UndoAskSheet remote={remote} />}
       {mode === 'darts' && message && message !== 'Bust' && (
         <div className={styles.toast} role="status">
           {message}
@@ -383,7 +417,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
           onPick={(i) => void send({ kind: 'starter', participantId: game.participants[i]?.id ?? '' })}
         />
       )}
-      {pendingCheckout && !sheet && !botActive && (
+      {pendingCheckout && !sheet && !waiting && (
         <GameShotSheet name={view.active?.name ?? ''} onYes={() => void submit()} onUndo={() => void undo()} />
       )}
       {sheet?.kind === 'finish' && (
@@ -433,7 +467,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
         <MatchResult
           state={state}
           names={names}
-          onRematch={() => void rematch()}
+          onRematch={() => void (remote ? remote.rematch() : rematch())}
           onHome={() => void navigate('/')}
           onUndo={() => void undo()}
         />

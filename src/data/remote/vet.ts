@@ -50,10 +50,13 @@ export function throwing(type: 'x01' | 'cricket', log: readonly GameEvent<AnySet
   return type === 'x01' ? currentThrower(state as X01State) : currentCricketThrower(state as CricketState);
 }
 
-/** The player whose dart or visit an Undo would take back, or null if there is none. */
-export function undoTarget(log: readonly GameEvent<AnySettings>[]): string | null {
+/**
+ * The player whose dart or visit an Undo would take back: undefined if there is none, null if it
+ * doesn't say (this phone's own entries before they are sent, which are then credited to it).
+ */
+export function undoTarget(log: readonly GameEvent<AnySettings>[]): string | null | undefined {
   const last = resolve(log).findLast((e) => e.kind === 'dart' || e.kind === 'visit');
-  if (last === undefined || (last.kind !== 'dart' && last.kind !== 'visit')) return null;
+  if (last === undefined || (last.kind !== 'dart' && last.kind !== 'visit')) return undefined;
   return last.throwerPlayerId ?? null;
 }
 

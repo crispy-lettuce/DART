@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { STORAGE_HELP, db, withTimeout } from '../../data';
 import { appendInput, createGame, listUnfinished } from '../../data/games';
+import { hostMatch, remoteApi } from '../../data/remote';
 import { usePlayers, useUnfinished } from '../../data/hooks';
 import { getValue, setValue } from '../../data/settings';
 import {
@@ -211,6 +212,34 @@ export function SetupScreen() {
     }
   };
 
+  // Remote play is one player per phone: set up with just yourself, and the other player joins.
+  const remoteSeat = seats.length === 1 && !teamMode && seats[0] && !isBotId(seats[0].id) ? seats[0] : null;
+  const canInvite = remoteSeat !== null && (kind !== 'x01' || preset !== 'custom' || customValid) && !busy;
+
+  const invite = async () => {
+    if (!canInvite || !remoteSeat) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      const firstStarter = starter === 'first' ? ({ kind: 'chosen', index: 0 } as const) : { kind: starter };
+      const settings: X01Settings | CricketSettings =
+        kind === 'cricket'
+          ? { variant, scoring, format, firstStarter }
+          : { startScore, startRule, finishRule, format, firstStarter };
+      const link = await hostMatch(
+        db,
+        remoteApi,
+        { id: remoteSeat.id, name: remoteSeat.name },
+        { type: kind, settings },
+      );
+      void navigate(`/remote/${link.code}`);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** Asks first if a match is already in progress. Checks the database at the moment of the tap. */
   const startOrAsk = async () => {
     if (!canStart) return;
@@ -381,6 +410,17 @@ export function SetupScreen() {
         >
           {busy ? 'Starting…' : seats.length === 0 ? 'Add a player to start' : `Start · ${describeFormat(format)}`}
         </button>
+        {remoteSeat && (
+          <button
+            type="button"
+            className={`${ui.button} ${styles.start}`}
+            disabled={!canInvite}
+            onClick={() => void invite()}
+            style={{ marginTop: 'var(--space-2)' }}
+          >
+            Invite remote player
+          </button>
+        )}
       </div>
 
       {asking && unfinished && unfinished.length > 0 && (

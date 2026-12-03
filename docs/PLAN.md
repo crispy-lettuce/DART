@@ -72,7 +72,7 @@ The calibration test checks MPR, not just the X01 average.
 
 ### Live remote play
 
-**R12 · Supabase Realtime can't enforce turn order on its own (Proposed).** Its broadcast channels relay messages without checking them. Proposed: clients send each event to a small Supabase Edge Function. Because the rules engine is pure TypeScript, the same code runs there. The function checks sequence, sender and turn, saves the event to a `match_events` table and broadcasts it. If you'd rather keep the backend simpler, the alternative is for both phones to reject bad events themselves, and the server only enforces the sequence number.
+**R12 · Supabase Realtime can't enforce turn order on its own (Decided: phones check).** Its broadcast channels relay messages without checking them. Decided: the server (database functions) only enforces the sequence number and that just the two phones in a match can write; both phones run the same rules engine on every event and ignore anything out of turn. No Edge Function, no anonymous sign-in, and polling instead of Realtime. See `docs/REMOTE.md`.
 
 **R13 · The Supabase free tier pauses inactive projects (Decided: keep it awake).** A free project is paused after about a week without database activity.
 - **Project:** `DART`, id `zswvdzunwtertujqukmy`, region eu-west-1 (Ireland). Together with `RecipeWrangler` this uses both of the free plan's 2 active projects.
@@ -197,7 +197,7 @@ Replaying from the start of the match on every dart is fast enough: even a long 
 | Charts / board | Hand-drawn SVG | The board needs exact mm geometry, and sparklines are trivial |
 | Tests | Vitest + fast-check, Playwright | Unit and property tests for the engine; end-to-end runs at phone and tablet sizes |
 | CI / deploy | GitHub Actions: lint, type-check, test, build; deploy `main` to Pages | Free for public repositories |
-| Remote (phase 4) | `@supabase/supabase-js`, anonymous sign-in, one Edge Function, one table, Realtime | See R12, R13 |
+| Remote (phase 4) | Database functions called over REST (no SDK), three tables, polling | See R12, R13, `docs/REMOTE.md` |
 
 ## 5. Repository layout
 
@@ -259,7 +259,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - Engines first, each with its spec checks as tests, then the screens.
 - **Cricket and Tactics (Standard, Cut-throat, No score), with the marks grid as the entry pad, the dartboard, leg and match results, MPR stats and history: done, see `docs/CRICKET.md`.**
 - **Around the Clock, Bob's 27, Doubles training, 121 Checkout, Singles training, Shanghai, Halve It, Score training and Random Checkout: done, so all nine practice games are built; see `docs/PRACTICE.md`.**
-- **Killer: done, see `docs/PRACTICE.md`.** **Compare two players: done, see `docs/COMPARE.md`** (first part of the stats dashboard). **Stats dashboard (trends, filters, periods, records, head to head): done, see `docs/DASHBOARD.md`.** **Heatmaps across games: done (Stats → Heatmap).** **DartBot (phase 3): done for every game the spec names, see `docs/DARTBOT.md`.** **Team setup: done, see `docs/TEAMS.md`.** **Settings from the spec (score caller, "You require", voices, accessibility mode, left-handed, keep screen on, show average): done, see `docs/SETTINGS.md`.** **Match stats pages (Summary, Heatmap, Score bands), head to head against DartBot levels, and the dashboard's game families: done.** Next: remote play (phase 4).
+- **Killer: done, see `docs/PRACTICE.md`.** **Compare two players: done, see `docs/COMPARE.md`** (first part of the stats dashboard). **Stats dashboard (trends, filters, periods, records, head to head): done, see `docs/DASHBOARD.md`.** **Heatmaps across games: done (Stats → Heatmap).** **DartBot (phase 3): done for every game the spec names, see `docs/DARTBOT.md`.** **Team setup: done, see `docs/TEAMS.md`.** **Settings from the spec (score caller, "You require", voices, accessibility mode, left-handed, keep screen on, show average): done, see `docs/SETTINGS.md`.** **Match stats pages (Summary, Heatmap, Score bands), head to head against DartBot levels, and the dashboard's game families: done.** **Live remote match (phase 4): done for X01 and Cricket, see `docs/REMOTE.md`.**
 - Practice games share one "session" screen pattern with per-game panels.
 - Design first: Option B Killer, practice hub and session screens.
 
@@ -269,7 +269,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - Animation at 0.7 s per dart, tap to skip.
 
 ### Phase 4 · Live remote match
-- Decide R12 first (R13 is done).
+- Done: R12 decided (phones check), see `docs/REMOTE.md`.
 - Anonymous sign-in, `match_events` table with row-level security, Edge Function validating with the shared engine, Realtime broadcast, offline queue, rejoin by code, correction requests, quick messages, 7-day clean-up.
 - **Exit:** the two-phone test from the spec (less than 1 s on 4G; pull Wi-Fi mid-visit, nothing lost).
 
