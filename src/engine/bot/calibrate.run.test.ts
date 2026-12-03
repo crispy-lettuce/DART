@@ -5,7 +5,7 @@
  * Skipped in the normal test run.
  */
 import { describe, expect, test } from 'vitest';
-import { measureBot, solveSigma } from './calibrate';
+import { measureBot, measureCricket, solveSigma } from './calibrate';
 import { BOT_MAX_AVERAGE, BOT_MIN_AVERAGE } from './spec';
 
 const on = import.meta.env.VITE_CALIBRATE === '1';
@@ -18,9 +18,10 @@ describe.skipIf(!on)('calibrate DartBot', () => {
       const target = 20 + ((level - 1) * 90) / 19;
       const sigma = Math.round(solveSigma(target, 3000) * 100) / 100;
       const m = measureBot({ sigma, sigmaDouble: sigma }, 10000);
+      const mpr = measureCricket({ kind: 'level', level }, 1000);
       worst = Math.max(worst, Math.abs(m.average - target));
       rows.push(
-        `  { level: ${level}, target: ${target.toFixed(2)}, sigma: ${sigma}, average: ${m.average.toFixed(2)}, checkoutPct: ${m.checkoutPct.toFixed(1)} },`,
+        `  { level: ${level}, target: ${target.toFixed(2)}, sigma: ${sigma}, average: ${m.average.toFixed(2)}, checkoutPct: ${m.checkoutPct.toFixed(1)}, mpr: ${mpr.toFixed(2)} },`,
       );
     }
     const anchors: string[] = [];

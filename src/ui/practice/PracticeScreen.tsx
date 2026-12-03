@@ -6,12 +6,22 @@ import { useSetting } from '../../data/hooks';
 import { VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
-import { type Dart, type PracticeReplay, describePractice, hintsPractice, isRoundsGame } from '../../engine';
+import {
+  type Dart,
+  type PracticeReplay,
+  describePractice,
+  hintsPractice,
+  isRoundsGame,
+  botMovePractice,
+  currentPracticeThrower,
+} from '../../engine';
 import { BoardPad } from '../board/BoardPad';
 import { IconBoard, IconClose, IconGrid, IconSettings, IconStats } from '../components/Icons';
 import { MESSAGES } from '../game/errors';
 import gameStyles from '../game/game.module.css';
 import { DartPad } from '../game/pads';
+import { BotTurn } from '../game/BotTurn';
+import { useBotTurn } from '../game/useBotTurn';
 import { DartSlots } from '../game/panels';
 import { SettingsSheet, StarterSheet } from '../game/sheets';
 import type { GameSession } from '../game/useGame';
@@ -36,6 +46,16 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
   const state = loaded.replay.state;
   const playing = state.status === 'playing';
   useWakeLock(playing);
+
+  // A DartBot plays its own turns, one dart at a time, unless a sheet is open.
+  const botTurn = useBotTurn({
+    state,
+    thrower: state.status === 'playing' ? currentPracticeThrower(state) : null,
+    inVisit: state.pending !== null,
+    move: botMovePractice,
+    send,
+    paused: sheet !== null,
+  });
 
   useEffect(() => {
     if (!message) return;
@@ -202,6 +222,11 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
       </section>
     ) : null;
 
+  const botActive = botTurn.bot !== null && sheet === null;
+  const botPanel = botTurn.bot && (
+    <BotTurn name={names[state.turn] ?? 'DartBot'} darts={hints?.darts ?? []} locked={null} onSkip={botTurn.skip} />
+  );
+
   const entry = (
     <div className={gameStyles.entry} aria-label="Entry">
       <button
@@ -256,16 +281,16 @@ export function PracticeScreen({ session }: { session: GameSession<PracticeRepla
             {finishedPanel ?? targetPanel}
           </div>
           <div className={gameStyles.tabletRight}>
-            {entry}
-            {pad}
+            {botActive ? botPanel : entry}
+            {botActive ? null : pad}
           </div>
         </div>
       ) : (
         <>
           {players}
           {finishedPanel ?? targetPanel}
-          {entry}
-          {pad}
+          {botActive ? botPanel : entry}
+          {botActive ? null : pad}
         </>
       )}
 

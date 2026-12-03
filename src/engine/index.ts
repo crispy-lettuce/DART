@@ -30,3 +30,4 @@ export * from './bot/aim';
 export * from './bot/throw';
 export * from './bot/sim';
 export * from './bot/x01';
+export * from './bot/games';

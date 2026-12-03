@@ -12,12 +12,16 @@ import {
   describeRandomCheckout,
   hintsRandomCheckout,
   routeLabel,
+  botMoveRandomCheckout,
+  currentRandomThrower,
 } from '../../engine';
 import { BoardPad } from '../board/BoardPad';
 import { IconBoard, IconClose, IconGrid, IconSettings, IconStats } from '../components/Icons';
 import { MESSAGES } from '../game/errors';
 import gameStyles from '../game/game.module.css';
 import { DartPad } from '../game/pads';
+import { BotTurn } from '../game/BotTurn';
+import { useBotTurn } from '../game/useBotTurn';
 import { DartSlots } from '../game/panels';
 import { SettingsSheet, StarterSheet } from '../game/sheets';
 import type { GameSession } from '../game/useGame';
@@ -42,6 +46,16 @@ export function RandomCheckoutScreen({ session }: { session: GameSession<RandomC
   const state = loaded.replay.state;
   const playing = state.status === 'playing';
   useWakeLock(playing);
+
+  // A DartBot plays its own turns, one dart at a time, unless a sheet is open.
+  const botTurn = useBotTurn({
+    state,
+    thrower: state.status === 'playing' ? currentRandomThrower(state) : null,
+    inVisit: state.pending !== null,
+    move: botMoveRandomCheckout,
+    send,
+    paused: sheet !== null,
+  });
 
   useEffect(() => {
     if (!message) return;
@@ -184,6 +198,11 @@ export function RandomCheckoutScreen({ session }: { session: GameSession<RandomC
       </section>
     ) : null;
 
+  const botActive = botTurn.bot !== null && sheet === null;
+  const botPanel = botTurn.bot && (
+    <BotTurn name={names[state.turn] ?? 'DartBot'} darts={hints?.darts ?? []} locked={null} onSkip={botTurn.skip} />
+  );
+
   const entry = (
     <div className={gameStyles.entry} aria-label="Entry">
       <button
@@ -232,16 +251,16 @@ export function RandomCheckoutScreen({ session }: { session: GameSession<RandomC
             {panel}
           </div>
           <div className={gameStyles.tabletRight}>
-            {entry}
-            {pad}
+            {botActive ? botPanel : entry}
+            {botActive ? null : pad}
           </div>
         </div>
       ) : (
         <>
           {players}
           {panel}
-          {entry}
-          {pad}
+          {botActive ? botPanel : entry}
+          {botActive ? null : pad}
         </>
       )}
 

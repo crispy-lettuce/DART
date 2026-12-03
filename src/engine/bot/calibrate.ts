@@ -1,4 +1,8 @@
 import { createRng } from '../core/rng';
+import { applyCricket, startCricket } from '../cricket/game';
+import { cricketStats } from '../cricket/stats';
+import type { BotSpec } from './spec';
+import { botMoveCricket } from './games';
 import { type LegRules, STANDARD_LEG, type Scatter, simulateLeg } from './sim';
 
 /** What a bot averaged over many simulated legs. */
@@ -46,4 +50,45 @@ export function solveSigma(target: number, legs: number, seed = 20261201): numbe
     else hi = mid;
   }
   return Math.exp((lo + hi) / 2);
+}
+
+/**
+ * Marks per round a bot gets over `games` solo games of Cricket (one leg, Standard), playing to
+ * close everything with the R10 strategy. A game not closed after 200 visits is cut off.
+ */
+export function measureCricket(spec: BotSpec, games: number, seed = 20261203): number {
+  const rng = createRng(seed);
+  let marks = 0;
+  let darts = 0;
+  for (let g = 0; g < games; g++) {
+    const started = startCricket({
+      kind: 'start',
+      seq: 1,
+      settings: {
+        variant: 'cricket',
+        scoring: 'standard',
+        format: { legs: { kind: 'bestOf', n: 1 } },
+        firstStarter: { kind: 'chosen', index: 0 },
+      },
+      participants: [{ id: 'bot', members: [{ id: 'bot' }] }],
+      rules: 2,
+    });
+    if (!started.ok) throw new Error(started.error.join('; '));
+    let state = started.value;
+    let seq = 1;
+    for (let n = 0; n < 800 && state.status === 'playing'; n++) {
+      const move = botMoveCricket(state, spec, rng);
+      if (!move) break;
+      const r = applyCricket(
+        state,
+        move.kind === 'dart' ? { kind: 'dart', seq: ++seq, dart: move.dart } : { kind: 'submit', seq: ++seq },
+      );
+      if (!r.ok) throw new Error(r.error);
+      state = r.value;
+    }
+    const s = cricketStats(state).participants[0];
+    marks += s?.marks ?? 0;
+    darts += s?.darts ?? 0;
+  }
+  return darts === 0 ? 0 : (marks / darts) * 3;
 }

@@ -15,6 +15,8 @@ import {
   type RandomCheckoutReplay,
   type ScoreReplay,
   type X01Replay,
+  botMoveX01,
+  currentThrower,
   keypadHint,
 } from '../../engine';
 import { IconBoard, IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
@@ -120,7 +122,14 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
 
   // A DartBot plays its own turns, one dart at a time, unless something needs attention first.
   const legSummaryUp = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
-  const botTurn = useBotTurn({ state, send, paused: sheet !== null || legSummaryUp });
+  const botTurn = useBotTurn({
+    state,
+    thrower: state.status === 'playing' ? currentThrower(state) : null,
+    inVisit: state.pending !== null,
+    move: botMoveX01,
+    send,
+    paused: sheet !== null || legSummaryUp,
+  });
 
   useEffect(() => {
     if (!message) return;

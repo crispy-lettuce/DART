@@ -59,15 +59,63 @@ test.describe('DartBot', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'DartBot 65 avg · 30% finish' })).toBeVisible();
   });
 
-  test('DartBot is offered only for X01', async ({ page }) => {
-    await addGuestAndOpenBot(page, 'Alex');
-    await page.getByRole('button', { name: 'Add DartBot 8' }).click();
-    await page.getByRole('group', { name: 'Game' }).getByText('Cricket').click();
-    await expect(page.getByRole('alert')).toContainText('DartBot plays X01 for now');
-    await expect(page.getByRole('button', { name: /^Start/ })).toBeDisabled();
-    await page.getByRole('button', { name: 'Remove DartBot 8' }).click();
-    await expect(page.getByRole('button', { name: /^Start/ })).toBeEnabled();
+  test('Cricket: DartBot closes numbers on its own turn', async ({ page }) => {
+    await page.goto('./#/play?game=cricket');
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByLabel('New name').fill('Alex');
+    await page.getByRole('button', { name: 'Guest, this game' }).click();
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await page.getByRole('button', { name: 'DartBot', exact: true }).click();
+    await page.getByLabel('Level', { exact: true }).fill('20');
+    await page.getByRole('button', { name: 'Add DartBot 20' }).click();
+    await page.getByRole('group', { name: 'First to throw' }).getByText('Alex').click();
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await expect(page.getByRole('table', { name: 'Marks' })).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Miss', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit visit' }).click();
+    await expect(page.getByTestId('bot-turn')).toContainText('DartBot 20 is throwing');
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await expect(page.getByLabel('Alex, throwing now')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('bot-turn')).toHaveCount(0);
+  });
+
+  for (const [game, title] of [
+    ['atc', 'Around the Clock'],
+    ['bobs27', "Bob's 27"],
+    ['shanghai', 'Shanghai'],
+    ['randomcheckout', 'Random Checkout'],
+  ] as const) {
+    test(`${title}: DartBot takes its turn`, async ({ page }) => {
+      await page.goto(`./#/play/practice/${game}`);
+      await page.getByRole('button', { name: '+ Add player or guest' }).click();
+      await page.getByLabel('New name').fill('Alex');
+      await page.getByRole('button', { name: 'Guest, this game' }).click();
+      await page.getByRole('button', { name: '+ Add player or guest' }).click();
+      await page.getByRole('button', { name: 'DartBot', exact: true }).click();
+      await page.getByRole('button', { name: 'Add DartBot 8' }).click();
+      await page.getByRole('button', { name: /^Start/ }).click();
+      const starter = page.getByRole('dialog').getByRole('button', { name: 'Alex' });
+      if (await starter.isVisible().catch(() => false)) await starter.click();
+      await expect(page.getByLabel('Alex, throwing now')).toBeVisible();
+      // Random Checkout attempts are six darts by default: two visits before the turn passes.
+      for (let v = 0; v < (game === 'randomcheckout' ? 2 : 1); v++) {
+        for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Miss', exact: true }).click();
+        await page.getByRole('button', { name: 'Submit visit' }).click();
+      }
+      await expect(page.getByTestId('bot-turn')).toContainText('DartBot 8 is throwing');
+      await page.getByRole('button', { name: 'Skip' }).click();
+      await expect(page.getByTestId('bot-turn')).toHaveCount(0, { timeout: 15_000 });
+    });
+  }
+
+  test('DartBot is not offered for games it does not play', async ({ page }) => {
+    await page.goto('./#/play/practice/doubles');
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await expect(page.getByRole('button', { name: 'Guest, this game' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'DartBot', exact: true })).toHaveCount(0);
+    await page.goto('./#/play/killer');
+    await page.getByRole('button', { name: '+ Add player or guest' }).click();
+    await expect(page.getByRole('button', { name: 'Guest, this game' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'DartBot', exact: true })).toHaveCount(0);
   });
 });

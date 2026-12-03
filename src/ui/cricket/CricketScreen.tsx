@@ -13,6 +13,8 @@ import {
   type NumberSegment,
   describeCricket,
   describeFormat,
+  botMoveCricket,
+  currentCricketThrower,
   hintsCricket,
   label as dartLabel,
 } from '../../engine';
@@ -27,6 +29,8 @@ import type { GameSession } from '../game/useGame';
 import ui from '../ui.module.css';
 import styles from './cricket.module.css';
 import { CricketStatsSheet } from './CricketStats';
+import { BotTurn } from '../game/BotTurn';
+import { useBotTurn } from '../game/useBotTurn';
 import { CricketLegSummary, CricketMatchResult, LegWonSheet } from './results';
 import { Marks, targetLabel } from './Marks';
 
@@ -60,6 +64,17 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
   const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
   if (ack !== ackLegs) setAckLegs(ack);
+
+  // A DartBot plays its own turns, one dart at a time, unless something needs attention first.
+  const legSummaryUp = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
+  const botTurn = useBotTurn({
+    state,
+    thrower: state.status === 'playing' ? currentCricketThrower(state) : null,
+    inVisit: state.pending !== null,
+    move: botMoveCricket,
+    send,
+    paused: sheet !== null || legSummaryUp,
+  });
 
   useEffect(() => {
     if (!message) return;
@@ -122,6 +137,10 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const showLegSummary = playing && ackLegs !== null && completed > ackLegs;
   const board = style === 'board';
   const lastDart = hints?.darts.at(-1);
+  const botActive = botTurn.bot !== null && !showLegSummary && sheet === null;
+  const botPanel = botTurn.bot && (
+    <BotTurn name={names[state.turn] ?? 'DartBot'} darts={hints?.darts ?? []} locked={null} onSkip={botTurn.skip} />
+  );
 
   const header = (
     <header className={gameStyles.gameHeader}>
@@ -303,15 +322,20 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
             {grid(true)}
           </div>
           <div className={gameStyles.tabletRight}>
-            {entry}
-            {boardPad}
+            {botActive ? botPanel : entry}
+            {botActive ? null : boardPad}
           </div>
         </div>
       ) : (
         <>
           {players}
-          {entry}
-          {board ? (
+          {botActive ? null : entry}
+          {botActive ? (
+            <>
+              {grid(false)}
+              {botPanel}
+            </>
+          ) : board ? (
             <>
               {grid(false)}
               {boardPad}
@@ -336,7 +360,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
           onPick={(i) => void send({ kind: 'starter', participantId: game.participants[i]?.id ?? '' })}
         />
       )}
-      {won !== null && confirmWin && !sheet && (
+      {won !== null && confirmWin && !sheet && !botActive && (
         <LegWonSheet
           name={names[won] ?? ''}
           last={lastDart ? dartLabel(lastDart.dart) : ''}
