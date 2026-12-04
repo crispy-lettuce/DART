@@ -1,4 +1,4 @@
-import { type BrowserContext, type Page, type Route, expect, test } from '@playwright/test';
+import { type BrowserContext, type BrowserContextOptions, type Page, type Route, expect, test } from '@playwright/test';
 import { FakeRemoteServer } from '../../src/data/remote/fake';
 
 /** Sends the app's remote-play calls to an in-memory server shared by both phones. */
@@ -70,7 +70,8 @@ test.describe('Remote play', () => {
 
   test.beforeEach(async ({ browser }, info) => {
     server = new FakeRemoteServer();
-    const opts = info.project.use;
+    // The project's device (phone or tablet size) for both phones' contexts.
+    const opts = info.project.use as BrowserContextOptions;
     annCtx = await browser.newContext(opts);
     bobCtx = await browser.newContext(opts);
     await wire(annCtx, server);
