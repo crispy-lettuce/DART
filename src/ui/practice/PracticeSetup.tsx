@@ -24,6 +24,7 @@ import {
   type DoublesSettings,
   type Participant,
   type PracticeSettings,
+  isBotId,
 } from '../../engine';
 import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
@@ -162,7 +163,10 @@ function Setup({ kind }: { kind: PracticeGameId }) {
   const scoreOk = kind !== 'score' || (Number.isInteger(scoreVisits) && scoreVisits >= 1 && scoreVisits <= 99);
   const rcOn = s.rcBrackets.filter((b) => b.on).length;
   const rcOk = kind !== 'randomcheckout' || (rcOn > 0 && s.rcAttempts >= 1 && s.rcAttempts <= 99);
-  const canStart = seats.length > 0 && doublesOk && startOk && halveOk && scoreOk && rcOk && !busy;
+  // DartBot plays Around the Clock, Bob's 27, Shanghai and Random Checkout (docs/SPEC.md → DartBot).
+  const botGame = kind === 'atc' || kind === 'bobs27' || kind === 'shanghai' || kind === 'randomcheckout';
+  const botsOk = botGame || !seats.some((x) => isBotId(x.id));
+  const canStart = seats.length > 0 && botsOk && doublesOk && startOk && halveOk && scoreOk && rcOk && !busy;
   const first = seats[0]?.name ?? 'First player';
 
   // Wait for the remembered setup, so it can't overwrite what the player has just chosen.
@@ -272,7 +276,12 @@ function Setup({ kind }: { kind: PracticeGameId }) {
         <p style={{ margin: 0 }}>{PRACTICE_HELP[kind].what}</p>
       </Group>
 
-      <PlayerSeats seats={seats} setSeats={setSeats} />
+      <PlayerSeats seats={seats} setSeats={setSeats} allowBot={botGame} />
+      {!botsOk && (
+        <p className={ui.error} role="alert" style={{ padding: '0 var(--gutter)' }}>
+          DartBot doesn&rsquo;t play this game. Remove it to start.
+        </p>
+      )}
 
       {kind === 'atc' && (
         <>

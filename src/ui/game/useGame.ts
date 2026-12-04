@@ -20,6 +20,8 @@ export interface GameSession<R extends AnyReplay = AnyReplay> {
   send: (input: GameInput) => Promise<SendResult<R>>;
   digits: string;
   setDigits: (d: string) => Promise<void>;
+  /** Reads the game again (after events arrived from elsewhere: a remote match). */
+  reload?: () => Promise<void>;
 }
 
 /**
@@ -72,6 +74,15 @@ export function useGame(id: string) {
     [enqueue, id],
   );
 
+  const reload = useCallback(
+    () =>
+      enqueue(async () => {
+        const g = await loadGame(db, id).catch(() => undefined);
+        if (g) setLoaded(g);
+      }),
+    [enqueue, id],
+  );
+
   /**
    * Every keypad digit is shown at once and saved straight away. IndexedDB runs
    * write transactions on the same store in the order they start, so the drafts and
@@ -87,7 +98,7 @@ export function useGame(id: string) {
     [id],
   );
 
-  return { loaded, send, digits, setDigits, failure };
+  return { loaded, send, digits, setDigits, reload, failure };
 }
 
 export function describe(e: unknown): string {

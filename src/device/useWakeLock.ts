@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
+import { useSetting } from '../data/hooks';
 
 /** Keeps the screen on while `active`, re-acquiring the lock when the app comes back to the front. */
-export function useWakeLock(active: boolean): void {
+export function useWakeLock(wanted: boolean): void {
+  const [keepAwake] = useSetting('keepAwake');
+  const active = wanted && keepAwake;
   useEffect(() => {
     if (!active || !('wakeLock' in navigator)) return;
     let lock: WakeLockSentinel | null = null;

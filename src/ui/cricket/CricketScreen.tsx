@@ -13,6 +13,9 @@ import {
   type NumberSegment,
   describeCricket,
   describeFormat,
+  botMoveCricket,
+  currentCricketThrower,
+  nextThrower,
   hintsCricket,
   label as dartLabel,
 } from '../../engine';
@@ -27,8 +30,12 @@ import type { GameSession } from '../game/useGame';
 import ui from '../ui.module.css';
 import styles from './cricket.module.css';
 import { CricketStatsSheet } from './CricketStats';
+import { BotTurn } from '../game/BotTurn';
+import { useBotTurn } from '../game/useBotTurn';
 import { CricketLegSummary, CricketMatchResult, LegWonSheet } from './results';
 import { Marks, targetLabel } from './Marks';
+import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
+import { useRemoteGame } from '../remote/useRemoteGame';
 
 type SheetState = 'settings' | 'stats' | null;
 
@@ -61,6 +68,21 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
   if (ack !== ackLegs) setAckLegs(ack);
 
+  // A DartBot plays its own turns, one dart at a time, unless something needs attention first.
+  const legSummaryUp = state.status === 'playing' && ackLegs !== null && completed > ackLegs;
+  const thrower = state.status === 'playing' ? currentCricketThrower(state) : null;
+  // A remote match: the other phone enters its player's darts; this one waits and watches.
+  const remote = useRemoteGame(session, thrower);
+  const theirTurn = remote !== null && thrower !== null && thrower !== remote.me;
+  const botTurn = useBotTurn({
+    state,
+    thrower,
+    inVisit: state.pending !== null,
+    move: botMoveCricket,
+    send,
+    paused: sheet !== null || legSummaryUp,
+  });
+
   useEffect(() => {
     if (!message) return;
     const t = setTimeout(() => setMessage(''), 2500);
@@ -81,6 +103,11 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
 
   const undo = async () => {
     setSheet(null);
+    if (remote && !remote.canUndo) {
+      // Their visit is the latest: only they can take it back, so ask (spec: Corrections).
+      if (!remote.undoWaiting) remote.askUndo();
+      return setMessage(`Asked ${remote.themName} to undo`);
+    }
     const r = await send({ kind: 'undo' });
     if (!r.ok) fail(r.error);
   };
@@ -122,6 +149,21 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const showLegSummary = playing && ackLegs !== null && completed > ackLegs;
   const board = style === 'board';
   const lastDart = hints?.darts.at(-1);
+  const botActive = (botTurn.bot !== null && !showLegSummary && sheet === null) || theirTurn;
+  const botPanel =
+    remote && theirTurn ? (
+      <RemoteTurn
+        remote={remote}
+        name={names[state.turn] ?? ''}
+        darts={hints?.darts ?? []}
+        locked={null}
+        onUndo={() => void undo()}
+      />
+    ) : (
+      botTurn.bot && (
+        <BotTurn name={names[state.turn] ?? 'DartBot'} darts={hints?.darts ?? []} locked={null} onSkip={botTurn.skip} />
+      )
+    );
 
   const header = (
     <header className={gameStyles.gameHeader}>
@@ -143,6 +185,14 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
       </button>
     </header>
   );
+
+  /** In a team: who throws its next visit (now, if it is the team's turn). */
+  const teamThrower = (i: number): string | null => {
+    const p = state.participants[i];
+    if (!p || p.members.length < 2) return null;
+    const id = playing && state.turn === i ? currentCricketThrower(state) : nextThrower(p, state.rotation[i] ?? 0);
+    return game.names[id] ?? null;
+  };
 
   const players = (
     <ul
@@ -166,6 +216,11 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
             <span className={`${styles.playerLegs} ${ui.num}`}>
               {withSets && `Sets ${state.score.sets[i] ?? 0} · `}Legs {state.score.legs[i] ?? 0}
             </span>
+            {teamThrower(i) && (
+              <span className={`${styles.playerLegs}`} data-testid={active ? 'team-thrower' : undefined}>
+                {teamThrower(i)} {active ? 'to throw' : 'next'}
+              </span>
+            )}
           </li>
         );
       })}
@@ -296,6 +351,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   return (
     <div className={tablet && board ? gameStyles.tablet : gameStyles.phone}>
       {header}
+      {remote && <RemoteBanner remote={remote} />}
       {tablet && board ? (
         <div className={gameStyles.tabletBody}>
           <div className={gameStyles.tabletLeft}>
@@ -303,15 +359,20 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
             {grid(true)}
           </div>
           <div className={gameStyles.tabletRight}>
-            {entry}
-            {boardPad}
+            {botActive ? botPanel : entry}
+            {botActive ? null : boardPad}
           </div>
         </div>
       ) : (
         <>
           {players}
-          {entry}
-          {board ? (
+          {botActive ? null : entry}
+          {botActive ? (
+            <>
+              {grid(false)}
+              {botPanel}
+            </>
+          ) : board ? (
             <>
               {grid(false)}
               {boardPad}
@@ -325,6 +386,8 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
         </>
       )}
 
+      {remote && <RemoteToast remote={remote} className={gameStyles.toast} />}
+      {remote?.undoAsked && <UndoAskSheet remote={remote} />}
       {message && (
         <div className={gameStyles.toast} role="status">
           {message}
@@ -336,7 +399,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
           onPick={(i) => void send({ kind: 'starter', participantId: game.participants[i]?.id ?? '' })}
         />
       )}
-      {won !== null && confirmWin && !sheet && (
+      {won !== null && confirmWin && !sheet && !botActive && (
         <LegWonSheet
           name={names[won] ?? ''}
           last={lastDart ? dartLabel(lastDart.dart) : ''}
@@ -347,7 +410,9 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
       {sheet === 'settings' && (
         <SettingsSheet game="cricket" onClose={() => setSheet(null)} onAbandon={() => void abandon()} />
       )}
-      {sheet === 'stats' && <CricketStatsSheet state={state} names={names} onClose={() => setSheet(null)} />}
+      {sheet === 'stats' && (
+        <CricketStatsSheet state={state} names={names} people={game.names} onClose={() => setSheet(null)} />
+      )}
       {showLegSummary && (
         <CricketLegSummary
           state={state}
@@ -361,7 +426,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
         <CricketMatchResult
           state={state}
           names={names}
-          onRematch={() => void rematch()}
+          onRematch={() => void (remote ? remote.rematch() : rematch())}
           onHome={() => void navigate('/')}
           onUndo={() => void undo()}
         />

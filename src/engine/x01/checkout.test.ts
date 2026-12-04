@@ -44,30 +44,35 @@ function oracle(rule: FinishRule): Map<number, Set<string>> {
 }
 
 describe('checkout finder', () => {
-  test.each(RULES)('matches a brute-force oracle for every score from 1 to 181 (%s out)', (rule) => {
-    const truth = oracle(rule);
-    for (let s = 1; s <= 181; s++) {
-      const expected = truth.get(s) ?? new Set<string>();
-      const found = new Set(allCheckouts(s, 3, rule).map(routeLabel));
-      expect(found, `score ${s}`).toEqual(expected);
-      const best = bestCheckout(s, 3, rule, { ignoreOverrides: true });
-      if (expected.size === 0) {
-        expect(best).toBeNull();
-        expect(canFinish(s, 3, rule)).toBe(false);
-      } else {
-        expect(best).not.toBeNull();
-        const min = Math.min(...[...expected].map((r) => r.split(' ').length));
-        expect(best?.length).toBe(min);
-        expect(minDartsToFinish(s, rule)).toBe(min);
-        expect(expected.has(routeLabel(best ?? []))).toBe(true);
+  test.each(RULES)(
+    'matches a brute-force oracle for every score from 1 to 181 (%s out)',
+    (rule) => {
+      const truth = oracle(rule);
+      for (let s = 1; s <= 181; s++) {
+        const expected = truth.get(s) ?? new Set<string>();
+        const found = new Set(allCheckouts(s, 3, rule).map(routeLabel));
+        expect(found, `score ${s}`).toEqual(expected);
+        const best = bestCheckout(s, 3, rule, { ignoreOverrides: true });
+        if (expected.size === 0) {
+          expect(best).toBeNull();
+          expect(canFinish(s, 3, rule)).toBe(false);
+        } else {
+          expect(best).not.toBeNull();
+          const min = Math.min(...[...expected].map((r) => r.split(' ').length));
+          expect(best?.length).toBe(min);
+          expect(minDartsToFinish(s, rule)).toBe(min);
+          expect(expected.has(routeLabel(best ?? []))).toBe(true);
+        }
+        for (const darts of [1, 2]) {
+          const shorter = new Set([...expected].filter((r) => r.split(' ').length <= darts));
+          expect(new Set(allCheckouts(s, darts, rule).map(routeLabel))).toEqual(shorter);
+          expect(canFinish(s, darts, rule)).toBe(shorter.size > 0);
+        }
       }
-      for (const darts of [1, 2]) {
-        const shorter = new Set([...expected].filter((r) => r.split(' ').length <= darts));
-        expect(new Set(allCheckouts(s, darts, rule).map(routeLabel))).toEqual(shorter);
-        expect(canFinish(s, darts, rule)).toBe(shorter.size > 0);
-      }
-    }
-  });
+      // Exhaustive: about a second locally, several on a busy CI runner measuring coverage.
+    },
+    30_000,
+  );
 
   test('bogey numbers depend on the finish rule (P4)', () => {
     expect(bogeyNumbers('double')).toEqual([159, 162, 163, 165, 166, 168, 169]);

@@ -6,6 +6,7 @@ import {
   describeFormat,
   describeRules,
   hintsX01,
+  nextThrower,
   routeLabel,
   x01Stats,
 } from '../../engine';
@@ -21,6 +22,8 @@ export interface PlayerView {
   dartsThisLeg: number;
   checkout: string | null;
   active: boolean;
+  /** In a team: who throws the team's next visit (now, if it is their turn). */
+  thrower: string | null;
 }
 
 export interface BoardView {
@@ -36,7 +39,13 @@ export interface BoardView {
 export const avg = (n: number | null): string => (n === null ? '–' : n.toFixed(2));
 
 /** Everything the scoreboard shows, worked out from the replayed state. */
-export function boardView(state: X01State, names: Record<string, string>, showCheckout: boolean): BoardView {
+export function boardView(
+  state: X01State,
+  names: Record<string, string>,
+  showCheckout: boolean,
+  /** Off: the average is left off the player cards (an empty string). */
+  showAverage = true,
+): BoardView {
   const hints = hintsX01(state);
   const stats = x01Stats(state).participants;
   const leg = state.legs.at(-1);
@@ -54,11 +63,15 @@ export function boardView(state: X01State, names: Record<string, string>, showCh
       remaining,
       legs: state.score.legs[i] ?? 0,
       sets: withSets ? (state.score.sets[i] ?? 0) : null,
-      average: avg(stats[i]?.average ?? null),
+      average: showAverage ? avg(stats[i]?.average ?? null) : '',
       last: visits.length ? String(visits.at(-1)?.points ?? '') : '–',
       dartsThisLeg: legVisits.reduce((n, v) => n + v.dartsThrown, 0) + pendingDarts,
       checkout: showCheckout ? (route ?? (active && hints?.noCheckout ? 'No checkout' : null)) : null,
       active,
+      thrower:
+        p.members.length > 1
+          ? (names[active && hints ? hints.thrower : nextThrower(p, state.rotation[i] ?? 0)] ?? null)
+          : null,
     };
   });
   const s = state.score;

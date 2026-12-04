@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { X01Leg, X01State } from '../../engine';
-import { x01Stats } from '../../engine';
+import { SCORE_BANDS, describeFormat, describeRules, x01Stats } from '../../engine';
+import { Heatmap, positionsFor } from '../board/Heatmap';
 import { useSetting } from '../../data/hooks';
 import type { DartStyle, EntryMode, Theme } from '../../data/settings';
 import { Segmented } from '../components/Segmented';
@@ -247,7 +248,12 @@ export function SettingsSheet({
         />
       </fieldset>
       {game !== 'score' && (
-        <GameToggles checkout={game === 'x01' || game === 'checkout'} confirm={game === 'x01' || game === 'cricket'} />
+        <GameToggles
+          checkout={game === 'x01' || game === 'checkout'}
+          confirm={game === 'x01' || game === 'cricket'}
+          x01={game === 'x01'}
+          inGame
+        />
       )}
       {confirming ? (
         <div className={styles.twoOne}>
@@ -284,11 +290,26 @@ const ROWS: [string, (s: ReturnType<typeof x01Stats>['participants'][number]) =>
   ['100+', (s) => String(s.bands['100+'] + s.bands['120+'])],
 ];
 
+/** A person's own figures in a team match: legs are a team result, so those rows are left out. */
+const PERSON_ROWS = ROWS.filter(([label]) => label !== 'Best leg' && label !== 'Worst leg');
+
 /** Stats table for a whole match, or for one leg. */
-export function StatsTable({ state, names, leg }: { state: X01State; names: string[]; leg?: X01Leg }) {
-  const stats = x01Stats(leg ? { ...state, legs: [leg] } : state).participants;
+export function StatsTable({
+  state,
+  names,
+  leg,
+  people,
+}: {
+  state: X01State;
+  names: string[];
+  leg?: X01Leg;
+  /** Names by player id: in a team match, adds a table of each player's own figures. */
+  people?: Record<string, string>;
+}) {
+  const all = x01Stats(leg ? { ...state, legs: [leg] } : state);
+  const stats = all.participants;
   const rows = leg ? ([['Darts', (s) => String(s.darts)], ...ROWS.slice(0, 3), ROWS[4]] as typeof ROWS) : ROWS;
-  return (
+  const table = (
     <table className={styles.statsTable}>
       <thead>
         <tr>
@@ -314,12 +335,110 @@ export function StatsTable({ state, names, leg }: { state: X01State; names: stri
       </tbody>
     </table>
   );
+  const members = state.participants.flatMap((p) => p.members.map((m) => m.id));
+  if (!people || state.participants.every((p) => p.members.length < 2)) return table;
+  return (
+    <>
+      {table}
+      <h3 className={styles.peopleHeading}>Each player</h3>
+      <table className={styles.statsTable} aria-label="Each player">
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="visually-hidden">Stat</span>
+            </th>
+            {members.map((id) => (
+              <th key={id} scope="col">
+                {people[id] ?? '?'}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {PERSON_ROWS.map(([label, f]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {members.map((id) => {
+                const s = all.players[id];
+                return <td key={id}>{s ? f(s) : '–'}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
 }
 
-export function StatsSheet({ state, names, onClose }: { state: X01State; names: string[]; onClose: () => void }) {
+/** Visits by score band (180 exactly, 160–179, … 40–59), side by side. */
+export function BandsTable({ state, names }: { state: X01State; names: string[] }) {
+  const stats = x01Stats(state).participants;
+  return (
+    <table className={styles.statsTable} aria-label="Score bands">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="visually-hidden">Band</span>
+          </th>
+          {names.map((n, i) => (
+            <th key={n + String(i)} scope="col">
+              {n}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {SCORE_BANDS.map((b) => (
+          <tr key={b}>
+            <th scope="row">{b === '180' ? '180' : `${b.slice(0, -1)}–${Number(b.slice(0, -1)) + 19}`}</th>
+            {stats.map((s, i) => (
+              <td key={i}>{s.bands[b]}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function StatsSheet({
+  state,
+  names,
+  people,
+  onClose,
+}: {
+  state: X01State;
+  names: string[];
+  people?: Record<string, string>;
+  onClose: () => void;
+}) {
+  const [page, setPage] = useState<'summary' | 'heatmap' | 'bands'>('summary');
+  const anyPositions = names.some((_, i) => positionsFor(state, i).length > 0);
   return (
     <Sheet title="Match stats" onClose={onClose}>
-      <StatsTable state={state} names={names} />
+      <p className={ui.muted} style={{ margin: 0 }}>
+        {describeFormat(state.settings.format)} · {describeRules(state.settings)}
+      </p>
+      <Segmented<'summary' | 'heatmap' | 'bands'>
+        label="Stats page"
+        value={page}
+        onChange={setPage}
+        options={[
+          { value: 'summary', label: 'Summary' },
+          { value: 'heatmap', label: 'Heatmap' },
+          { value: 'bands', label: 'Score bands' },
+        ]}
+      />
+      {page === 'summary' && <StatsTable state={state} names={names} {...(people ? { people } : {})} />}
+      {page === 'heatmap' &&
+        (anyPositions ? (
+          <Heatmap state={state} names={names} />
+        ) : (
+          <p style={{ margin: 0 }} data-testid="no-heatmap">
+            No darts with a position yet. Enter darts on the dartboard to see where they land.
+          </p>
+        ))}
+      {page === 'bands' && <BandsTable state={state} names={names} />}
       <button type="button" className={ui.inverse} onClick={onClose}>
         Close
       </button>

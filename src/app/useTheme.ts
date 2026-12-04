@@ -12,3 +12,16 @@ export function useTheme(): void {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#F2F0EB');
   }, [theme]);
 }
+
+/** Applies the display and hand settings to <html data-access> and <html data-hand>. */
+export function useDisplayPrefs(): void {
+  const [accessible] = useSetting('accessible');
+  const [leftHanded] = useSetting('leftHanded');
+  useEffect(() => {
+    const root = document.documentElement;
+    if (accessible) root.dataset.access = 'on';
+    else delete root.dataset.access;
+    if (leftHanded) root.dataset.hand = 'left';
+    else delete root.dataset.hand;
+  }, [accessible, leftHanded]);
+}

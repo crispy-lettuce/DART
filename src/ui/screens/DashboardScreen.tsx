@@ -6,6 +6,7 @@ import type { FinishRule } from '../../engine';
 import { Header } from '../components/Header';
 import { Sparkline, TrendChart } from '../dashboard/TrendChart';
 import { PeriodControls, usePeriod, windowLabel } from '../dashboard/period';
+import { GameOptions } from '../dashboard/GameOptions';
 import { StatsNav } from '../dashboard/StatsNav';
 import { useStatsPlayer } from '../dashboard/useStatsPlayer';
 import styles from '../dashboard/dashboard.module.css';
@@ -132,11 +133,7 @@ export function DashboardScreen() {
               onChange={(e) => update({ g: e.target.value, s: null, sc: null, fr: null })}
             >
               {kinds.available.length === 0 && <option value="x01">No games yet</option>}
-              {kinds.available.map((k) => (
-                <option key={k} value={k}>
-                  {GAME_LABELS[k]}
-                </option>
-              ))}
+              <GameOptions games={kinds.available} />
             </select>
           </label>
         </div>
@@ -284,20 +281,30 @@ export function DashboardScreen() {
           {d.headToHead.length > 0 && (
             <section className={ui.section} aria-label="Head to head">
               <h2 className={ui.label}>Head to head · {periodText}</h2>
-              {d.headToHead.slice(0, 5).map((h) => (
-                <Link
-                  key={h.opponentId}
-                  to={`/stats/compare?a=${playerId}&b=${h.opponentId}`}
-                  className={styles.rival}
-                  aria-label={`${h.name}: won ${h.won}, lost ${h.lost}. Compare`}
-                >
-                  <strong>{h.name}</strong>
-                  <span>
-                    {h.won}–{h.lost}
-                    {h.drawn > 0 ? `–${h.drawn}` : ''} <span className={styles.muted}>from {h.played}</span>
-                  </span>
-                </Link>
-              ))}
+              {d.headToHead.slice(0, 5).map((h) =>
+                h.opponentId.startsWith('bot:') ? (
+                  <div key={h.opponentId} className={styles.rival}>
+                    <strong>{h.name}</strong>
+                    <span>
+                      {h.won}–{h.lost}
+                      {h.drawn > 0 ? `–${h.drawn}` : ''} <span className={styles.muted}>from {h.played}</span>
+                    </span>
+                  </div>
+                ) : (
+                  <Link
+                    key={h.opponentId}
+                    to={`/stats/compare?a=${playerId}&b=${h.opponentId}`}
+                    className={styles.rival}
+                    aria-label={`${h.name}: won ${h.won}, lost ${h.lost}. Compare`}
+                  >
+                    <strong>{h.name}</strong>
+                    <span>
+                      {h.won}–{h.lost}
+                      {h.drawn > 0 ? `–${h.drawn}` : ''} <span className={styles.muted}>from {h.played}</span>
+                    </span>
+                  </Link>
+                ),
+              )}
             </section>
           )}
         </>

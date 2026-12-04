@@ -17,6 +17,11 @@ export function PhonePlayers({ view, compact }: { view: BoardView; compact: bool
               {a.sets !== null && `Sets ${a.sets} · `}Legs {a.legs}
             </span>
           </div>
+          {a.thrower && (
+            <p className={styles.thrower} data-testid="team-thrower">
+              {a.thrower} to throw
+            </p>
+          )}
           <div className={styles.scoreRow}>
             <span className={`${styles.score} ${compact ? styles.scoreCompact : ''}`} data-testid="active-score">
               {a.remaining}
@@ -41,7 +46,7 @@ export function PhonePlayers({ view, compact }: { view: BoardView; compact: bool
           </div>
           {!compact && (
             <dl className={styles.statRow}>
-              <Stat label="Avg" value={a.average} />
+              {a.average !== '' && <Stat label="Avg" value={a.average} />}
               <Stat label="Last" value={a.last} />
               <Stat label="Darts" value={String(a.dartsThisLeg)} />
             </dl>
@@ -57,9 +62,13 @@ export function PhonePlayers({ view, compact }: { view: BoardView; compact: bool
       <ul className={styles.waiting} aria-label="Waiting">
         {waiting.map((p) => (
           <li key={p.index} className={styles.waitingRow}>
-            <span className={styles.waitingName}>{p.name}</span>
+            <span className={styles.waitingName}>
+              {p.name}
+              {p.thrower && <span className={ui.muted}> · {p.thrower} next</span>}
+            </span>
             <span className={`${ui.muted} ${ui.num} ${styles.waitingStats}`}>
-              {p.sets !== null && `S${p.sets} · `}Legs {p.legs} · Avg {p.average}
+              {p.sets !== null && `S${p.sets} · `}Legs {p.legs}
+              {p.average !== '' && ` · Avg ${p.average}`}
             </span>
             <span className={`${styles.waitingScore} ${ui.num}`}>{p.remaining}</span>
           </li>
@@ -99,6 +108,11 @@ function TabletColumn({ p, count }: { p: PlayerView; count: number }) {
         <span className={styles.bandName}>{p.name}</span>
         <span className={styles.bandTag}>{p.active ? 'Throwing' : ''}</span>
       </div>
+      {p.thrower && (
+        <p className={styles.thrower} data-testid={p.active ? 'team-thrower' : undefined}>
+          {p.thrower} {p.active ? 'to throw' : 'next'}
+        </p>
+      )}
       <span
         className={`${styles.columnScore} ${ui.num}`}
         style={{ fontSize: count <= 2 ? 'min(11rem, 15vw)' : count === 3 ? 'min(7.5rem, 10vw)' : 'min(5.5rem, 7vw)' }}
@@ -117,7 +131,7 @@ function TabletColumn({ p, count }: { p: PlayerView; count: number }) {
       <dl className={styles.columnStats}>
         {p.sets !== null && <Stat label="Sets" value={String(p.sets)} />}
         <Stat label="Legs" value={String(p.legs)} />
-        <Stat label="Avg" value={p.average} />
+        {p.average !== '' && <Stat label="Avg" value={p.average} />}
         <Stat label="Last" value={p.last} />
         <Stat label="Darts" value={String(p.dartsThisLeg)} />
       </dl>

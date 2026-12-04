@@ -50,6 +50,8 @@ interface GameRecordBase {
   title?: string;
   /** Set when the user deletes the match: it is hidden everywhere and the deletion is backed up like any change. */
   deletedAt?: number;
+  /** A live remote match (docs/REMOTE.md): its code, and whether this device hosted or joined. */
+  remote?: { code: string; role: 'host' | 'guest' };
 }
 
 /** A match of any game. `type` says which, and the settings follow it. */

@@ -7,6 +7,7 @@ import { VIEW } from '../board/geometry';
 import { Header } from '../components/Header';
 import styles from '../dashboard/dashboard.module.css';
 import { PeriodControls, usePeriod } from '../dashboard/period';
+import { GameOptions } from '../dashboard/GameOptions';
 import { StatsNav } from '../dashboard/StatsNav';
 import { useStatsPlayer } from '../dashboard/useStatsPlayer';
 import ui from '../ui.module.css';
@@ -79,11 +80,7 @@ export function HeatmapScreen() {
               onChange={(e) => update({ g: e.target.value || null })}
             >
               <option value="">All games</option>
-              {kinds.map((k) => (
-                <option key={k} value={k}>
-                  {GAME_LABELS[k]}
-                </option>
-              ))}
+              <GameOptions games={kinds} />
             </select>
           </label>
         </div>

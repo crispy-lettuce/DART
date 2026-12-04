@@ -741,3 +741,38 @@
   font-weight: var(--weight-bold);
   pointer-events: none;
 }
+
+.thrower {
+  margin: 0;
+  padding: var(--space-1) var(--gutter) 0;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+
+.peopleHeading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Left-handed: Submit on the left, Undo (and Miss) to the right. */
+:global(:root[data-hand='left']) .keypad .keySubmit {
+  grid-column: 1;
+  grid-row: 4;
+}
+
+:global(:root[data-hand='left']) .keypad .keyUndo {
+  grid-column: 3;
+  grid-row: 4;
+}
+
+:global(:root[data-hand='left']) .padFoot {
+  direction: rtl;
+}
+
+:global(:root[data-hand='left']) .padFoot > * {
+  direction: ltr;
+}

@@ -1,0 +1,43 @@
+.bot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--gutter) var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+.bust {
+  margin: 0;
+  text-align: center;
+  font-weight: var(--weight-black);
+  color: var(--color-accent-text);
+}
+
+.board {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 24rem;
+  align-self: center;
+  aspect-ratio: 1 / 1;
+}
+
+.dot {
+  fill: var(--signal);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.dotLabel {
+  fill: var(--paper);
+  font-size: 11px;
+  font-weight: 800;
+}
