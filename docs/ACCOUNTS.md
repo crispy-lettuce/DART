@@ -72,5 +72,5 @@ where email = 'them@example.com';
 - The free Supabase plan has no backups of its own. The device's copy and the manual export still matter.
 - Deleting an account doesn't remove copies on devices that already hold it.
 - A person can only be linked to one player on a device, and a player to one account.
-- Remote play (planned) will use these accounts. The member list (account id ↔ player) is who you'll be able to invite, and an account id is the person's identity across devices.
+- Remote play doesn't use these accounts: two phones join a match with its code, each with its own secret key for that match (`docs/REMOTE.md`). A remote match is still an ordinary match on each phone, so it goes to the account of anyone signed in there who played in it.
 - If two devices set up the same never-set-up member at the same time with different players, the first one to reach the server wins. The other device's matches still reach the account, but its player doesn't, so those matches don't count towards that member's stats until the two players are merged by hand.
