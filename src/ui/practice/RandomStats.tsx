@@ -2,6 +2,7 @@ import { type RandomCheckoutState, randomCheckoutStats } from '../../engine';
 import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
+import { Overlay } from '../components/Overlay';
 
 type Stat = ReturnType<typeof randomCheckoutStats>[number];
 type Row = [string, (s: Stat) => string];
@@ -133,7 +134,7 @@ export function RandomResult({
   onUndo: () => void;
 }) {
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="random-title">
+    <Overlay className={styles.overlay} labelledBy="random-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>Random Checkout</span>
         <h1 id="random-title" className={styles.overlayTitle}>
@@ -157,6 +158,6 @@ export function RandomResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

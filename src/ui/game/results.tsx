@@ -2,6 +2,7 @@ import { type X01State, describeFormat, winsNeeded } from '../../engine';
 import ui from '../ui.module.css';
 import styles from './game.module.css';
 import { StatsTable } from './sheets';
+import { Overlay } from '../components/Overlay';
 
 /** Between legs: who won, the match score, this leg's stats, and Next leg. */
 export function LegSummary({
@@ -29,7 +30,7 @@ export function LegSummary({
   const nextStarter = current && current !== leg ? names[current.starter] : undefined;
   const setWon = withSets && current !== leg && current?.setNo !== leg.setNo;
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="leg-title">
+    <Overlay className={styles.overlay} labelledBy="leg-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>
           {withSets ? `Set ${leg.setNo} · ` : ''}Leg {leg.legNo} · {describeFormat(state.settings.format)}
@@ -69,7 +70,7 @@ export function LegSummary({
           Undo last dart
         </button>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -90,7 +91,7 @@ export function MatchResult({
   const w = state.score.winner;
   const withSets = 'sets' in state.settings.format;
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="match-title">
+    <Overlay className={styles.overlay} labelledBy="match-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>
           {state.settings.startScore} · {describeFormat(state.settings.format)}
@@ -129,6 +130,6 @@ export function MatchResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

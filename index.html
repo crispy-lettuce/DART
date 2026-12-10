@@ -8,6 +8,19 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>DART</title>
+    <script>
+      // Apply the device's look before the first paint, so Night doesn't flash Day on launch.
+      // useTheme and useDisplayPrefs keep these copies in step with the settings.
+      try {
+        var root = document.documentElement;
+        var theme = localStorage.getItem('dart.theme');
+        if (theme === 'day' || theme === 'night') root.dataset.theme = theme;
+        if (localStorage.getItem('dart.access') === 'on') root.dataset.access = 'on';
+        if (localStorage.getItem('dart.hand') === 'left') root.dataset.hand = 'left';
+        var dark = theme === 'night' || (theme !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141414' : '#F2F0EB');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -2,6 +2,7 @@ import { type KillerState, killerStats } from '../../engine';
 import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
+import { Overlay } from '../components/Overlay';
 
 type Stat = ReturnType<typeof killerStats>[number];
 type Row = [string, (s: Stat) => string];
@@ -91,7 +92,7 @@ export function KillerResult({
   onUndo: () => void;
 }) {
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="killer-title">
+    <Overlay className={styles.overlay} labelledBy="killer-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>Killer</span>
         <h1 id="killer-title" className={styles.overlayTitle}>
@@ -115,6 +116,6 @@ export function KillerResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

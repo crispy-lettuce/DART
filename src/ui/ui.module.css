@@ -191,6 +191,12 @@
   box-sizing: border-box;
 }
 
+/* A dialog's own frame takes focus only so a screen reader starts there; it isn't a control, so no ring. */
+.modal:focus-visible,
+.sheet:focus-visible {
+  outline: none;
+}
+
 .sheetTitle {
   margin: 0;
   font-size: 2.5rem;

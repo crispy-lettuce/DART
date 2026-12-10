@@ -3,6 +3,7 @@ import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
 import { CricketStatsTable } from './CricketStats';
+import { Overlay } from '../components/Overlay';
 
 /** Someone has closed out during this visit: confirm the leg, or undo the dart. */
 export function LegWonSheet({
@@ -89,7 +90,7 @@ export function CricketLegSummary({
   const nextStarter = current && current !== leg ? names[current.starter] : undefined;
   const setWon = withSets && current !== leg && current?.setNo !== leg.setNo;
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="leg-title">
+    <Overlay className={styles.overlay} labelledBy="leg-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>
           {withSets ? `Set ${leg.setNo} · ` : ''}Leg {leg.legNo} · {describeFormat(state.settings.format)}
@@ -115,7 +116,7 @@ export function CricketLegSummary({
           Undo last dart
         </button>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -135,7 +136,7 @@ export function CricketMatchResult({
 }) {
   const w = state.score.winner;
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="match-title">
+    <Overlay className={styles.overlay} labelledBy="match-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>
           {describeCricket(state.settings)} · {describeFormat(state.settings.format)}
@@ -162,6 +163,6 @@ export function CricketMatchResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

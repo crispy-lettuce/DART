@@ -323,6 +323,15 @@
   background: var(--color-surface);
 }
 
+/* Lift the focused key so its ring isn't painted over by the key beside it. */
+.key:focus-visible,
+.number:focus-visible,
+.ring:focus-visible,
+.footKey:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 .key:disabled,
 .number:disabled,
 .ring:disabled,
@@ -408,8 +417,11 @@
   border-right: 0;
 }
 
+/* The key the checkout route says to tap next: red words over a 4 px red bar, the "you are here"
+   mark. Not an outline, so it can't be mistaken for the focus ring. */
 .numberHint {
-  box-shadow: inset 0 0 0 3px var(--color-accent-text);
+  color: var(--color-accent-text);
+  box-shadow: inset 0 -4px 0 var(--color-accent-text);
 }
 
 .padFoot {

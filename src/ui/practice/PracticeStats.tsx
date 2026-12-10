@@ -3,6 +3,7 @@ import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
 import { aimShort, practiceTitle } from './text';
+import { Overlay } from '../components/Overlay';
 
 type Stat = ReturnType<typeof practiceStats>[number];
 type Row = [string, (s: Stat) => string];
@@ -146,7 +147,7 @@ export function PracticeResult({
 }) {
   const stats = practiceStats(state);
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="practice-title">
+    <Overlay className={styles.overlay} labelledBy="practice-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>{practiceTitle(state.kind)}</span>
         <h1 id="practice-title" className={styles.overlayTitle}>
@@ -180,6 +181,6 @@ export function PracticeResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

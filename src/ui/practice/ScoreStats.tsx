@@ -2,6 +2,7 @@ import { type ScoreState, scoreStats } from '../../engine';
 import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
+import { Overlay } from '../components/Overlay';
 
 type Stat = ReturnType<typeof scoreStats>[number];
 type Row = [string, (s: Stat) => string];
@@ -87,7 +88,7 @@ export function ScoreResult({
 }) {
   const stats = scoreStats(state);
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="score-title">
+    <Overlay className={styles.overlay} labelledBy="score-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>Score training</span>
         <h1 id="score-title" className={styles.overlayTitle}>
@@ -116,6 +117,6 @@ export function ScoreResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

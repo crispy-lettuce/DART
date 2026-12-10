@@ -2,6 +2,7 @@ import { type CheckoutState, checkoutStats } from '../../engine';
 import { Sheet } from '../components/Sheet';
 import styles from '../game/game.module.css';
 import ui from '../ui.module.css';
+import { Overlay } from '../components/Overlay';
 
 type Stat = ReturnType<typeof checkoutStats>[number];
 type Row = [string, (s: Stat) => string];
@@ -87,7 +88,7 @@ export function CheckoutResult({
 }) {
   const stats = checkoutStats(state);
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <Overlay className={styles.overlay} labelledBy="checkout-title">
       <header className={styles.overlayHead}>
         <span className={ui.label}>{state.settings.start} Checkout</span>
         <h1 id="checkout-title" className={styles.overlayTitle}>
@@ -116,6 +117,6 @@ export function CheckoutResult({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

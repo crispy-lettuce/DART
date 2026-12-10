@@ -57,6 +57,14 @@ The board drawing uses real board colours, muted so they sit with the three-colo
 - **Corners:** `--radius: 0` everywhere.
 - **Phone portrait** (390 × 844) and **tablet landscape** (1180 × 820) are the two layouts that must work from phase 1a.
 
+## Hints, focus and dialogs
+
+- **Focus** is the only thing drawn as a red box: a 2 px outline, 2 px out. A focused key is lifted above its neighbours so the whole ring shows.
+- **The checkout hint** (the ring or number the route says to tap next) is red words over a 4 px red bar along the bottom of the key, never an outline, so it can't be mistaken for focus.
+- **Sheets and result screens are modal** (`useModal`): focus moves in, the rest of the page is `inert`, and focus goes back to the button that opened it on closing. Escape and the backdrop close a sheet that can be closed.
+- **Small controls** keep the 48 px target with an invisible reach: the `?` buttons are drawn at 32 px with a `::before` that takes them to 50 px.
+- **Theme on launch:** the Day/Night choice, Large text and Left-handed are copied to `localStorage` and applied by a small script in `index.html` before the first paint, so Night never flashes Day.
+
 ## Components (to be built in phase 1a)
 
 PlayerPanel, WaitingRow, EntryBar, Keypad, DartGrid, CheckoutStrip, RuledTable, Segmented, GameShot dialog. Each gets its design on the canvas before it is built (PLAN R18).
