@@ -14,6 +14,7 @@ Live at <https://crispy-lettuce.github.io/DART/> once deployed.
 - [`docs/BOARD.md`](docs/BOARD.md): tap-the-board entry and the heatmap
 - [`docs/SYNC.md`](docs/SYNC.md): automatic backup, how it works and is protected
 - [`docs/DESIGN.md`](docs/DESIGN.md): Option B design rules and tokens
+- [`docs/MODERNIST.md`](docs/MODERNIST.md): the plan for moving to the shared Modernist design system
 - [`docs/CHECKOUTS.md`](docs/CHECKOUTS.md): the checkout suggestions, for review
 
 ## Working on it
