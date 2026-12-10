@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
-const font = (page: import('@playwright/test').Page) => page.evaluate(() => getComputedStyle(document.body).fontFamily);
+const font = (page: Page) => page.evaluate(() => getComputedStyle(document.body).fontFamily);
 
 test('Classic is the look until Modernist is chosen in More', async ({ page }) => {
   await page.goto('./#/more');
