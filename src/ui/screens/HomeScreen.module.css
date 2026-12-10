@@ -142,7 +142,7 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--gutter);
   border-bottom: var(--rule-heavy) solid var(--color-rule);
-  border-left: 4px solid var(--color-accent);
+  border-left: 4px solid var(--color-accent-bar);
   background: var(--color-surface);
 }
 

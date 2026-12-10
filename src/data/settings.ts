@@ -1,6 +1,8 @@
 import type { DartDb } from './db';
 
 export type Theme = 'system' | 'day' | 'night';
+/** Classic is DART's own look; Modernist is the shared design system (docs/MODERNIST.md). */
+export type Look = 'classic' | 'modernist';
 export type EntryMode = 'keypad' | 'darts';
 /** How darts are entered one by one: a grid of numbers, or by tapping a dartboard. */
 export type DartStyle = 'grid' | 'board';
@@ -8,6 +10,8 @@ export type DartStyle = 'grid' | 'board';
 /** Every app setting with its default. */
 export const SETTING_DEFAULTS = {
   theme: 'system' as Theme,
+  /** Device only: the look being tried out. */
+  look: 'classic' as Look,
   showCheckout: true,
   autoSubmit: false,
   confirmGameShot: true,

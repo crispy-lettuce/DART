@@ -23,7 +23,7 @@ button {
 }
 
 :focus-visible {
-  outline: var(--rule-heavy) solid var(--color-accent-text);
+  outline: var(--rule-heavy) solid var(--color-accent-line);
   outline-offset: 2px;
 }
 

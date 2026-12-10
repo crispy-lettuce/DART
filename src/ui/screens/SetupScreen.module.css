@@ -164,6 +164,6 @@
   font-weight: var(--weight-bold);
   color: inherit;
   background: var(--color-bg);
-  border: var(--rule-heavy) solid var(--color-rule);
+  border: var(--line-control) solid var(--color-rule);
   border-radius: 0;
 }

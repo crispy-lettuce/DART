@@ -22,6 +22,11 @@
   --color-accent: var(--signal);
   --color-on-accent: var(--paper);
   --color-accent-text: var(--signal);
+  /* Red marks, not words: thin lines and the focus ring, and bars and chart fills. Same values as
+     today in Classic; the Modernist look points both at its own decoration red (modernist.css). */
+  --color-accent-line: var(--color-accent-text);
+  --color-accent-bar: var(--color-accent);
+  --color-scrim: rgb(20 20 20 / 0.6);
 
   /* Dartboard: the one exception to the three-colour rule. Real board colours, muted. */
   --board-black: #1e1d1b;
@@ -59,6 +64,8 @@
   /* Lines and shape */
   --rule-width: 1px;
   --rule-heavy: 2px;
+  /* Borders of controls (buttons, inputs, segments, switches). 1 px in the Modernist look. */
+  --line-control: var(--rule-heavy);
   --radius: 0;
   --tap-min: 48px;
 

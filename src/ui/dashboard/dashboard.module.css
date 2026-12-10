@@ -23,7 +23,7 @@
 
 .navLink[aria-current='page'] {
   color: var(--color-fg);
-  border-bottom-color: var(--color-accent);
+  border-bottom-color: var(--color-accent-bar);
 }
 
 .pickers {
@@ -46,7 +46,7 @@
   font: inherit;
   color: inherit;
   background: var(--color-bg);
-  border: var(--rule-heavy) solid var(--color-rule);
+  border: var(--line-control) solid var(--color-rule);
   border-radius: 0;
 }
 
@@ -59,7 +59,7 @@
 
 .stepper button {
   min-height: var(--tap-min);
-  border: var(--rule-heavy) solid var(--color-fg);
+  border: var(--line-control) solid var(--color-fg);
   background: var(--color-bg);
   color: var(--color-fg);
   font: inherit;
@@ -169,7 +169,7 @@
 }
 
 .cross {
-  stroke: var(--color-accent);
+  stroke: var(--color-accent-bar);
   stroke-width: 1;
 }
 
@@ -180,7 +180,7 @@
 }
 
 .dotActive {
-  fill: var(--color-accent);
+  fill: var(--color-accent-bar);
   stroke: var(--color-bg);
   stroke-width: 2;
 }
@@ -246,7 +246,7 @@
 }
 
 .statRow[data-selected='true'] {
-  box-shadow: inset 4px 0 0 var(--color-accent);
+  box-shadow: inset 4px 0 0 var(--color-accent-bar);
   padding-left: var(--space-3);
 }
 
@@ -308,7 +308,7 @@
 }
 
 .sparkDot {
-  fill: var(--color-accent);
+  fill: var(--color-accent-bar);
 }
 
 .rival {

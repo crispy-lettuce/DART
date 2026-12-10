@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { requireCall, say, speechAvailable, voices } from '../../device/caller';
 import styles from './MoreScreen.module.css';
 import { useSetting } from '../../data/hooks';
-import type { Theme } from '../../data/settings';
+import type { Look, Theme } from '../../data/settings';
 import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
@@ -13,6 +13,7 @@ import { DataSection } from './DataSection';
 
 export function MoreScreen() {
   const [theme, setTheme] = useSetting('theme');
+  const [look, setLook] = useSetting('look');
   return (
     <>
       <Header title="More" />
@@ -40,6 +41,24 @@ export function MoreScreen() {
         />
         <p className={ui.muted} style={{ margin: 0 }}>
           Night is easier on the eyes in a dim room by the board. Auto follows your phone.
+        </p>
+      </section>
+      <section className={ui.section} aria-labelledby="look-style">
+        <h2 id="look-style" className={ui.label}>
+          Look
+        </h2>
+        <Segmented<Look>
+          label="Look"
+          value={look}
+          onChange={setLook}
+          options={[
+            { value: 'classic', label: 'Classic' },
+            { value: 'modernist', label: 'Modernist' },
+          ]}
+        />
+        <p className={ui.muted} style={{ margin: 0 }}>
+          Modernist is DART&rsquo;s new look, being tried out: the same screens in a new typeface and colours. Applies
+          to this device only.
         </p>
       </section>
       <section className={ui.section} aria-labelledby="scoring">

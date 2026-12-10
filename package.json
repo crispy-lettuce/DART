@@ -21,6 +21,7 @@
     "calibrate:bot": "VITE_CALIBRATE=1 vitest run src/engine/bot/calibrate.run.test.ts"
   },
   "dependencies": {
+    "@fontsource/archivo": "5.3.0",
     "@fontsource/inter-tight": "5.3.0",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",

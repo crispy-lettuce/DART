@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>DART</title>
     <script>
-      // Apply the device's look before the first paint, so Night doesn't flash Day on launch.
+      // Apply the device's look and theme before the first paint, so Night doesn't flash Day on launch.
       // useTheme and useDisplayPrefs keep these copies in step with the settings.
       try {
         var root = document.documentElement;
@@ -17,8 +17,11 @@
         if (theme === 'day' || theme === 'night') root.dataset.theme = theme;
         if (localStorage.getItem('dart.access') === 'on') root.dataset.access = 'on';
         if (localStorage.getItem('dart.hand') === 'left') root.dataset.hand = 'left';
+        var modernist = localStorage.getItem('dart.look') === 'modernist';
+        if (modernist) root.dataset.look = 'modernist';
         var dark = theme === 'night' || (theme !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#141414' : '#F2F0EB');
+        var bar = modernist ? (dark ? '#161514' : '#F3F2F2') : dark ? '#141414' : '#F2F0EB';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bar);
       } catch (e) {}
     </script>
   </head>

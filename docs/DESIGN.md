@@ -57,6 +57,18 @@ The board drawing uses real board colours, muted so they sit with the three-colo
 - **Corners:** `--radius: 0` everywhere.
 - **Phone portrait** (390 × 844) and **tablet landscape** (1180 × 820) are the two layouts that must work from phase 1a.
 
+## Two looks while Modernist is tried out
+
+More → LOOK switches a device between **Classic** (this page) and **Modernist**, the shared design system used by Recipe Wrangler and Watchlist (`src/ui/modernist.css`; the plan and exceptions are in `docs/MODERNIST.md`).
+
+Components use role tokens only, so they follow either look:
+- `--color-accent-line` for the focus ring, hint bar and caret.
+- `--color-accent-bar` for bars and chart marks.
+- `--line-control` for control borders.
+- `--color-scrim` behind sheets.
+
+`tests/unit/modernist-tokens.test.ts` checks the Modernist pairs in Day, Night and accessibility mode.
+
 ## Hints, focus and dialogs
 
 - **Focus** is the only thing drawn as a red box: a 2 px outline, 2 px out. A focused key is lifted above its neighbours so the whole ring shows.

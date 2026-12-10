@@ -2,7 +2,7 @@
 
 10 Dec 2026 · a plan for bringing DART into line with the shared **Modernist** design system used by Recipe Wrangler and Watchlist. It follows the design critique of the same day.
 
-Status: **draft for review**. Stage 1 is built; nothing else is. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
+Status: **agreed 10 Dec 2026**. Stages 1 and 2 are built; stage 3 is next. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
 
 Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my default, which I'll use unless you say otherwise. **Question** = I need your answer before that stage starts.
 
@@ -21,6 +21,10 @@ Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my defau
 | --- | --- | --- |
 | Approach | Phased, on this branch, each stage reversible on its own; the new look behind a device-only switch until stage 6 | You, 10 Dec |
 | Stage 1 | Checkout hint, modal sheets, `?` tap targets, theme before first paint: built in commit `2711777` | You, 10 Dec |
+| Q1, Q2, Q4–Q7 | The proposed defaults: join fully; CAPITALS for controls; sidebar from 860px; `YYYY-MM-DD.N` versions; Report a bug by GitHub link (the repository stays public); remove `undefined/` | You, 10 Dec |
+| Q3 | The deeper Night red for fills, `#c42a12` with paper words (4.9:1), as a DART exception | You, 10 Dec |
+| Q8 | Not yet answered: the design system page is left alone until you say | – |
+| Stage 2 | The Modernist look behind More → LOOK: built | You, 10 Dec |
 
 ## 3. Questions to answer first
 
@@ -46,7 +50,12 @@ Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my defau
 
 What changes: colour, type and line weight only. Layouts stay as they are.
 
-- **A bridge stylesheet**, `src/ui/modernist.css`, applied under `html[data-look='modernist']`. It points DART's role tokens at Modernist values, the way Recipe Wrangler layers Modernist over its Classic look. No component CSS changes in this stage.
+- **A bridge stylesheet**, `src/ui/modernist.css`, applied under `html[data-look='modernist']`. It points DART's role tokens at Modernist values, the way Recipe Wrangler layers Modernist over its Classic look.
+- **Four new role tokens**, with Classic values identical to before, so components can follow the look:
+  - `--color-accent-line`: focus ring, hint bar, caret, the red full stop.
+  - `--color-accent-bar`: sheet edge, toast edge, tab underline, chart marks.
+  - `--color-scrim`.
+  - `--line-control`: control borders.
 
   | DART token | Modernist value (Day / Night) | Notes |
   | --- | --- | --- |
@@ -141,8 +150,8 @@ To be kept, and recorded (per Q8):
 
 | Stage | What | Size | Needs first |
 | --- | --- | --- | --- |
-| 1 | Hint, modals, tap targets, no flash | Done | – |
-| 2 | Modernist look behind a switch | Medium | Q1, Q3 |
+| 1 | Hint, modals, tap targets, no flash | Done (`2711777`) | – |
+| 2 | Modernist look behind a switch | Done | – |
 | 3 | Type scale, case, dates, toast with Undo | Medium | Q2 |
 | 4 | Sidebar, Home, Setup, Remote, More layout | Large | Q4 |
 | 5 | Settings tabs, Help, What's new, Report a bug | Large | Q5, Q6 |

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useSetting } from '../data/hooks';
+import type { Look } from '../data/settings';
 
 /** Keeps a copy of a display setting in localStorage, where index.html reads it before the first paint. */
 function remember(key: string, value: string | null): void {
@@ -11,19 +12,32 @@ function remember(key: string, value: string | null): void {
   }
 }
 
-/** Applies the theme setting to <html data-theme>. "system" follows the phone's dark mode. */
+/** The browser bar colour: the page background of the look and theme. Matches index.html. */
+export function themeColour(look: Look, dark: boolean): string {
+  if (look === 'modernist') return dark ? '#161514' : '#F3F2F2';
+  return dark ? '#141414' : '#F2F0EB';
+}
+
+/**
+ * Applies the theme setting to <html data-theme> ("system" follows the phone's dark mode) and the look
+ * to <html data-look>.
+ */
 export function useTheme(): void {
-  const [theme, , loaded] = useSetting('theme');
+  const [theme, , themeLoaded] = useSetting('theme');
+  const [look, , lookLoaded] = useSetting('look');
   useEffect(() => {
-    // Until the setting is read, keep what index.html applied rather than flashing the default.
-    if (!loaded) return;
+    // Until the settings are read, keep what index.html applied rather than flashing the defaults.
+    if (!themeLoaded || !lookLoaded) return;
     const root = document.documentElement;
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
+    if (look === 'modernist') root.dataset.look = 'modernist';
+    else delete root.dataset.look;
     remember('dart.theme', theme === 'system' ? null : theme);
+    remember('dart.look', look === 'modernist' ? look : null);
     const dark = theme === 'night' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#F2F0EB');
-  }, [theme, loaded]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColour(look, dark));
+  }, [theme, themeLoaded, look, lookLoaded]);
 }
 
 /** Applies the display and hand settings to <html data-access> and <html data-hand>. */
