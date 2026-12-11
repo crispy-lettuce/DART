@@ -12,8 +12,16 @@
   font-weight: var(--weight-bold);
 }
 
-.bar span {
+.tag {
+  font-size: var(--type-label);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.text {
   flex: 1;
+  font-weight: var(--weight-regular);
 }
 
 .primary,
@@ -23,6 +31,9 @@
   border: var(--rule-width) solid var(--color-bg);
   border-radius: var(--radius);
   font: inherit;
+  font-size: var(--type-control);
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
   cursor: pointer;
 }
 

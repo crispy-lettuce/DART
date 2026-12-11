@@ -57,6 +57,10 @@ The board drawing uses real board colours, muted so they sit with the three-colo
 
 Do the reversible thing at once and offer **Undo** in a toast (`showToast(text, { label: 'Undo', run })` from `src/ui/components/toast.ts`) rather than asking "Are you sure?". Keep a confirming sheet only for what can't be undone, such as Delete all data. Toast words say what happened: "Match deleted", "Sam removed".
 
+## More and Help
+
+More has five tabs, each with its own address: Players, Game, Display, Data and Help (`#/more/help`). Help names every button exactly as it reads, written `**like this**` in `src/ui/help/helpContent.ts`; a browser test checks each still exists. Add a line to `public/changelog.json` for any change someone will notice (New:, Changed:, Fixed: or Safer:); its first entry is the app's version.
+
 ## Layout
 
 - **Grid:** 4 px base, 8 px rhythm. Page gutter 16 px on phones. Nothing scrolls sideways.

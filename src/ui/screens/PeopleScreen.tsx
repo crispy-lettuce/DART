@@ -22,7 +22,7 @@ export function PeopleScreen() {
 
   return (
     <>
-      <Header title="People" back="/more" />
+      <Header title="People" back="/more/players" />
       <section className={ui.section}>
         <p style={{ margin: 0 }}>
           Sign in so your profile and match history follow you to any phone or tablet. Two or more people can be signed

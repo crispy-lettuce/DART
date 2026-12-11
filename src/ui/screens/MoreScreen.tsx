@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { NavLink, Navigate, useParams } from 'react-router';
 import { requireCall, say, speechAvailable, voices } from '../../device/caller';
 import styles from './MoreScreen.module.css';
 import { useSetting } from '../../data/hooks';
@@ -10,21 +10,71 @@ import ui from '../ui.module.css';
 import { Toggle } from '../components/Toggle';
 import { BackupSection } from './BackupSection';
 import { DataSection } from './DataSection';
+import { HelpTab } from '../help/HelpTab';
+import { PlayersTab } from './PlayersScreen';
 
+const TABS = [
+  { id: 'players', label: 'Players' },
+  { id: 'game', label: 'Game' },
+  { id: 'display', label: 'Display' },
+  { id: 'data', label: 'Data' },
+  { id: 'help', label: 'Help' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
+const isTab = (t: string | undefined): t is Tab => TABS.some((x) => x.id === t);
+
+/** More: tabs, each with its own address (#/more/display), each opening at its top (docs/MODERNIST.md, stage 5). */
 export function MoreScreen() {
+  const { tab } = useParams();
+  // Each tab opens at its own top. (Braces: newer browsers return a promise from scrollTo, which isn't a clean-up.)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+  if (!isTab(tab)) return <Navigate to="/more/players" replace />;
+  return (
+    <>
+      <Header title="More" />
+      <nav className={styles.tabs} aria-label="More">
+        {TABS.map((t) => (
+          <NavLink key={t.id} to={`/more/${t.id}`} className={styles.tab ?? ''}>
+            {t.label}
+          </NavLink>
+        ))}
+      </nav>
+      {tab === 'players' && <PlayersTab />}
+      {tab === 'game' && <GameTab />}
+      {tab === 'display' && <DisplayTab />}
+      {tab === 'data' && (
+        <>
+          <BackupSection />
+          <DataSection />
+        </>
+      )}
+      {tab === 'help' && <HelpTab />}
+    </>
+  );
+}
+
+function GameTab() {
+  return (
+    <>
+      <section className={ui.section} aria-labelledby="scoring">
+        <h2 id="scoring" className={ui.label}>
+          Scoring
+        </h2>
+        <GameToggles />
+      </section>
+      <SoundSection />
+    </>
+  );
+}
+
+function DisplayTab() {
   const [theme, setTheme] = useSetting('theme');
   const [look, setLook] = useSetting('look');
   return (
     <>
-      <Header title="More" />
-      <section className={ui.section}>
-        <Link to="/more/players" className={ui.button}>
-          Players
-        </Link>
-        <Link to="/more/people" className={ui.button}>
-          People and sign-in
-        </Link>
-      </section>
       <section className={ui.section} aria-labelledby="look">
         <h2 id="look" className={ui.label}>
           Display
@@ -57,28 +107,16 @@ export function MoreScreen() {
           ]}
         />
         <p className={ui.muted} style={{ margin: 0 }}>
-          Modernist is DART&rsquo;s new look, being tried out: the same screens in a new typeface and colours. Applies
-          to this device only.
+          Modernist is DART&rsquo;s new look, being tried out: the same screens in a new typeface, colours and layout.
         </p>
       </section>
-      <section className={ui.section} aria-labelledby="scoring">
-        <h2 id="scoring" className={ui.label}>
-          Scoring
-        </h2>
-        <GameToggles />
-      </section>
-      <SoundSection />
       <section className={ui.section} aria-labelledby="input">
         <h2 id="input" className={ui.label}>
           Input and display
         </h2>
         <InputToggles />
-      </section>
-      <BackupSection />
-      <DataSection />
-      <section className={ui.section}>
         <p className={ui.muted} style={{ margin: 0 }}>
-          DART {__APP_VERSION__}. Matches are saved on this device, and backed up if you turn backup on.
+          Everything on this tab applies to this device only.
         </p>
       </section>
     </>

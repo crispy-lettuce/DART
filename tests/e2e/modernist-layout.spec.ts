@@ -3,7 +3,7 @@ import { type Page, expect, test } from '@playwright/test';
 // Stage 4 of docs/MODERNIST.md: the Modernist layout. Classic keeps today's layout until stage 6.
 
 async function modernist(page: Page) {
-  await page.goto('./#/more');
+  await page.goto('./#/more/display');
   await page.getByRole('group', { name: 'Look' }).getByRole('button', { name: 'Modernist' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-look', 'modernist');
 }
@@ -66,7 +66,7 @@ test('top-level screens get the big page title: 56px, or 44px on a phone', async
   await page.setViewportSize({ width: 400, height: 820 });
   await expect(page.getByRole('heading', { level: 1, name: 'Remote' })).toHaveCSS('font-size', '44px');
   // Inner screens keep the compact header with a back arrow.
-  await page.goto('./#/more/players');
+  await page.goto('./#/more/people');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '22px');
 });
 
@@ -103,6 +103,7 @@ test('Home: quick start is section cards, X01 across the row', async ({ page }) 
 
 test('More: Delete all data sits alone in a Danger block, in red words', async ({ page }) => {
   await modernist(page);
+  await page.goto('./#/more/data');
   const danger = page.getByRole('region', { name: 'Danger' });
   const button = danger.getByRole('button', { name: 'Delete all data…' });
   await expect(button).toBeVisible();

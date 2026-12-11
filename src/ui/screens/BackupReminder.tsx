@@ -43,7 +43,7 @@ export function BackupReminder() {
         automatic backup or save a file in More.
       </p>
       <div className={styles.reminderActions}>
-        <Link to="/more" className={ui.inverse}>
+        <Link to="/more/data" className={ui.inverse}>
           Back up
         </Link>
         <button type="button" className={ui.button} onClick={() => void setValue(db, SNOOZE_KEY, Date.now() + 7 * DAY)}>

@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import pkg from './package.json' with { type: 'json' };
+import changelog from './public/changelog.json' with { type: 'json' };
 
 function commit(): string {
   if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
@@ -15,11 +15,17 @@ function commit(): string {
   }
 }
 
+// The version is the changelog's first entry (docs/MODERNIST.md, stage 5).
+const version = changelog[0]?.version;
+if (!version) throw new Error('public/changelog.json has no entries');
+
 // Served from https://crispy-lettuce.github.io/DART/
 export default defineConfig({
   base: '/DART/',
   define: {
-    __APP_VERSION__: JSON.stringify(`${pkg.version} · ${commit()}`),
+    __APP_VERSION__: JSON.stringify(version),
+    // Shown beside the version in More → Help → About.
+    __APP_COMMIT__: JSON.stringify(commit()),
   },
   plugins: [
     react(),
@@ -46,6 +52,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // changelog.json is left out on purpose: the update bar fetches it fresh to name the waiting version.
         navigateFallback: 'index.html',
       },
     }),

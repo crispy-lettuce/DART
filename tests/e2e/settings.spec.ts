@@ -45,7 +45,7 @@ const said = (page: Page) => page.evaluate(() => (window as unknown as { said: s
 test.describe('settings', () => {
   test('the score caller calls each visit and what is needed on a finish', async ({ page }) => {
     await recordSpeech(page);
-    await page.goto('./#/more');
+    await page.goto('./#/more/game');
     await page.getByRole('switch', { name: /^Score caller/ }).click();
     await expect(page.getByRole('switch', { name: /^Score caller/ })).toBeChecked();
     await page.getByRole('button', { name: 'Test the caller' }).click();
@@ -63,7 +63,7 @@ test.describe('settings', () => {
   });
 
   test('left-handed puts Submit on the left; accessibility mode makes text larger', async ({ page }) => {
-    await page.goto('./#/more');
+    await page.goto('./#/more/display');
     const before = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     await page.getByRole('switch', { name: /^Left-handed/ }).click();
     await expect(page.getByRole('switch', { name: /^Left-handed/ })).toBeChecked();
@@ -81,7 +81,7 @@ test.describe('settings', () => {
   });
 
   test('the average can be left off the player cards', async ({ page }) => {
-    await page.goto('./#/more');
+    await page.goto('./#/more/game');
     await page.getByRole('switch', { name: 'Show average in match' }).click();
     await expect(page.getByRole('switch', { name: 'Show average in match' })).not.toBeChecked();
     await startSolo(page);

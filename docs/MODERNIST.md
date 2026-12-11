@@ -2,7 +2,7 @@
 
 10 Dec 2026 · a plan for bringing DART into line with the shared **Modernist** design system used by Recipe Wrangler and Watchlist. It follows the design critique of the same day.
 
-Status: **agreed 10 Dec 2026**. Stages 1 to 4 are built; stage 5 is next. A private preview of the branch is at the claude.ai link in the chat, refreshed after each stage. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
+Status: **agreed 10 Dec 2026**. Stages 1 to 5 are built; stage 6 waits for your go-ahead. A private preview of the branch is at the claude.ai link in the chat, refreshed after each stage. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
 
 Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my default, which I'll use unless you say otherwise. **Question** = I need your answer before that stage starts.
 
@@ -27,6 +27,7 @@ Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my defau
 | Stage 2 | The Modernist look behind More → LOOK: built | You, 10 Dec |
 | Stage 3 | Type styles, capitals, dates, toast with Undo, foot row, Join: built (11 Dec); see the notes under stage 3 | You, 10 Dec |
 | Stage 4 | Layout under Modernist: built (11 Dec); see the notes under stage 4. Tried out through the preview rather than live | You, 11 Dec |
+| Stage 5 | Tabs in More, Help, What's new, Report a bug or an idea, the version: built (11 Dec); see the notes under stage 5. For both looks | You, 11 Dec |
 
 ## 3. Questions to answer first
 
@@ -146,6 +147,15 @@ For both looks, adapted to DART: no household, and Vite builds the app rather th
   4. **What's new:** the last five changelog entries (New:, Changed:, Fixed:, Safer:), then "The whole list ↗". Offline: "What's new needs a connection."
   5. **About:** version, licences (Archivo OFL, Inter Tight OFL), and where data lives.
 - **The first changelog entry** lists stages 1 to 5 in plain words, for example "Changed: the suggested dart on the number grid is red with a bar beneath, so it can't be mistaken for where the keyboard is."
+
+**Built, 11 Dec 2026. How it differs from the plan above:**
+
+- **The nav row stays "More"** at `#/more`, rather than becoming "Settings": it holds Players and Help as well as settings, and every existing link keeps working. The tabs are `#/more/players`, `#/more/game`, `#/more/display`, `#/more/data` and `#/more/help`; `#/more` opens Players, and an unknown tab goes there too. The tabs are words, the open one with a 4px red bar, pinned as the page scrolls; each opens at its top. People and sign-in stays its own screen, reached from Players.
+- **The version** is `2026-12-11.1`, the first entry of `public/changelog.json`. `vite.config.ts` builds it into `__APP_VERSION__` (backups carry it too); the commit is shown beside it in Help → About. Unit tests check the file's shape (YYYY-MM-DD.N, newest first, every change New:, Changed:, Fixed: or Safer:) and that the build takes its version from it.
+- **What's new is built into the app**, so it works offline; "What's new needs a connection" isn't needed. "The whole list ↗" opens the file on GitHub.
+- **The update bar** still comes from the service worker; it now reads "UPDATE · A new version (2026-12-14.1) is ready. · RELOAD · LATER", fetching `changelog.json` fresh to name the version. After an update, once per device, a toast: "Updated to …: see what's new in More → Help", with Open. Nothing on a first visit.
+- **Report a bug or an idea** opens GitHub's new-issue page for `crispy-lettuce/DART`, filled in, for the person to send with their own GitHub account; the app sends nothing. The facts block names the page they were on before Help ("#/stats, then Help").
+- **Tests:** `tests/e2e/help.spec.ts` checks the tabs' addresses and scroll, that every button How to names still exists with the same words (including Undo in a game and Edit in a match report), that every quick answer lands, the report link, What's new and the version, and the once-only update toast.
 
 ## 8. Stage 6 · Make Modernist the default, then remove Classic
 

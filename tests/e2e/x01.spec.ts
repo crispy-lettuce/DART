@@ -327,7 +327,7 @@ test.describe('phone', () => {
   });
 
   test('night mode can be chosen in More', async ({ page }) => {
-    await page.goto('./#/more');
+    await page.goto('./#/more/display');
     await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Night' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   });
@@ -442,7 +442,7 @@ test.describe('backup', () => {
     await page.getByRole('button', { name: '+ Add player' }).click();
     await page.getByLabel('Name').fill('Robin');
     await page.getByRole('button', { name: 'Save' }).click();
-    await page.goto('./#/more');
+    await page.goto('./#/more/data');
     await expect(page.getByTestId('backup-status')).toContainText('Backup is off');
     expect(server.calls).toEqual([]); // nothing leaves the device until you turn it on
     await page.getByRole('button', { name: 'Turn on automatic backup' }).click();
@@ -458,7 +458,7 @@ test.describe('backup', () => {
     const ctx2 = await browser.newContext();
     await ctx2.route('**/rest/v1/rpc/*', server.handler);
     const second = await ctx2.newPage();
-    await second.goto('./#/more');
+    await second.goto('./#/more/data');
     await second.getByRole('button', { name: 'Restore from a recovery code' }).click();
     await second.getByLabel('Recovery code').fill('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH');
     await second.getByRole('button', { name: 'Restore', exact: true }).click();
@@ -479,7 +479,7 @@ test.describe('backup', () => {
 
   test('offline: the app says so and keeps working', async ({ page, context }) => {
     await page.route('**/rest/v1/rpc/*', (route) => route.abort('internetdisconnected'));
-    await page.goto('./#/more');
+    await page.goto('./#/more/data');
     await page.getByRole('button', { name: 'Turn on automatic backup' }).click();
     await page.getByRole('button', { name: 'Turn on backup' }).click();
     await page.getByRole('button', { name: /saved it/ }).click();
@@ -716,7 +716,7 @@ test.describe('your data', () => {
     await visit(page, 60);
     await page.getByRole('button', { name: 'Leave game' }).click();
 
-    await page.goto('./#/more');
+    await page.goto('./#/more/data');
     const download = page.waitForEvent('download');
     await page
       .getByRole('button', { name: /backup file/ })
@@ -737,7 +737,7 @@ test.describe('your data', () => {
     // A second device imports the file.
     const ctx2 = await browser.newContext();
     const second = await ctx2.newPage();
-    await second.goto('./#/more');
+    await second.goto('./#/more/data');
     await second.getByLabel('Backup file to import').setInputFiles(path);
     const ask = second.getByRole('dialog', { name: 'Import this backup?' });
     await expect(ask).toContainText('1 match');
@@ -746,7 +746,7 @@ test.describe('your data', () => {
     await second.goto('./');
     await expect(second.getByRole('link', { name: /Resume X01/ })).toContainText('Alex 401 · Sam 441');
     // Importing a non-backup file is refused.
-    await second.goto('./#/more');
+    await second.goto('./#/more/data');
     await second
       .getByLabel('Backup file to import')
       .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });

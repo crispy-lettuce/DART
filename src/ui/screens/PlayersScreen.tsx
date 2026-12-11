@@ -5,13 +5,13 @@ import type { PlayerRecord } from '../../data/db';
 import { usePlayers } from '../../data/hooks';
 import { addPlayer, updatePlayer } from '../../data/players';
 import { DoubleSelect, type PreferredDouble, doubleLabel } from '../components/DoubleSelect';
-import { Header } from '../components/Header';
 import { Sheet } from '../components/Sheet';
 import ui from '../ui.module.css';
 import styles from './PlayersScreen.module.css';
 import profileStyles from './ProfileScreen.module.css';
 
-export function PlayersScreen() {
+/** More → Players: everyone who plays here, and People and sign-in. */
+export function PlayersTab() {
   const [showArchived, setShowArchived] = useState(false);
   const players = usePlayers(true);
   const [editing, setEditing] = useState<PlayerRecord | 'new' | null>(null);
@@ -19,8 +19,10 @@ export function PlayersScreen() {
   const archivedCount = players?.filter((p) => p.archived).length ?? 0;
   return (
     <>
-      <Header title="Players" back="/more" />
-      <section className={ui.section}>
+      <section className={ui.section} aria-labelledby="players-h">
+        <h2 id="players-h" className={ui.label}>
+          Players
+        </h2>
         <button type="button" className={ui.inverse} onClick={() => setEditing('new')}>
           + Add player
         </button>
@@ -53,6 +55,17 @@ export function PlayersScreen() {
             {showArchived ? 'Hide archived' : `Show archived (${archivedCount})`}
           </button>
         )}
+      </section>
+      <section className={ui.section} aria-labelledby="people-h">
+        <h2 id="people-h" className={ui.label}>
+          People and sign-in
+        </h2>
+        <p className={ui.muted} style={{ margin: 0 }}>
+          Sign in so your profile and match history follow you to any phone or tablet.
+        </p>
+        <Link to="/more/people" className={ui.button}>
+          People and sign-in
+        </Link>
       </section>
       {editing && <PlayerSheet player={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </>

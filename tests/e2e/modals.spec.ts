@@ -27,7 +27,7 @@ test('the ? buttons answer a tap just outside their drawn edge, for a 48 px targ
 
 test('Night is on the page before the app starts, so it never flashes Day', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('./#/more');
+  await page.goto('./#/more/display');
   await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Night' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
   await page.addInitScript(() => {

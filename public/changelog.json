@@ -1,0 +1,21 @@
+[
+  {
+    "version": "2026-12-11.1",
+    "date": "2026-12-11",
+    "issues": [],
+    "changes": [
+      "New: a second look to try, Modernist, in More → Display → Look. It changes the typeface, colours and layout; your matches and settings stay as they are.",
+      "New: More has tabs (Players, Game, Display, Data and Help), each with its own address.",
+      "New: Help, with how-to answers, quick links, What's new and a form to report a bug or suggest an idea on GitHub.",
+      "New: Undo for a few seconds after deleting a match or removing a player at setup, in place of “Are you sure?”.",
+      "New: on a tablet in the Modernist look, a numbered sidebar takes the place of the tab bar, with the number of matches in progress beside Home.",
+      "Changed: dates read the same way everywhere, such as “9 Dec 2026”, “Wed 9 Dec” and “12 min ago”.",
+      "Changed: segment buttons and the Single, Double and Treble keys are in capitals, the same size as other buttons.",
+      "Changed: the tablet visit table names each player over their Scored and Left columns.",
+      "Changed: Remote's boxes have visible labels, Match code and Your name.",
+      "Fixed: choosing Dates on the Stats dashboard before typing any showed “Invalid Date”; it now says “All time”.",
+      "Fixed: in dart-by-dart entry on a tablet, MISS was smaller than UNDO and SUBMIT.",
+      "Safer: Delete all data sits in its own Danger block at the foot of More → Data."
+    ]
+  }
+]
