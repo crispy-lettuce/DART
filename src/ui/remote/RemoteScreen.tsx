@@ -34,7 +34,10 @@ export function RemoteScreen() {
   const name = cleanName(newName);
 
   const join = async () => {
+    // Join stays tappable and says what is missing, rather than greying out (docs/MODERNIST.md, stage 3).
+    if (code.trim() === '') return setProblem('Type the 6-letter code first.');
     if (!normal) return setProblem('A match code is 6 letters and numbers, like K7QM2X.');
+    if (!chosen && !name) return setProblem('Type your name first.');
     setBusy(true);
     setProblem('');
     try {
@@ -104,12 +107,7 @@ export function RemoteScreen() {
             {problem}
           </p>
         )}
-        <button
-          type="button"
-          className={ui.primary}
-          disabled={busy || !normal || (!chosen && !name)}
-          onClick={() => void join()}
-        >
+        <button type="button" className={ui.primary} disabled={busy} onClick={() => void join()}>
           {busy ? 'Joining…' : 'Join'}
         </button>
       </section>

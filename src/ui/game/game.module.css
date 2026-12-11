@@ -36,7 +36,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: var(--text-xs);
+  font-size: var(--type-label);
 }
 
 .titles > span {
@@ -383,8 +383,11 @@
 }
 
 .ring {
-  font-size: 1rem;
+  /* Capitals like every control; a touch smaller on the narrowest phones so DOUBLE and TREBLE fit. */
+  font-size: min(1rem, 4.2vw);
   font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
   border-bottom: 0;
 }
 
@@ -447,6 +450,11 @@
   border-bottom: 0;
 }
 
+/* MISS, UNDO and SUBMIT are one row of equals; the red key needs no rule on its outer edge. */
+.padFoot > :last-child {
+  border-right: 0;
+}
+
 /* ---- Tablet ---- */
 
 .tabletBody {
@@ -483,7 +491,8 @@
 }
 
 .tabletRight .keyUndo,
-.tabletRight .keySubmit {
+.tabletRight .keySubmit,
+.tabletRight .footKey {
   font-size: 1.25rem;
 }
 
@@ -566,7 +575,7 @@
 }
 
 .legTable th {
-  font-size: var(--text-xs);
+  font-size: var(--type-label);
   color: var(--color-muted);
   font-weight: var(--weight-bold);
 }
@@ -689,7 +698,7 @@
 .scoreNote {
   margin: 0;
   padding: var(--space-2) var(--gutter) 0;
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
 }
 
 .overlayBody {
@@ -719,7 +728,7 @@
 }
 
 .statsTable thead th {
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
   font-weight: var(--weight-black);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -749,7 +758,7 @@
   padding: var(--space-3) var(--space-4);
   background: var(--color-fg);
   color: var(--color-bg);
-  border-left: 4px solid var(--color-accent-bar);
+  box-shadow: var(--shadow-toast);
   font-weight: var(--weight-bold);
   pointer-events: none;
 }
@@ -758,12 +767,12 @@
   margin: 0;
   padding: var(--space-1) var(--gutter) 0;
   font-weight: var(--weight-bold);
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
 }
 
 .peopleHeading {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--type-label);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;

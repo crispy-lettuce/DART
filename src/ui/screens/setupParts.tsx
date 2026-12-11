@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { db } from '../../data';
 import { accountSyncer, useAccounts, useMembers } from '../../data/accounts';
 import { usePlayers } from '../../data/hooks';
@@ -9,6 +9,7 @@ import { IconClose, IconDown, IconUp } from '../components/Icons';
 import { isBotId } from '../../engine';
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
+import { dismissToast, showToast } from '../components/toast';
 import { BotSheet } from './BotSheet';
 import ui from '../ui.module.css';
 import styles from './SetupScreen.module.css';
@@ -83,6 +84,26 @@ export function PlayerSeats({
   teams?: { on: boolean; set: (on: boolean) => void };
 }) {
   const [adding, setAdding] = useState(false);
+  // Undo can come after later changes, so it works on the seats as they are then.
+  const latest = useRef(seats);
+  useEffect(() => {
+    latest.current = seats;
+  });
+  const toast = useRef<number | undefined>(undefined);
+  useEffect(() => () => dismissToast(toast.current), []);
+  const remove = (i: number) => {
+    const gone = seats[i];
+    if (!gone) return;
+    setSeats(seats.filter((x) => x.id !== gone.id));
+    toast.current = showToast(`${gone.name} removed`, {
+      label: 'Undo',
+      run: () => {
+        const now = latest.current;
+        if (now.some((x) => x.id === gone.id) || now.length >= MAX_SEATS) return;
+        setSeats([...now.slice(0, i), gone, ...now.slice(i)]);
+      },
+    });
+  };
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= seats.length) return;
@@ -155,12 +176,7 @@ export function PlayerSeats({
               >
                 <IconDown />
               </button>
-              <button
-                type="button"
-                className={ui.iconButton}
-                aria-label={`Remove ${s.name}`}
-                onClick={() => setSeats(seats.filter((x) => x.id !== s.id))}
-              >
+              <button type="button" className={ui.iconButton} aria-label={`Remove ${s.name}`} onClick={() => remove(i)}>
                 <IconClose />
               </button>
             </li>

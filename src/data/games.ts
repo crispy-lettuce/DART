@@ -284,6 +284,15 @@ export function deleteGame(db: DartDb, gameId: string, now = Date.now()): Promis
   return changeRecord(db, gameId, (g) => ({ ...g, deletedAt: now, updatedAt: now }));
 }
 
+/** Undoes deleteGame. The newer change reaches other devices through backup in the same way. */
+export function restoreGame(db: DartDb, gameId: string, now = Date.now()): Promise<void> {
+  return changeRecord(db, gameId, (g) => {
+    const next = { ...g, updatedAt: now };
+    delete next.deletedAt;
+    return next;
+  });
+}
+
 export async function saveDraft(db: DartDb, gameId: string, digits: string, now = Date.now()): Promise<void> {
   if (digits === '') await db.drafts.delete(gameId);
   else await db.drafts.put({ gameId, digits, updatedAt: now });

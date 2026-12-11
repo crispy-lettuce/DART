@@ -49,6 +49,13 @@ The board drawing uses real board colours, muted so they sit with the three-colo
 - **Scale:** 12, 14, 16, 20, 28, 40 px, plus the score size `clamp(72px, 22vw, 144px)`.
 - **Labels:** 12 px, bold, uppercase, tracked out (`--tracking-caps`), in the muted colour.
 - **Big numbers:** weight 800, tight tracking (`--tracking-tight`), line height 0.9.
+- **Named styles:** use the `--type-*` tokens (`page-title`, `h2`, `h3`, `body`, `control`, `small`, `meta`, `label`, `big-number`) rather than raw sizes; each look sets its own values. Only the game screen's big figures have their own sizes.
+- **Case:** every control (button, segment, tab, sheet action, pad key with words) is in CAPITALS with `--tracking-control`; headings and body text are in sentence case.
+- **Dates:** always through `formatDate()` / `formatAgo()` in `src/ui/dates.ts`: "9 Dec 2026", "Tue 9 Dec", "December 2026", "today 14:05".
+
+## Toasts and Undo
+
+Do the reversible thing at once and offer **Undo** in a toast (`showToast(text, { label: 'Undo', run })` from `src/ui/components/toast.ts`) rather than asking "Are you sure?". Keep a confirming sheet only for what can't be undone, such as Delete all data. Toast words say what happened: "Match deleted", "Sam removed".
 
 ## Layout
 

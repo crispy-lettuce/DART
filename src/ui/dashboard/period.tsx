@@ -4,6 +4,7 @@ import type { Window } from '../../engine';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
 import styles from './dashboard.module.css';
+import { formatDate } from '../dates';
 
 const PERIODS: { value: DashPeriod; label: string }[] = [
   { value: 'month', label: 'Month' },
@@ -12,9 +13,8 @@ const PERIODS: { value: DashPeriod; label: string }[] = [
   { value: 'custom', label: 'Dates' },
 ];
 
-const monthName = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-const dayName = (ms: number) =>
-  new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const monthName = (ms: number) => formatDate(ms, 'month');
+const dayName = (ms: number) => formatDate(ms, 'date');
 /** 2026-06-03 for an <input type="date">, in local time. */
 const toInput = (ms: number) => {
   const d = new Date(ms);
@@ -30,7 +30,13 @@ export function windowLabel(period: DashPeriod, w: Window): string {
   if (period === 'all') return 'All time';
   if (period === 'month') return monthName(w.from);
   if (period === 'year') return String(new Date(w.from).getFullYear());
-  return `${dayName(w.from)} – ${dayName(w.to - 1)}`;
+  // A custom range can be open at either end until both dates are typed.
+  const from = Number.isFinite(w.from) ? dayName(w.from) : null;
+  const to = Number.isFinite(w.to) ? dayName(w.to - 1) : null;
+  if (from && to) return `${from} – ${to}`;
+  if (from) return `From ${from}`;
+  if (to) return `Until ${to}`;
+  return 'All time';
 }
 
 /**

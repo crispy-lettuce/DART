@@ -1,0 +1,53 @@
+/* Toast: ink ground, paper words, no red edge (docs/MODERNIST.md, stage 3). Sits above the tab bar. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + var(--space-4) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 15;
+  width: max-content;
+  max-width: min(calc(100vw - 2 * var(--gutter)), 30rem);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-fg);
+  color: var(--color-bg);
+  box-shadow: var(--shadow-toast);
+  font-weight: var(--weight-bold);
+}
+
+.empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.action {
+  position: relative;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--line-control) solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-control);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* 32 px tall to sit in the bar; the tap area reaches 44 px. */
+.action::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.action:focus-visible {
+  outline-color: var(--color-bg);
+}

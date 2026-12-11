@@ -531,8 +531,15 @@ test.describe('history and the scoresheet', () => {
     await page.getByLabel('Name', { exact: true }).fill('Friday league');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('heading', { name: 'Friday league' })).toBeVisible();
+    // Delete happens at once, with Undo in the toast instead of "Are you sure?".
     await page.getByRole('button', { name: 'Delete match' }).click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('No matches yet')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Match deleted' })).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('link', { name: /Friday league/ })).toBeVisible();
+    await expect(page.getByText('Match deleted')).toHaveCount(0);
+    await page.getByRole('link', { name: /Friday league/ }).click();
+    await page.getByRole('button', { name: 'Delete match' }).click();
     await expect(page.getByText('No matches yet')).toBeVisible();
     await page.getByRole('link', { name: 'Home' }).click();
     await expect(page.getByRole('link', { name: /Resume X01/ })).toHaveCount(0);

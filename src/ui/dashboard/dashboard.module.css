@@ -193,7 +193,7 @@
   background: transparent;
   color: var(--color-fg);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--type-control);
   font-weight: var(--weight-bold);
   text-decoration: underline;
   cursor: pointer;
@@ -215,7 +215,7 @@
 
 .table th {
   color: var(--color-muted);
-  font-size: var(--text-xs);
+  font-size: var(--type-label);
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
 }

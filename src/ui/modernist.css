@@ -31,6 +31,17 @@
   --weight-bold: 600;
   --line-control: var(--rule-width);
 
+  /* Type styles (stage 3). The page title grows to 56 px with the page header in stage 4. */
+  --type-page-title: 1.75rem;
+  --type-sheet-title: 1.75rem;
+  --type-h3: 1.125rem;
+  --type-control: 0.9375rem;
+  --type-control-big: 1.125rem;
+  --type-label: 0.6875rem;
+  --weight-label: var(--weight-black);
+  --tracking-caps: 0.1em;
+  --shadow-toast: 0 2px 8px rgba(0, 0, 0, 0.25);
+
   color-scheme: light;
 }
 

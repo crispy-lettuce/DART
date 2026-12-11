@@ -2,7 +2,7 @@
 
 10 Dec 2026 · a plan for bringing DART into line with the shared **Modernist** design system used by Recipe Wrangler and Watchlist. It follows the design critique of the same day.
 
-Status: **agreed 10 Dec 2026**. Stages 1 and 2 are built; stage 3 is next. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
+Status: **agreed 10 Dec 2026**. Stages 1 to 3 are built; stage 4 is next. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
 
 Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my default, which I'll use unless you say otherwise. **Question** = I need your answer before that stage starts.
 
@@ -25,6 +25,7 @@ Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my defau
 | Q3 | The deeper Night red for fills, `#c42a12` with paper words (4.9:1), as a DART exception | You, 10 Dec |
 | Q8 | Not yet answered: the design system page is left alone until you say | – |
 | Stage 2 | The Modernist look behind More → LOOK: built | You, 10 Dec |
+| Stage 3 | Type styles, capitals, dates, toast with Undo, foot row, Join: built (11 Dec); see the notes under stage 3 | You, 10 Dec |
 
 ## 3. Questions to answer first
 
@@ -87,6 +88,16 @@ These are consistency fixes, so they apply to **both** looks (they make Classic 
 - **Spacing:** keep `--space-12` (48px) as a DART exception for tap targets. Nothing else uses spacing above 32px.
 - **Dart-mode foot row:** MISS, UNDO and SUBMIT at the same size.
 - **Disabled buttons:** Join on Remote stays enabled and says what is missing when tapped ("Type the 6-letter code first"), rather than fading to pink.
+
+**Built, 11 Dec 2026. How it differs from the plan above:**
+
+- **Type styles** are tokens (`--type-page-title`, `--type-h2`, `--type-h3`, `--type-body`, `--type-control`, `--type-control-big`, `--type-small`, `--type-meta`, `--type-label`, `--type-big-number`, `--type-sheet-title`) in `tokens.css`, with Modernist's values in `modernist.css`. They cover the shared screens: headings, body, buttons, segments, inputs, labels, table headings, list rows. The game screen's big figures (score, pad keys, board) keep their own sizes as a DART exception. Under Modernist the page title is 28px for now; it becomes 56px with the new page header in stage 4.
+- **Classic moves a little:** segments are now in capitals and the same size as buttons (14px, was 15px). Everything else in Classic keeps its size.
+- **Capitals** now also cover segments and the Single / Double / Treble ring keys (which shrink slightly on 320px phones so DOUBLE and TREBLE fit).
+- **Dates:** `src/ui/dates.ts` has `formatDate()` and `formatAgo()` (the latter replaces two copies of the same "12 min ago" helper). Choosing Dates on the dashboard before typing any used to show "Invalid Date – Invalid Date"; it now says "All time", "From 1 Jan 2026" or "Until 31 Jan 2026".
+- **Undo** is built for deleting a match (no more "Delete this match?" sheet; the undo reaches other devices through backup like any newer change) and for removing a player from setup (they go back in the same place, keeping anyone added since). **Not for editing a visit:** an edit is saved as an append-only correction, and one that changes the result also voids the visits after it, so undoing it safely needs its own design. Editing a visit keeps its current "this changes the result" warning, and a plain edit can be edited again.
+- The toast lives in one place (`src/ui/components/Toast.tsx`), above the tab bar, one at a time. With an action it stays 10 seconds, and doesn't go while the pointer is on it or it has focus. The game screens' own toasts lost the red edge too.
+- The dart-mode foot row: MISS was smaller than UNDO and SUBMIT on tablets; all three are now one size, and the stray red line on SUBMIT's outer edge is gone.
 
 ## 6. Stage 4 · Layout
 

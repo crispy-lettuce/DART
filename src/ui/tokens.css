@@ -44,12 +44,28 @@
   --text-xl: 1.75rem;
   --text-2xl: 2.5rem;
   --text-score: clamp(4.5rem, 22vw, 9rem);
+  /* Named type styles (docs/MODERNIST.md, stage 3). These are Classic's sizes; modernist.css has
+     Modernist's. DART's own big figures (the score, pad keys, the board) keep their sizes. */
+  --type-page-title: 1.375rem;
+  --type-sheet-title: 2.5rem;
+  --type-h2: 1.75rem;
+  --type-h3: 1.25rem;
+  --type-body: 1rem;
+  --type-control: 0.875rem;
+  --type-control-big: 1.0625rem;
+  --type-small: 0.875rem;
+  --type-meta: 0.8125rem;
+  --type-label: 0.75rem;
+  --type-big-number: 2rem;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-bold: 700;
   --weight-black: 800;
   --tracking-tight: -0.03em;
   --tracking-caps: 0.08em;
+  /* Controls are in CAPITALS (Q2), with a little tracking. */
+  --tracking-control: 0.04em;
+  --weight-label: var(--weight-bold);
 
   /* Space: 4 px base, 8 px grid */
   --space-1: 0.25rem;
@@ -68,6 +84,7 @@
   --line-control: var(--rule-heavy);
   --radius: 0;
   --tap-min: 48px;
+  --shadow-toast: none;
 
   color-scheme: light;
 }

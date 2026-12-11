@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { db } from '../../data';
-import { deleteGame, renameGame } from '../../data/games';
+import { deleteGame, renameGame, restoreGame } from '../../data/games';
 import { useLiveGame } from '../../data/hooks';
 import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history';
 import { x01Log } from '../../data/rules';
@@ -19,6 +19,7 @@ import { PracticeReport, practiceReportText } from '../practice/PracticeReport';
 import { resultLine } from '../practice/PracticeStats';
 import { Header } from '../components/Header';
 import { Sheet } from '../components/Sheet';
+import { showToast } from '../components/toast';
 import { Heatmap, positionsFor } from '../board/Heatmap';
 import { StatsTable } from '../game/sheets';
 import ui from '../ui.module.css';
@@ -27,7 +28,7 @@ import { dateLabel } from './HistoryScreen';
 import styles from './history.module.css';
 import { legHeading, reportText, visitText } from './text';
 
-type Panel = 'rename' | 'delete' | null;
+type Panel = 'rename' | null;
 
 export function MatchReport() {
   const { id = '' } = useParams();
@@ -175,7 +176,16 @@ export function MatchReport() {
         >
           Rename
         </button>
-        <button type="button" className={ui.button} onClick={() => setPanel('delete')}>
+        <button
+          type="button"
+          className={ui.button}
+          onClick={() =>
+            void deleteGame(db, game.id).then(() => {
+              showToast('Match deleted', { label: 'Undo', run: () => void restoreGame(db, game.id) });
+              void navigate('/stats/matches', { replace: true });
+            })
+          }
+        >
           Delete match
         </button>
       </section>
@@ -207,25 +217,6 @@ export function MatchReport() {
               Cancel
             </button>
           </form>
-        </Sheet>
-      )}
-
-      {panel === 'delete' && (
-        <Sheet title="Delete this match?" onClose={() => setPanel(null)}>
-          <p style={{ margin: 0 }}>
-            It disappears from this device
-            {` and, if backup is on, from your other devices`}. This can&rsquo;t be undone.
-          </p>
-          <button
-            type="button"
-            className={ui.primary}
-            onClick={() => void deleteGame(db, game.id).then(() => navigate('/stats/matches', { replace: true }))}
-          >
-            Delete
-          </button>
-          <button type="button" className={ui.button} onClick={() => setPanel(null)}>
-            Keep
-          </button>
         </Sheet>
       )}
     </>

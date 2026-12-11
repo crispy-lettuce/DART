@@ -5,9 +5,10 @@ import { Header } from '../components/Header';
 import { StatsNav } from '../dashboard/StatsNav';
 import ui from '../ui.module.css';
 import styles from './history.module.css';
+import { formatDate } from '../dates';
 
 export function dateLabel(ms: number): string {
-  return new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return formatDate(ms, 'dayDate');
 }
 
 /** Every match, newest first. */

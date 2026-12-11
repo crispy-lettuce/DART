@@ -25,6 +25,7 @@ import { RemoteScreen } from '../ui/remote/RemoteScreen';
 import { ErrorBoundary, RouteError, UnhandledErrors } from './ErrorBoundary';
 import { Layout } from './Layout';
 import { UpdatePrompt } from './UpdatePrompt';
+import { ToastHost } from '../ui/components/Toast';
 import { useDisplayPrefs, useTheme } from './useTheme';
 
 // Hash URLs (#/play) so deep links work on GitHub Pages without a 404 workaround.
@@ -70,6 +71,7 @@ export function App() {
       <ErrorBoundary>
         <RouterProvider router={router} />
       </ErrorBoundary>
+      <ToastHost />
       <UpdatePrompt />
       <UnhandledErrors />
     </>

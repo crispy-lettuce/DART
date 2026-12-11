@@ -3,18 +3,9 @@ import { formatCode, generateCode, syncer, useSyncStatus } from '../../data/sync
 import { Sheet } from '../components/Sheet';
 import ui from '../ui.module.css';
 import styles from './BackupSection.module.css';
+import { formatAgo } from '../dates';
 
-function ago(ms: number | null): string {
-  if (ms === null) return 'not yet';
-  const mins = Math.floor((Date.now() - ms) / 60_000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  const d = new Date(ms);
-  const sameDay = d.toDateString() === new Date().toDateString();
-  return sameDay
-    ? `today ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
-    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
+const ago = (ms: number | null): string => (ms === null ? 'not yet' : formatAgo(ms));
 
 type Panel = 'consent' | 'code' | 'restore' | 'off' | null;
 

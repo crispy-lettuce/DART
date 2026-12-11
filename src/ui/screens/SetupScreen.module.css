@@ -12,7 +12,7 @@
 
 .order {
   width: 1.5rem;
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -28,7 +28,7 @@
 }
 
 .pref {
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
 }
 
 .groupHead {
@@ -45,7 +45,7 @@
   background: transparent;
   color: var(--color-muted);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
   font-weight: var(--weight-bold);
   cursor: pointer;
 }
@@ -160,7 +160,7 @@
   min-height: 40px;
   padding: 0 var(--space-2);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--type-small);
   font-weight: var(--weight-bold);
   color: inherit;
   background: var(--color-bg);

@@ -16,6 +16,7 @@ import { Sheet } from '../components/Sheet';
 import { canShareFiles, saveFile } from '../files';
 import ui from '../ui.module.css';
 import styles from './BackupSection.module.css';
+import { formatDate } from '../dates';
 
 export const LAST_EXPORT_KEY = 'backup.lastExport';
 
@@ -120,7 +121,7 @@ export function DataSection() {
         <Sheet title="Import this backup?" onClose={() => setPanel(null)}>
           <p style={{ margin: 0 }}>
             It has {panel.matches} match{panel.matches === 1 ? '' : 'es'} and {panel.players} player
-            {panel.players === 1 ? '' : 's'}, made {new Date(panel.backup.exportedAt).toLocaleDateString('en-GB')}.
+            {panel.players === 1 ? '' : 's'}, made {formatDate(Date.parse(panel.backup.exportedAt))}.
           </p>
           <p className={ui.muted} style={{ margin: 0 }}>
             They are added to this device. Nothing here is removed, and anything changed here since is kept.

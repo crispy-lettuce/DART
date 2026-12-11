@@ -9,14 +9,14 @@ import { gameName } from '../../data/rules';
 import ui from '../ui.module.css';
 import styles from './HomeScreen.module.css';
 import { BackupReminder } from './BackupReminder';
+import { formatDate } from '../dates';
 
 function when(ms: number | undefined): string {
   if (ms === undefined) return '';
-  const d = new Date(ms);
   const days = Math.floor((Date.now() - ms) / 86_400_000);
   if (days < 1) return 'Today';
-  if (days < 7) return d.toLocaleDateString('en-GB', { weekday: 'short' });
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (days < 7) return formatDate(ms, 'weekday');
+  return formatDate(ms, 'short');
 }
 
 /** Abandons a match after one confirming tap. It stays in history, out of win/loss stats. */
