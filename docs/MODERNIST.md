@@ -23,7 +23,7 @@ Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my defau
 | Stage 1 | Checkout hint, modal sheets, `?` tap targets, theme before first paint: built in commit `2711777` | You, 10 Dec |
 | Q1, Q2, Q4–Q7 | The proposed defaults: join fully; CAPITALS for controls; sidebar from 860px; `YYYY-MM-DD.N` versions; Report a bug by GitHub link (the repository stays public); remove `undefined/` | You, 10 Dec |
 | Q3 | The deeper Night red for fills, `#c42a12` with paper words (4.9:1), as a DART exception | You, 10 Dec |
-| Q8 | Not yet answered: the design system page is left alone until you say | – |
+| Q8 | No: the design system page is left alone; DART's exceptions are recorded in DART's own docs only | You, 11 Dec |
 | Stage 2 | The Modernist look behind More → LOOK: built | You, 10 Dec |
 | Stage 3 | Type styles, capitals, dates, toast with Undo, foot row, Join: built (11 Dec); see the notes under stage 3 | You, 10 Dec |
 | Stage 4 | Layout under Modernist: built (11 Dec); see the notes under stage 4. Tried out through the preview rather than live | You, 11 Dec |
@@ -165,7 +165,7 @@ For both looks, adapted to DART: no household, and Vite builds the app rather th
 
 ## 9. DART's deliberate exceptions to Modernist
 
-To be kept, and recorded (per Q8):
+To be kept, and recorded here and in `DESIGN.md` only, not in the Modernist design system (Q8: no):
 
 | Exception | Why |
 | --- | --- |
@@ -173,7 +173,7 @@ To be kept, and recorded (per Q8):
 | The score at `clamp(72px, 22vw, 144px)`, line height 0.9 | Readable from the oche (2.37m) |
 | Real dartboard colours on the board drawing | It is a dartboard |
 | Bottom tab bar on phones | One-handed use at the board |
-| Night red fill `#c42a12` with paper words (if chosen at Q3) | Less glare in a dim room |
+| Night red fill `#c42a12` with paper words (chosen at Q3) | Less glare in a dim room |
 | `--space-12` (48px) | Keypad and dart-grid sizing |
 | Large text and high contrast mode | Not in Modernist; worth adopting there |
 
