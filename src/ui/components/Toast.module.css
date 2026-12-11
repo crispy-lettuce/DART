@@ -18,6 +18,13 @@
   font-weight: var(--weight-bold);
 }
 
+/* No tab bar beside the Modernist sidebar, so the toast sits lower. */
+@media (min-width: 860px) {
+  :global(:root[data-look='modernist']) .toast {
+    bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  }
+}
+
 .empty {
   position: absolute;
   width: 1px;

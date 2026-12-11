@@ -167,3 +167,20 @@
   border: var(--line-control) solid var(--color-rule);
   border-radius: 0;
 }
+
+/* Modernist's rules summary (stage 4): "Straight in · Double out · Chris throws first", then CHANGE. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.summaryText {
+  flex: 1;
+  margin: 0;
+  font-size: var(--type-body);
+}
+
+.summary > button {
+  flex-shrink: 0;
+}

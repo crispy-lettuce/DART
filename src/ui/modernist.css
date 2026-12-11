@@ -31,8 +31,8 @@
   --weight-bold: 600;
   --line-control: var(--rule-width);
 
-  /* Type styles (stage 3). The page title grows to 56 px with the page header in stage 4. */
-  --type-page-title: 1.75rem;
+  /* Type styles (stages 3 and 4). */
+  --type-page-title: 3.5rem;
   --type-sheet-title: 1.75rem;
   --type-h3: 1.125rem;
   --type-control: 0.9375rem;
@@ -96,5 +96,12 @@
   :root[data-look='modernist'][data-access='on']:not([data-theme='day']) {
     --color-muted: rgba(241, 238, 236, 0.86);
     --color-rule-soft: rgba(241, 238, 236, 0.45);
+  }
+}
+
+/* Page titles are 44px on phones (stage 4). */
+@media (max-width: 559px) {
+  :root[data-look='modernist'] {
+    --type-page-title: 2.75rem;
   }
 }

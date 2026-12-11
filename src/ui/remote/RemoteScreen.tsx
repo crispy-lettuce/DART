@@ -65,23 +65,25 @@ export function RemoteScreen() {
         <p className={ui.muted} style={{ margin: 0 }}>
           Play someone at their own board. Type the code they sent you.
         </p>
-        <input
-          className={`${ui.input} ${styles.codeInput}`}
-          aria-label="Match code"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={8}
-          placeholder="K7QM2X"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
+        {/* Visible labels, not placeholders that vanish as you type (docs/MODERNIST.md, stage 4). */}
+        <label className={styles.field}>
+          <span className={ui.label}>Match code</span>
+          <input
+            className={`${ui.input} ${styles.codeInput}`}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={8}
+            placeholder="6 letters"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </label>
         {list.length > 0 && (
-          <label className={ui.label}>
-            Play as
+          <label className={styles.field}>
+            <span className={ui.label}>Play as</span>
             <select
               className={ui.input}
-              aria-label="Play as"
               value={chosen?.id ?? ''}
               disabled={name !== ''}
               onChange={(e) => setWho(e.target.value)}
@@ -94,14 +96,16 @@ export function RemoteScreen() {
             </select>
           </label>
         )}
-        <input
-          className={ui.input}
-          aria-label={list.length > 0 ? 'Or a new player' : 'Your name'}
-          placeholder={list.length > 0 ? 'Or a new player' : 'Your name'}
-          maxLength={24}
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-        />
+        <label className={styles.field}>
+          <span className={ui.label}>{list.length > 0 ? 'Or a new player' : 'Your name'}</span>
+          <input
+            className={ui.input}
+            autoComplete="name"
+            maxLength={24}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+        </label>
         {problem && (
           <p className={ui.error} role="alert" style={{ margin: 0 }}>
             {problem}

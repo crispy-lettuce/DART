@@ -40,6 +40,16 @@ export function useTheme(): void {
   }, [theme, themeLoaded, look, lookLoaded]);
 }
 
+/**
+ * The look in use, for the few layouts that differ between Classic and Modernist (stage 4). Until the
+ * setting is read it trusts what index.html applied, so a Modernist screen never starts as Classic.
+ */
+export function useLook(): Look {
+  const [look, , loaded] = useSetting('look');
+  if (loaded) return look;
+  return document.documentElement.dataset.look === 'modernist' ? 'modernist' : 'classic';
+}
+
 /** Applies the display and hand settings to <html data-access> and <html data-hand>. */
 export function useDisplayPrefs(): void {
   const [accessible, , accessLoaded] = useSetting('accessible');

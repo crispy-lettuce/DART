@@ -2,7 +2,7 @@
 
 10 Dec 2026 · a plan for bringing DART into line with the shared **Modernist** design system used by Recipe Wrangler and Watchlist. It follows the design critique of the same day.
 
-Status: **agreed 10 Dec 2026**. Stages 1 to 3 are built; stage 4 is next. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
+Status: **agreed 10 Dec 2026**. Stages 1 to 4 are built; stage 5 is next. A private preview of the branch is at the claude.ai link in the chat, refreshed after each stage. Work happens on the branch `claude/fervent-goodall-9wgrn3`.
 
 Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my default, which I'll use unless you say otherwise. **Question** = I need your answer before that stage starts.
 
@@ -26,6 +26,7 @@ Label key, as in `PLAN.md`: **Decided** = you've agreed. **Proposed** = my defau
 | Q8 | Not yet answered: the design system page is left alone until you say | – |
 | Stage 2 | The Modernist look behind More → LOOK: built | You, 10 Dec |
 | Stage 3 | Type styles, capitals, dates, toast with Undo, foot row, Join: built (11 Dec); see the notes under stage 3 | You, 10 Dec |
+| Stage 4 | Layout under Modernist: built (11 Dec); see the notes under stage 4. Tried out through the preview rather than live | You, 11 Dec |
 
 ## 3. Questions to answer first
 
@@ -116,6 +117,15 @@ Under the Modernist look first; Classic picks these up at stage 6.
 - **More:** "Delete all data…" in red words in its own **Danger** block at the foot; only one filled button per screen.
 - **Visit table (tablet):** two-level headings, "Chris" over "Scored · Left".
 - **Tests:** existing browser tests updated for the new layout; new ones for the sidebar from 860px, the Setup summary line, and Resume on Home.
+
+**Built, 11 Dec 2026. How it differs from the plan above:**
+
+- **Modernist only**, as planned, except two fixes that help everyone and now apply in Classic too: Remote's fields have visible labels ("Match code", placeholder "6 letters"; "Your name"), and the tablet visit table has two-level headings.
+- **Sidebar:** from 860px, `01 Home` to `05 More`, with the number of matches in progress beside Home. The content area goes up to 1200px. The toast sits lower, as there is no tab bar.
+- **Page titles:** any screen whose header has no back arrow gets the 56px title (44px under 560px): Play, Remote, Stats, More. Home keeps its "DART." mark as its title, at the same size, rather than the word "Home". Inner screens' compact header is 22px.
+- **Home:** Resume was already above Quick start, as a red block; it stays, as the screen's one filled button. The four tiles become section cards; X01 spans the row.
+- **Setup:** the title reads "Play". Rules summary: "Straight in · Double out · Chris throws first · CHANGE" for X01, the throw-first part alone for Cricket.
+- **More:** the Danger block holds Delete all data, in red words. "Download a backup file" is an outline button, so "Turn on automatic backup" is the only filled one.
 
 ## 7. Stage 5 · Settings, Help, What's new and Report a bug
 

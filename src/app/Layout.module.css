@@ -42,3 +42,105 @@
   background: var(--color-fg);
   color: var(--color-bg);
 }
+
+/* The sidebar's own parts: only the Modernist sidebar shows them. */
+.brand,
+.n,
+.count {
+  display: none;
+}
+
+/*
+ * Modernist from 860px (docs/MODERNIST.md, stage 4): a 240px numbered sidebar with a 2px rule, and the
+ * page beside it up to 1200px. The current row gets the 4px red bar. Phones keep the bottom tab bar,
+ * a DART exception for one-handed use at the board.
+ */
+@media (min-width: 860px) {
+  :global(:root[data-look='modernist']) .shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  :global(:root[data-look='modernist']) .content {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 1200px;
+    margin: 0;
+    padding-bottom: 0;
+  }
+
+  :global(:root[data-look='modernist']) .tabs {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    inset: auto;
+    top: 0;
+    height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-6) var(--space-4);
+    border-top: 0;
+    border-right: var(--rule-heavy) solid var(--color-rule);
+  }
+
+  :global(:root[data-look='modernist']) .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-6) var(--space-2);
+    font-size: 1.25rem;
+    font-weight: var(--weight-black);
+  }
+
+  :global(:root[data-look='modernist']) .brand::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: var(--color-accent-line);
+  }
+
+  :global(:root[data-look='modernist']) .tab {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: baseline;
+    justify-content: stretch;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    box-sizing: border-box;
+    padding: var(--space-3) var(--space-2);
+    border-left: 4px solid transparent;
+    font-size: var(--type-body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  :global(:root[data-look='modernist']) .tab:hover {
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  }
+
+  :global(:root[data-look='modernist']) .tab[aria-current='page'] {
+    border-left-color: var(--color-accent-line);
+    background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+    color: var(--color-fg);
+  }
+
+  :global(:root[data-look='modernist']) .n {
+    display: inline;
+    font-weight: var(--weight-black);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+  }
+
+  :global(:root[data-look='modernist']) .tab[aria-current='page'] .n {
+    color: var(--color-accent-text);
+  }
+
+  :global(:root[data-look='modernist']) .count {
+    display: inline;
+    font-size: var(--type-meta);
+    font-weight: var(--weight-regular);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+  }
+}

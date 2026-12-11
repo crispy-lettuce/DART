@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { useUnfinished } from '../data/hooks';
 import styles from './Layout.module.css';
 
 const TABS = [
@@ -9,17 +10,33 @@ const TABS = [
   { to: '/more', label: 'More', end: false },
 ];
 
-/** Screens with the bottom tab bar. The game screen has none. */
+/**
+ * Screens with the main navigation; the game screen has none. A bottom tab bar on phones, and in the
+ * Modernist look from 860px a numbered sidebar ("01 Home"), with the matches in progress counted.
+ */
 export function Layout() {
+  const playing = useUnfinished()?.length ?? 0;
   return (
     <div className={styles.shell}>
       <div className={styles.content}>
         <Outlet />
       </div>
       <nav aria-label="Main" className={styles.tabs}>
-        {TABS.map((t) => (
+        <span className={styles.brand} aria-hidden="true">
+          DART
+        </span>
+        {TABS.map((t, i) => (
           <NavLink key={t.to} to={t.to} end={t.end} className={styles.tab ?? ''}>
-            {t.label}
+            <span className={styles.n} aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <span>{t.label}</span>
+            {t.to === '/' && playing > 0 && (
+              <span className={styles.count}>
+                {playing}
+                <span className="visually-hidden"> in progress</span>
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

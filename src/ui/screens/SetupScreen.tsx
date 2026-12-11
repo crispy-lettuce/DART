@@ -20,6 +20,7 @@ import {
   describeFormat,
   winsNeeded,
 } from '../../engine';
+import { useLook } from '../../app/useTheme';
 import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
@@ -35,6 +36,13 @@ import {
   randomIndex,
   restoreSeats,
 } from './setupParts';
+
+const RULE_NAMES: Record<StartRule, string> = { straight: 'Straight in', double: 'Double in', master: 'Master in' };
+const RULE_NAMES_OUT: Record<FinishRule, string> = {
+  double: 'Double out',
+  master: 'Master out',
+  straight: 'Straight out',
+};
 
 type StartPreset = '301' | '501' | '701' | 'custom';
 type StarterMode = 'first' | 'random' | 'bullUp';
@@ -114,6 +122,9 @@ export function SetupScreen() {
   const [problem, setProblem] = useState('');
   const unfinished = useUnfinished();
   const [asking, setAsking] = useState(false);
+  // Modernist (stage 4): the rules fold into one summary line that opens to change them.
+  const modern = useLook() === 'modernist';
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   // Restore the last setup once the player list has loaded.
   useEffect(() => {
@@ -250,9 +261,63 @@ export function SetupScreen() {
 
   const first = teamMode ? `Team ${teamNumbers[0] ?? 1}` : (seats[0]?.name ?? 'First player');
 
+  const startFinish = (
+    <>
+      <Group title="Start" onHelp={() => setHelp('in')}>
+        <Segmented<StartRule>
+          label="Start rule"
+          value={startRule}
+          onChange={setStartRule}
+          options={[
+            { value: 'straight', label: 'Straight in' },
+            { value: 'double', label: 'Double in' },
+            { value: 'master', label: 'Master in' },
+          ]}
+        />
+      </Group>
+
+      <Group title="Finish" onHelp={() => setHelp('out')}>
+        <Segmented<FinishRule>
+          label="Finish rule"
+          value={finishRule}
+          onChange={setFinishRule}
+          options={[
+            { value: 'double', label: 'Double out' },
+            { value: 'master', label: 'Master out' },
+            { value: 'straight', label: 'Straight out' },
+          ]}
+        />
+      </Group>
+    </>
+  );
+  const starterGroup = (
+    <Group title="First to throw" onHelp={() => setHelp('starter')}>
+      <Segmented<StarterMode>
+        label="First to throw"
+        value={starter}
+        onChange={setStarter}
+        options={[
+          { value: 'first', label: first },
+          { value: 'random', label: 'Random' },
+          { value: 'bullUp', label: 'Bull-up' },
+        ]}
+      />
+    </Group>
+  );
+  const starterText =
+    starter === 'first'
+      ? `${first} throws first`
+      : starter === 'random'
+        ? 'Random first throw'
+        : 'Bull-up for first throw';
+  const rulesSummary = [
+    ...(kind === 'x01' ? [RULE_NAMES[startRule], RULE_NAMES_OUT[finishRule]] : []),
+    starterText,
+  ].join(' · ');
+
   return (
     <>
-      <Header title="New match" />
+      <Header title={modern ? 'Play' : 'New match'} />
 
       <section className={ui.section} aria-label="Game">
         <Segmented<GameKind>
@@ -264,12 +329,17 @@ export function SetupScreen() {
             { value: 'cricket', label: 'Cricket' },
           ]}
         />
-        <Link to="/play/practice" className={ui.button}>
-          Practice games
-        </Link>
-        <Link to="/play/killer" className={ui.button}>
-          Party games: Killer
-        </Link>
+        {/* Under Modernist these leave the form: Home and the Play hub reach them. */}
+        {!modern && (
+          <>
+            <Link to="/play/practice" className={ui.button}>
+              Practice games
+            </Link>
+            <Link to="/play/killer" className={ui.button}>
+              Party games: Killer
+            </Link>
+          </>
+        )}
       </section>
 
       <PlayerSeats seats={seats} setSeats={setSeats} allowBot teams={{ on: teamMode, set: setTeamMode }} />
@@ -312,31 +382,7 @@ export function SetupScreen() {
             )}
           </Group>
 
-          <Group title="Start" onHelp={() => setHelp('in')}>
-            <Segmented<StartRule>
-              label="Start rule"
-              value={startRule}
-              onChange={setStartRule}
-              options={[
-                { value: 'straight', label: 'Straight in' },
-                { value: 'double', label: 'Double in' },
-                { value: 'master', label: 'Master in' },
-              ]}
-            />
-          </Group>
-
-          <Group title="Finish" onHelp={() => setHelp('out')}>
-            <Segmented<FinishRule>
-              label="Finish rule"
-              value={finishRule}
-              onChange={setFinishRule}
-              options={[
-                { value: 'double', label: 'Double out' },
-                { value: 'master', label: 'Master out' },
-                { value: 'straight', label: 'Straight out' },
-              ]}
-            />
-          </Group>
+          {!modern && startFinish}
         </>
       ) : (
         <>
@@ -383,18 +429,33 @@ export function SetupScreen() {
         </p>
       </Group>
 
-      <Group title="First to throw" onHelp={() => setHelp('starter')}>
-        <Segmented<StarterMode>
-          label="First to throw"
-          value={starter}
-          onChange={setStarter}
-          options={[
-            { value: 'first', label: first },
-            { value: 'random', label: 'Random' },
-            { value: 'bullUp', label: 'Bull-up' },
-          ]}
-        />
-      </Group>
+      {modern ? (
+        <section className={ui.section} aria-labelledby="rules-h">
+          <h2 id="rules-h" className={ui.label}>
+            Rules
+          </h2>
+          <div className={styles.summary}>
+            <p className={styles.summaryText}>{rulesSummary}</p>
+            <button
+              type="button"
+              className={ui.button}
+              aria-expanded={rulesOpen}
+              aria-controls="rules-detail"
+              onClick={() => setRulesOpen((o) => !o)}
+            >
+              {rulesOpen ? 'Done' : 'Change'}
+            </button>
+          </div>
+        </section>
+      ) : (
+        starterGroup
+      )}
+      {modern && rulesOpen && (
+        <div id="rules-detail">
+          {kind === 'x01' && startFinish}
+          {starterGroup}
+        </div>
+      )}
 
       <div className={styles.startBar}>
         {problem && (

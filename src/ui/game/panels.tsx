@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { type Dart, type X01Leg, label as dartLabel } from '../../engine';
 import ui from '../ui.module.css';
 import styles from './game.module.css';
@@ -160,11 +161,22 @@ export function LegTable({ leg, names }: { leg: X01Leg | undefined; names: strin
       <caption className={ui.label}>This leg</caption>
       <thead>
         <tr>
-          <th scope="col">Visit</th>
-          {names.map((n) => (
-            <th key={n} scope="col" colSpan={2}>
+          <th scope="col" rowSpan={2}>
+            Visit
+          </th>
+          {names.map((n, i) => (
+            <th key={i} scope="colgroup" colSpan={2} className={styles.legName}>
               {n}
             </th>
+          ))}
+        </tr>
+        {/* Two levels, so each column says what it holds: "Chris" over "Scored · Left". */}
+        <tr>
+          {names.map((_, i) => (
+            <Fragment key={i}>
+              <th scope="col">Scored</th>
+              <th scope="col">Left</th>
+            </Fragment>
           ))}
         </tr>
       </thead>

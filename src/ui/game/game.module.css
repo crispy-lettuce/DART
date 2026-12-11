@@ -580,9 +580,17 @@
   font-weight: var(--weight-bold);
 }
 
-.legTable th:first-child,
+/* The Visit column; not the first Scored heading, which starts the second heading row. */
+.legTable tr:first-child > th:first-child,
 .legTable td:first-child {
   text-align: left;
+}
+
+/* The player's name spans their Scored and Left columns, with a rule beneath. */
+.legTable th.legName {
+  text-align: center;
+  color: var(--color-fg);
+  border-bottom-color: var(--color-rule);
 }
 
 .legPts {

@@ -62,3 +62,16 @@
   display: block;
   font-size: 1.25rem;
 }
+
+.codeInput::placeholder {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--type-body);
+}
+
+/* A field with its label above it. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

@@ -76,6 +76,8 @@ Components use role tokens only, so they follow either look:
 
 `tests/unit/modernist-tokens.test.ts` checks the Modernist pairs in Day, Night and accessibility mode.
 
+Layout differences (stage 4) are written as `:global(:root[data-look='modernist'])` rules in each CSS module, or with `useLook()` from `src/app/useTheme.ts` where the markup differs (Setup's rules summary, the Danger block on More). Classic's layout is unchanged until stage 6.
+
 ## Hints, focus and dialogs
 
 - **Focus** is the only thing drawn as a red box: a 2 px outline, 2 px out. A focused key is lifted above its neighbours so the whole ring shows.

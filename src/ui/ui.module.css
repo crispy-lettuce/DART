@@ -23,11 +23,26 @@
   flex: 1;
   margin: 0;
   padding: 0 var(--space-3);
-  font-size: var(--type-page-title);
+  font-size: var(--type-bar-title);
   font-weight: var(--weight-black);
   letter-spacing: -0.01em;
   word-spacing: 0.08em;
   min-width: 0;
+}
+
+/* Top-level screens (Home, Play, Remote, Stats, More): Modernist's page title, 56px or 44px on phones. */
+.pageTitle {
+  font-size: var(--type-page-title);
+}
+
+:global(:root[data-look='modernist']) .pageHeader {
+  padding: var(--space-6) var(--gutter) var(--space-4);
+}
+
+:global(:root[data-look='modernist']) .pageTitle {
+  padding: 0;
+  line-height: 1.05;
+  word-spacing: normal;
 }
 
 .iconButton {
@@ -84,6 +99,13 @@
   border-color: var(--color-fg);
   background: var(--color-fg);
   color: var(--color-bg);
+}
+
+/* For what can't be undone: red words, not a red block (Modernist's one filled button stays for the main action). */
+.danger {
+  composes: button;
+  border-color: var(--color-accent-text);
+  color: var(--color-accent-text);
 }
 
 .segmented {
