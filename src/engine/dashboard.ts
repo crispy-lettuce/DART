@@ -165,6 +165,7 @@ const RECORDS: Readonly<Partial<Record<GameKey, readonly RecordSpec[]>>> = {
   x01: [
     { id: 'average', label: 'Highest match average' },
     { id: 'bestLeg', label: 'Best leg', lower: true },
+    { id: 'fastestLeg', label: 'Fastest leg won', lower: true },
     { id: 'highestCheckout', label: 'Highest checkout' },
     { id: 'highestScore', label: 'Highest score' },
     { id: 'oneEighties', label: 'Most 180s in a match' },

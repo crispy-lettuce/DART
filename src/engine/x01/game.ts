@@ -50,6 +50,10 @@ export interface X01Visit {
   readonly attempts: number;
   /** Sequence numbers of the events that make up this visit (for scoresheet edits). */
   readonly seqs: readonly number[];
+  /** When the first dart was entered. Absent for a keypad visit (typed all at once) or an untimed log. */
+  readonly startedAt?: number;
+  /** When the visit was entered: its Submit, or the keypad total. Absent in an untimed log. */
+  readonly endedAt?: number;
 }
 
 export interface X01Leg {
@@ -74,6 +78,8 @@ export interface PendingVisit {
   /** A bust or checkout locks the visit until Submit (P1). */
   readonly status: 'open' | 'bust' | 'checkout';
   readonly seqs: readonly number[];
+  /** When its first dart was entered. */
+  readonly startedAt?: number;
 }
 
 export type X01Status = 'awaitingStarter' | 'playing' | 'finished' | 'abandoned';
@@ -99,6 +105,8 @@ export interface X01State {
   readonly pending: PendingVisit | null;
   /** Visits taken by each participant across the match: picks the next team member (P6). */
   readonly rotation: readonly number[];
+  /** When the match was set up (the start event's time). Absent in an untimed log. */
+  readonly createdAt?: number;
 }
 
 export type X01Error =
@@ -134,6 +142,7 @@ export function startX01(e: StartEvent<X01Settings>): Result<X01State, string[]>
   const base: X01State = {
     kind: 'x01',
     rules: e.rules ?? 1,
+    ...(e.createdAt === undefined ? {} : { createdAt: e.createdAt }),
     settings: s,
     participants: e.participants,
     status: 'awaitingStarter',
@@ -213,7 +222,7 @@ export function applyX01(state: X01State, e: ResolvedEvent<X01Settings>): Result
     case 'dart':
       return applyDart(state, e);
     case 'submit':
-      return applySubmit(state, e.seq);
+      return applySubmit(state, e.seq, e.createdAt);
     case 'visit':
       return applyKeypad(state, e);
   }
@@ -234,6 +243,7 @@ function applyDart(state: X01State, e: DartEvent): Result<X01State, X01Error> {
     darts: [],
     status: 'open',
     seqs: [],
+    ...(e.createdAt === undefined ? {} : { startedAt: e.createdAt }),
   };
   if (p.status !== 'open') return fail('visitLocked');
   if (p.darts.length >= 3) return fail('visitFull');
@@ -250,7 +260,7 @@ function applyDart(state: X01State, e: DartEvent): Result<X01State, X01Error> {
   return ok({ ...state, pending: next });
 }
 
-function applySubmit(state: X01State, seq: number): Result<X01State, X01Error> {
+function applySubmit(state: X01State, seq: number, at?: number): Result<X01State, X01Error> {
   const problem = checkPlaying(state);
   if (problem) return fail(problem);
   const p = state.pending;
@@ -276,6 +286,8 @@ function applySubmit(state: X01State, seq: number): Result<X01State, X01Error> {
     checkout: p.status === 'checkout',
     attempts: darts.filter((d) => d.attempt).length,
     seqs: [...p.seqs, seq],
+    ...(p.startedAt === undefined ? {} : { startedAt: p.startedAt }),
+    ...(at === undefined ? {} : { endedAt: at }),
   };
   return ok(commitVisit({ ...state, pending: null }, visit, p.opened));
 }
@@ -333,6 +345,7 @@ function applyKeypad(state: X01State, e: VisitEvent): Result<X01State, X01Error>
     checkout: outcome === 'checkout',
     attempts: atDouble ?? 0,
     seqs: [e.seq],
+    ...(e.createdAt === undefined ? {} : { endedAt: e.createdAt }),
   };
   return ok(commitVisit(state, visit, bust ? wasOpened : opened));
 }

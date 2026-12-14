@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useProfile } from '../../data/hooks';
 import { matchTitle, scoreLine } from '../../data/history';
-import { type GameSection, type Period, type ProfileStat, buildProfile, inPeriod } from '../../engine';
+import { type GameSection, type Period, type ProfileStat, buildProfile, clockText, inPeriod } from '../../engine';
 import { Header } from '../components/Header';
 import { Segmented } from '../components/Segmented';
 import { dateLabel } from '../history/HistoryScreen';
@@ -17,7 +17,7 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: 'month', label: 'Past 30 days' },
 ];
 
-/** A statistic as it is shown: "167.00", "62.5%", "21 darts", or a dash when there is nothing to show. */
+/** A statistic as it is shown: "167.00", "62.5%", "21 darts", "4:12", or a dash when there is nothing to show. */
 export function formatStat(s: Pick<ProfileStat, 'value' | 'format'>): string {
   if (s.value === null) return '–';
   switch (s.format) {
@@ -31,6 +31,8 @@ export function formatStat(s: Pick<ProfileStat, 'value' | 'format'>): string {
       return `${s.value.toFixed(1)}%`;
     case 'darts':
       return `${Math.round(s.value)} ${Math.round(s.value) === 1 ? 'dart' : 'darts'}`;
+    case 'time':
+      return clockText(s.value * 1000);
   }
 }
 

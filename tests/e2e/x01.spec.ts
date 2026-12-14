@@ -562,6 +562,9 @@ test.describe('history and the scoresheet', () => {
     await expect(row).toContainText('Alex won 1–0');
     await row.click();
     await expect(page.getByText('Alex won 1–0')).toBeVisible();
+    // The report says how long the match and the leg took (m:ss).
+    await expect(page.getByTestId('match-time').first()).toContainText(/^Match time \d+:\d{2}/);
+    await expect(page.getByRole('heading', { name: /Leg 1 · Alex started · Alex won · \d+:\d{2}$/ })).toBeVisible();
 
     await page.getByRole('button', { name: /Edit visit 1 of leg 1, Alex/ }).click();
     const edit = page.getByRole('dialog', { name: /Edit Alex's visit/ });

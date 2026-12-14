@@ -7,3 +7,4 @@ package-lock.json
 public
 docs/*.md
 .github/workflows/supabase-keep-alive.yml
+example-data

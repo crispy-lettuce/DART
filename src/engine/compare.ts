@@ -16,6 +16,7 @@ export type CompareScope = 'all' | 'between';
 const LOWER_IS_BETTER = new Set([
   'x01:dartsPerLeg',
   'x01:bestLeg',
+  'x01:fastestLeg',
   'cricket:bestLeg',
   'tactics:bestLeg',
   'atc:best',
@@ -32,7 +33,13 @@ const LOWER_IS_BETTER = new Set([
 export const isLowerBetter = (key: GameKey, id: string): boolean => LOWER_IS_BETTER.has(`${key}:${id}`);
 
 /** Counts that say how much was played, not how well: shown, but neither side is highlighted. */
-const NEUTRAL = new Set(['atc:finished', 'doubles:finished', 'checkout121:attempts', 'randomcheckout:attempts']);
+const NEUTRAL = new Set([
+  'x01:avgLegTime',
+  'atc:finished',
+  'doubles:finished',
+  'checkout121:attempts',
+  'randomcheckout:attempts',
+]);
 
 export interface CompareRow {
   readonly id: string;
