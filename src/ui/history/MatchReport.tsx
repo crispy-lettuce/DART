@@ -5,7 +5,7 @@ import { deleteGame, renameGame } from '../../data/games';
 import { useLiveGame } from '../../data/hooks';
 import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history';
 import { x01Log } from '../../data/rules';
-import { type GameEvent, type X01Settings, type X01State, type X01Visit } from '../../engine';
+import { type GameEvent, type X01Settings, type X01State, type X01Visit, x01Timing } from '../../engine';
 import { CricketReport, cricketReportText } from '../cricket/CricketReport';
 import { CheckoutReport, checkoutReportText } from '../practice/CheckoutReport';
 import { checkoutResultLine } from '../practice/CheckoutStats';
@@ -25,7 +25,7 @@ import ui from '../ui.module.css';
 import { EditVisitSheet } from './EditVisitSheet';
 import { dateLabel } from './HistoryScreen';
 import styles from './history.module.css';
-import { legHeading, reportText, visitText } from './text';
+import { legHeading, reportText, timingLines, visitText } from './text';
 
 type Panel = 'rename' | 'delete' | null;
 
@@ -252,6 +252,8 @@ function X01Report({
   editable: boolean;
 }) {
   const [editing, setEditing] = useState<{ visit: X01Visit; who: string } | null>(null);
+  const timing = x01Timing(state);
+  const timeLines = timingLines(timing, names);
   return (
     <>
       <section className={ui.section} aria-labelledby="stats-h">
@@ -259,6 +261,11 @@ function X01Report({
           Stats
         </h2>
         <StatsTable state={state} names={names} people={people} />
+        {timeLines.map((line) => (
+          <p key={line} className={ui.muted} style={{ margin: 0 }} data-testid="match-time">
+            {line}
+          </p>
+        ))}
       </section>
 
       {names.some((_, i) => positionsFor(state, i).length > 0) && (
@@ -281,7 +288,7 @@ function X01Report({
         </p>
         {state.legs.map((leg, li) => (
           <div key={li} className={styles.leg}>
-            <h3 className={styles.legHeading}>{legHeading(state, li, names)}</h3>
+            <h3 className={styles.legHeading}>{legHeading(state, li, names, timing)}</h3>
             <table className={styles.sheet}>
               <thead>
                 <tr>

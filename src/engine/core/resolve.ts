@@ -38,7 +38,10 @@ export function resolve<S>(log: readonly GameEvent<S>[]): ResolvedEvent<S>[] {
         const firstEvent = out[first];
         if (firstEvent === undefined || !isInput(firstEvent)) break;
         const thrower = firstEvent.throwerPlayerId === undefined ? {} : { throwerPlayerId: firstEvent.throwerPlayerId };
-        const meta = { seq: e.seq, ...(e.createdAt === undefined ? {} : { createdAt: e.createdAt }) };
+        // The replacement keeps the time of the throw it replaces, not the time of the edit, so that
+        // fixing a score later doesn't stretch the leg it was in (timings read this).
+        const when = firstEvent.createdAt ?? e.createdAt;
+        const meta = { seq: e.seq, ...(when === undefined ? {} : { createdAt: when }) };
         const r = e.replacement;
         const replacement: ResolvedEvent<S>[] =
           'total' in r

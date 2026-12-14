@@ -8,6 +8,7 @@ import { type CricketState } from './cricket/game';
 import { cricketStats } from './cricket/stats';
 import type { X01State } from './x01/game';
 import { x01Stats } from './x01/stats';
+import { x01Timing } from './x01/timing';
 import { botName, parseBotId } from './bot/spec';
 
 /**
@@ -69,7 +70,8 @@ export function gameKey(state: ProfileState): GameKey {
 /** Guests are given ids that start with this; they have no profile. */
 export const GUEST_PREFIX = 'guest-';
 
-export type StatFormat = 'int' | 'dec1' | 'dec2' | 'pct' | 'darts';
+/** `time` is a value in seconds, shown as m:ss. */
+export type StatFormat = 'int' | 'dec1' | 'dec2' | 'pct' | 'darts' | 'time';
 
 export interface ProfileStat {
   readonly id: string;
@@ -164,6 +166,19 @@ function x01Section(mine: readonly Mine<X01State>[]): ProfileStat[] {
   const legDarts = sum(stats.map((s) => (s.dartsPerLeg ?? 0) * (s.legsWon ?? 0)));
   const attempts = sum(stats.map((s) => s.attempts));
   const straightOut = mine.every((m) => m.state.settings.finishRule === 'straight');
+  // Leg times, in seconds. Only legs the person won on their own count towards "fastest"; every
+  // finished leg of a match they played counts towards the average pace.
+  const wonLegSeconds: number[] = [];
+  const allLegSeconds: number[] = [];
+  for (const m of mine) {
+    const timing = x01Timing(m.state);
+    const solo = m.state.participants[m.index]?.members.length === 1;
+    for (const leg of timing?.legs ?? []) {
+      if (leg.winner === null) continue;
+      allLegSeconds.push(leg.playing / 1000);
+      if (solo && leg.winner === m.index) wonLegSeconds.push(leg.playing / 1000);
+    }
+  }
   return [
     stat(
       'average',
@@ -212,6 +227,8 @@ function x01Section(mine: readonly Mine<X01State>[]): ProfileStat[] {
     stat('legsWon', 'Legs won', legsWon, 'int'),
     stat('dartsPerLeg', 'Darts per leg won', ratio(legDarts, legsWon), 'dec1'),
     stat('bestLeg', 'Best leg', min(stats.flatMap((s) => (s.bestLeg === null ? [] : [s.bestLeg]))), 'darts'),
+    stat('fastestLeg', 'Fastest leg won', min(wonLegSeconds), 'time'),
+    stat('avgLegTime', 'Average leg time', mean(allLegSeconds), 'time'),
   ];
 }
 

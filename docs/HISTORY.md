@@ -26,6 +26,16 @@ How it is stored (spec: "the event log is append-only"): an edit adds a **correc
 - **Rename** gives a match a name shown in the list and report (empty clears it).
 - **Delete** hides the match everywhere. The record is kept (with the date it was deleted) so that, with backup on, the deletion reaches the other devices.
 
+## Leg and match times
+
+Every entry is saved with the time it was made, so a match report can say how long things took (`src/engine/x01/timing.ts`):
+
+- **Match time** is playing time: every gap between entries counts as at most 5 minutes, so a break, a phone put down or a match left open overnight doesn't make it look hours long. If the clock time is a minute or more longer, the report adds "(… on the clock)".
+- **Leg time** (in each leg's heading) runs from the leg's first dart to its checkout. A leg typed on the keypad has no dart times, so it starts when the previous leg ended (the first leg: when the match was set up).
+- **Time per visit** is from a visit's first dart to its Submit, for visits entered dart by dart.
+- **Edited scores** keep the time of the throw they replace, so correcting a visit later doesn't change how long the leg took. An undone dart leaves no trace; its time stays inside the visit.
+- **Profile and dashboard (X01):** "Fastest leg won" (a personal record) and "Average leg time". Filter by start score for like-for-like times: a 301 leg is quicker than a 501 one. Matches saved before times were kept show nothing.
+
 ## Not done yet
 
 - Undoing an edit ("undo the edit") and a history of edits; for now an edit is corrected by editing again.
