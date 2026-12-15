@@ -15,7 +15,7 @@ async function typeTotal(page: Page, total: number) {
 
 test.describe('teams', () => {
   test('X01 in two teams: members take turns, each with their own figures', async ({ page }) => {
-    await page.goto('./#/play?game=x01');
+    await page.goto('./#/play/x01');
     await addGuests(page, ['Ann', 'Ben', 'Cat', 'Dan']);
     await page.getByRole('group', { name: 'Single players or teams' }).getByText('Teams').click();
     // Players go into teams 1 and 2 in turn: Ann and Cat, Ben and Dan.
@@ -44,7 +44,7 @@ test.describe('teams', () => {
   });
 
   test('teams need two teams and no DartBot; one team or a bot says why', async ({ page }) => {
-    await page.goto('./#/play?game=cricket');
+    await page.goto('./#/play/cricket');
     await addGuests(page, ['Ann', 'Ben']);
     await page.getByRole('group', { name: 'Single players or teams' }).getByText('Teams').click();
     await page.getByLabel('Team for Ben').selectOption('1');
@@ -62,7 +62,7 @@ test.describe('teams', () => {
   });
 
   test('Cricket in teams shows who throws next', async ({ page }) => {
-    await page.goto('./#/play?game=cricket');
+    await page.goto('./#/play/cricket');
     await addGuests(page, ['Ann', 'Ben', 'Cat']);
     await page.getByRole('group', { name: 'Single players or teams' }).getByText('Teams').click();
     await page.getByRole('group', { name: 'First to throw' }).getByText('Team 1').click();

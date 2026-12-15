@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the match stats screen has Summary, Heatmap and Score bands pages', async ({ page }) => {
-  await page.goto('./#/play?game=x01');
+  await page.goto('./#/play/x01');
   await page.getByRole('button', { name: '+ Add player or guest' }).click();
   await page.getByLabel('New name').fill('Alex');
   await page.getByRole('button', { name: 'Guest, this game' }).click();

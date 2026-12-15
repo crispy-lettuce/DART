@@ -400,5 +400,23 @@ test('Killer shows on Home and on Play', async ({ page }) => {
   await page.getByRole('link', { name: /Killer/ }).click();
   await expect(page.getByRole('heading', { name: 'Killer', exact: true })).toBeVisible();
   await page.goto('./#/play');
-  await expect(page.getByRole('link', { name: /Party games: Killer/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Killer/ })).toBeVisible();
+});
+
+test('Play lists the games; X01 and Cricket each have their own setup with an About', async ({ page }) => {
+  await page.goto('./#/play');
+  for (const n of [/^X01/, /^Cricket/, /Practice games/, /Killer/]) {
+    await expect(page.getByRole('link', { name: n })).toBeVisible();
+  }
+  await page.getByRole('link', { name: /^Cricket/ }).click();
+  await expect(page).toHaveURL(/#\/play\/cricket$/);
+  await expect(page.getByRole('heading', { name: 'Cricket', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Game' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'About about' }).click();
+  await expect(page.getByText('Three marks close a number', { exact: false }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.goto('./#/play?game=x01');
+  await expect(page).toHaveURL(/#\/play\/x01$/);
+  await expect(page.getByRole('heading', { name: 'X01', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'About' })).toBeVisible();
 });

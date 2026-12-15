@@ -2,7 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 
 /** Adds a guest, then opens the DartBot sheet. */
 async function addGuestAndOpenBot(page: Page, name: string) {
-  await page.goto('./#/play');
+  await page.goto('./#/play/x01');
   await page.getByRole('button', { name: '+ Add player or guest' }).click();
   await page.getByLabel('New name').fill(name);
   await page.getByRole('button', { name: 'Guest, this game' }).click();
@@ -60,7 +60,7 @@ test.describe('DartBot', () => {
   });
 
   test('Cricket: DartBot closes numbers on its own turn', async ({ page }) => {
-    await page.goto('./#/play?game=cricket');
+    await page.goto('./#/play/cricket');
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
     await page.getByLabel('New name').fill('Alex');
     await page.getByRole('button', { name: 'Guest, this game' }).click();
