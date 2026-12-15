@@ -95,11 +95,11 @@ export function HomeScreen() {
           Quick start
         </h2>
         <div className={styles.tiles}>
-          <Link to="/play?game=x01" className={styles.tileMain}>
+          <Link to="/play/x01" className={styles.tileMain}>
             <span className={styles.tileName}>X01</span>
             <span>New match</span>
           </Link>
-          <Link to="/play?game=cricket" className={styles.tileMain}>
+          <Link to="/play/cricket" className={styles.tileMain}>
             <span className={styles.tileName}>Cricket</span>
             <span>New match</span>
           </Link>

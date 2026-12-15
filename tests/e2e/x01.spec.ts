@@ -2,7 +2,7 @@ import { type Page, type Route, expect, test } from '@playwright/test';
 
 /** Adds guests at setup and starts the match. */
 async function startMatch(page: Page, names: string[], opts: { legs?: number; starter?: 'Random' | 'Bull-up' } = {}) {
-  await page.goto('./#/play');
+  await page.goto('./#/play/x01');
   for (const n of names) {
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
     await page.getByLabel('New name').fill(n);
@@ -339,7 +339,7 @@ test('when the browser storage hangs, the app says so instead of waiting silentl
   await page.addInitScript(() => {
     indexedDB.open = () => ({}) as IDBOpenDBRequest;
   });
-  await page.goto('./#/play');
+  await page.goto('./#/play/x01');
   await expect(page.getByRole('alert')).toContainText('storage is not responding', { timeout: 15_000 });
   await expect(page.getByRole('alert')).toContainText('swipe it away');
 });
@@ -357,6 +357,7 @@ test.describe('matches left unfinished', () => {
 
     // Starting another match asks what to do with the first.
     await page.getByRole('link', { name: 'Play' }).click();
+    await page.getByRole('link', { name: /^X01/ }).click();
     await page.getByRole('button', { name: /^Start/ }).click();
     const ask = page.getByRole('dialog', { name: 'Match in progress' });
     await expect(ask).toContainText('Alex 401 is still in progress');
@@ -369,6 +370,7 @@ test.describe('matches left unfinished', () => {
 
     // Match 2: start a new one anyway, play a visit, and leave.
     await page.getByRole('link', { name: 'Play' }).click();
+    await page.getByRole('link', { name: /^X01/ }).click();
     await page.getByRole('button', { name: /^Start/ }).click();
     await ask.getByRole('button', { name: 'Start new' }).click();
     await useKeypad(page);
@@ -540,7 +542,7 @@ test.describe('history and the scoresheet', () => {
 
   test('an edit that changes the result warns first, then discards what came after', async ({ page }) => {
     // 101, best of 1: Alex 60, Sam 40, Alex checks out 41 in 2 darts.
-    await page.goto('./#/play');
+    await page.goto('./#/play/x01');
     for (const n of ['Alex', 'Sam']) {
       await page.getByRole('button', { name: '+ Add player or guest' }).click();
       await page.getByLabel('New name').fill(n);
@@ -763,7 +765,7 @@ test.describe('your data', () => {
   });
 
   test('Home reminds you to back up once a match is finished, until you do', async ({ page }) => {
-    await page.goto('./#/play');
+    await page.goto('./#/play/x01');
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
     await page.getByLabel('New name').fill('Alex');
     await page.getByRole('button', { name: 'Guest, this game' }).click();

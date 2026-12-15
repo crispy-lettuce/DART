@@ -26,7 +26,7 @@ async function recordSpeech(page: Page) {
 }
 
 async function startSolo(page: Page, start = '301') {
-  await page.goto('./#/play?game=x01');
+  await page.goto('./#/play/x01');
   await page.getByRole('button', { name: '+ Add player or guest' }).click();
   await page.getByLabel('New name').fill('Alex');
   await page.getByRole('button', { name: 'Guest, this game' }).click();

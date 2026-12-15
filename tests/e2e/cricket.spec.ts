@@ -2,7 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 
 /** Adds guests, picks Cricket (or Tactics) and starts a one-leg match. */
 async function startCricket(page: Page, names: string[], opts: { tactics?: boolean; scoring?: string } = {}) {
-  await page.goto('./#/play?game=cricket');
+  await page.goto('./#/play/cricket');
   for (const n of names) {
     await page.getByRole('button', { name: '+ Add player or guest' }).click();
     await page.getByLabel('New name').fill(n);

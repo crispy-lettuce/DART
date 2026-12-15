@@ -19,6 +19,7 @@ import { Placeholder } from '../ui/screens/Placeholder';
 import { KillerSetup } from '../ui/practice/KillerSetup';
 import { PracticeHub } from '../ui/practice/PracticeHub';
 import { PracticeSetup } from '../ui/practice/PracticeSetup';
+import { PlayHub } from '../ui/screens/PlayHub';
 import { SetupScreen } from '../ui/screens/SetupScreen';
 import { RemoteRoom } from '../ui/remote/RemoteRoom';
 import { RemoteScreen } from '../ui/remote/RemoteScreen';
@@ -35,7 +36,9 @@ const router = createHashRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <HomeScreen /> },
-      { path: 'play', element: <SetupScreen /> },
+      { path: 'play', element: <PlayHub /> },
+      { path: 'play/x01', element: <SetupScreen key="x01" kind="x01" /> },
+      { path: 'play/cricket', element: <SetupScreen key="cricket" kind="cricket" /> },
       { path: 'play/killer', element: <KillerSetup /> },
       { path: 'play/practice', element: <PracticeHub /> },
       { path: 'play/practice/:game', element: <PracticeSetup /> },

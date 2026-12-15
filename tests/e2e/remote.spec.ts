@@ -38,7 +38,7 @@ async function visit(page: Page, total: number) {
 
 /** Ann hosts 501 on her phone; Bob joins with the code on his. Both end up on the game screen. */
 async function startMatch(ann: Page, bob: Page): Promise<string> {
-  await ann.goto('./#/play');
+  await ann.goto('./#/play/x01');
   await ann.getByRole('button', { name: '+ Add player or guest' }).click();
   await ann.getByLabel('New name').fill('Ann');
   await ann.getByRole('button', { name: 'Guest, this game' }).click();

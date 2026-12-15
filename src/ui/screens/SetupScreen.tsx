@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { STORAGE_HELP, db, withTimeout } from '../../data';
 import { appendInput, createGame, listUnfinished } from '../../data/games';
 import { hostMatch, remoteApi } from '../../data/remote';
@@ -38,7 +38,7 @@ import {
 
 type StartPreset = '301' | '501' | '701' | 'custom';
 type StarterMode = 'first' | 'random' | 'bullUp';
-type GameKind = 'x01' | 'cricket';
+export type GameKind = 'x01' | 'cricket';
 
 /** What the setup screen remembers between games (R: last-used settings per game). */
 interface SavedSetup {
@@ -91,15 +91,13 @@ function explain(rule: FormatRule, unit: string): string {
     : `First to ${rule.n} ${unit}${rule.n === 1 ? '' : 's'} wins.`;
 }
 
-export function SetupScreen() {
+/** Sets up an X01 or Cricket match. The game comes from the route: /play/x01 or /play/cricket. */
+export function SetupScreen({ kind }: { kind: GameKind }) {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const asked = params.get('game');
   const players = usePlayers();
   const [loaded, setLoaded] = useState(false);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [teamMode, setTeamMode] = useState(false);
-  const [kind, setKind] = useState<GameKind>(DEFAULTS.game);
   const [variant, setVariant] = useState<CricketVariant>(DEFAULTS.variant);
   const [scoring, setScoring] = useState<CricketScoring>(DEFAULTS.scoring);
   const [preset, setPreset] = useState<StartPreset>(DEFAULTS.preset);
@@ -122,7 +120,6 @@ export function SetupScreen() {
       const s = { ...DEFAULTS, ...saved };
       setSeats(restoreSeats(s.seats, players));
       setTeamMode(s.teams ?? false);
-      setKind(asked === 'x01' || asked === 'cricket' ? asked : s.game);
       setVariant(s.variant);
       setScoring(s.scoring);
       setPreset(s.preset);
@@ -134,7 +131,7 @@ export function SetupScreen() {
       setStarter(s.starter);
       setLoaded(true);
     });
-  }, [players, loaded, asked]);
+  }, [players, loaded]);
 
   const startScore = preset === 'custom' ? custom : Number(preset);
   const customValid = Number.isInteger(custom) && custom >= START_SCORE_MIN && custom <= START_SCORE_MAX;
@@ -252,25 +249,15 @@ export function SetupScreen() {
 
   return (
     <>
-      <Header title="New match" />
+      <Header title={kind === 'x01' ? 'X01' : 'Cricket'} back="/play" />
 
-      <section className={ui.section} aria-label="Game">
-        <Segmented<GameKind>
-          label="Game"
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: 'x01', label: 'X01' },
-            { value: 'cricket', label: 'Cricket' },
-          ]}
-        />
-        <Link to="/play/practice" className={ui.button}>
-          Practice games
-        </Link>
-        <Link to="/play/killer" className={ui.button}>
-          Party games: Killer
-        </Link>
-      </section>
+      <Group title="About" onHelp={() => setHelp(kind === 'x01' ? 'aboutX01' : 'aboutCricket')}>
+        <p style={{ margin: 0 }}>
+          {kind === 'x01'
+            ? 'Count down from the start score. The first to reach exactly zero, on the right finish, wins the leg.'
+            : 'Close every number with three marks, and score on the ones your opponents still have open. Close them all, not behind on points, to win.'}
+        </p>
+      </Group>
 
       <PlayerSeats seats={seats} setSeats={setSeats} allowBot teams={{ on: teamMode, set: setTeamMode }} />
       {teamProblem && seats.length > 0 && (
@@ -480,6 +467,24 @@ function FormatPicker({ unit, rule, onChange }: { unit: string; rule: FormatRule
 }
 
 const HELP: Record<string, HelpCard> = {
+  aboutX01: {
+    title: 'X01',
+    text: [
+      'Everyone starts on the same score, usually 501, and takes turns to throw a visit of three darts. Each visit is taken off the score.',
+      'The first to reach exactly zero wins the leg. With Double out, the last dart must be a double or the bull.',
+      'Going below zero, or leaving a score you cannot finish on, is a bust: the visit scores nothing.',
+      'Win enough legs (and sets, if you play them) to win the match.',
+    ],
+  },
+  aboutCricket: {
+    title: 'Cricket',
+    text: [
+      'Each player takes a visit of three darts in turn, aiming at the numbers in play and the bull.',
+      'Three marks close a number: a single is one mark, a double two, a treble three.',
+      'Once you have closed a number, more hits on it score while an opponent still has it open (or, in Cut-throat, give them points).',
+      'The first to close every number wins the leg, as long as they are not behind on points.',
+    ],
+  },
   start: {
     title: 'Start score',
     text: ['Everyone counts down from this score. The first to reach exactly zero wins the leg.'],
