@@ -33,6 +33,9 @@ import { CricketStatsSheet } from './CricketStats';
 import { BotTurn } from '../game/BotTurn';
 import { useBotTurn } from '../game/useBotTurn';
 import { CricketLegSummary, CricketMatchResult, LegWonSheet } from './results';
+import { LegShutter, MatchLegByLeg } from '../celebrate/Splashes';
+import { cricketLegSplash, cricketMatchSplash } from '../celebrate/data';
+import { useSplashes } from '../celebrate/useCelebrations';
 import { Marks, targetLabel } from './Marks';
 import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
 import { useRemoteGame } from '../remote/useRemoteGame';
@@ -54,6 +57,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const [autoSubmit] = useSetting('autoSubmit');
   const [confirmWin] = useSetting('confirmGameShot');
   const [vibrateOn] = useSetting('vibrate');
+  const [celebrationsOn] = useSetting('celebrations');
   const tablet = useMediaQuery(TABLET_QUERY);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [message, setMessage] = useState('');
@@ -63,6 +67,8 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const state = loaded.replay.state;
   const completed = state.legs.filter((l) => l.winner !== null).length;
   useWakeLock(state.status === 'playing');
+  // A leg or match won while this screen is open plays its splash before the summary.
+  const splash = useSplashes(completed, state.status === 'finished', celebrationsOn);
 
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
   const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
@@ -431,6 +437,8 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
           onUndo={() => void undo()}
         />
       )}
+      {splash.leg && <LegShutter data={cricketLegSplash(state, names, completed - 1)} onDone={splash.ackLeg} />}
+      {splash.match && <MatchLegByLeg data={cricketMatchSplash(state, names)} onDone={splash.ackMatch} />}
     </div>
   );
 }

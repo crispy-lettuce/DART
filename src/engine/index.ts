@@ -11,6 +11,7 @@ export * from './x01/checkout';
 export * from './x01/game';
 export * from './x01/stats';
 export * from './x01/timing';
+export * from './x01/moments';
 export * from './cricket/rules';
 export * from './cricket/game';
 export * from './cricket/stats';
