@@ -32,7 +32,19 @@ export const SETTING_DEFAULTS = {
   keepAwake: true,
   /** Left-handed: Submit on the left of the pads, Undo and Miss to the right. */
   leftHanded: false,
+  /** X01 and Cricket: a splash when a leg or the match is won, before the summary (docs/CELEBRATIONS.md). */
+  celebrations: !automated(),
+  /** X01: a moment on screen after a 180, a bullseye, three misses or a new match high. */
+  notableShots: !automated(),
 };
+
+/**
+ * A browser driven by a test script (Playwright sets `navigator.webdriver`). The celebrations
+ * start off there so scripted games aren't interrupted; a test turns them on in Settings.
+ */
+function automated(): boolean {
+  return typeof navigator !== 'undefined' && navigator.webdriver === true;
+}
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 export type SettingValue<K extends SettingKey> = (typeof SETTING_DEFAULTS)[K];

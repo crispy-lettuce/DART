@@ -49,6 +49,10 @@ import { PracticeScreen } from '../practice/PracticeScreen';
 import { boardView } from './view';
 import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
 import { useRemoteGame } from '../remote/useRemoteGame';
+import { Notable } from '../celebrate/Notables';
+import { LegShutter, MatchLegByLeg } from '../celebrate/Splashes';
+import { x01LegSplash, x01MatchSplash } from '../celebrate/data';
+import { useNotable, useSplashes } from '../celebrate/useCelebrations';
 
 type SheetState =
   | { kind: 'settings' }
@@ -113,6 +117,8 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   const [confirmGameShot] = useSetting('confirmGameShot');
   const [vibrateOn] = useSetting('vibrate');
   const [showAverage] = useSetting('showAverage');
+  const [celebrationsOn] = useSetting('celebrations');
+  const [notableOn] = useSetting('notableShots');
   const tablet = useMediaQuery(TABLET_QUERY);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [message, setMessage] = useState('');
@@ -125,6 +131,9 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   );
   const completed = state.legs.filter((l) => l.winner !== null).length;
   useWakeLock(state.status === 'playing');
+  // A leg or match won while this screen is open plays its splash first; a notable visit plays briefly.
+  const splash = useSplashes(completed, state.status === 'finished', celebrationsOn);
+  const notable = useNotable(state, notableOn);
 
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
   const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
@@ -142,7 +151,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
     inVisit: state.pending !== null,
     move: botMoveX01,
     send,
-    paused: sheet !== null || legSummaryUp,
+    paused: sheet !== null || legSummaryUp || notable.moment !== null,
   });
 
   useEffect(() => {
@@ -463,6 +472,10 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
           onUndo={() => void undo()}
         />
       )}
+      {splash.leg && <LegShutter data={x01LegSplash(state, names, completed - 1)} onDone={splash.ackLeg} />}
+      {notable.moment && !splash.leg && !splash.match && (
+        <Notable key={notable.key} moment={notable.moment} state={state} names={names} onDone={notable.dismiss} />
+      )}
       {state.status === 'finished' && (
         <MatchResult
           state={state}
@@ -472,6 +485,7 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
           onUndo={() => void undo()}
         />
       )}
+      {splash.match && <MatchLegByLeg data={x01MatchSplash(state, names)} onDone={splash.ackMatch} />}
     </div>
   );
 }

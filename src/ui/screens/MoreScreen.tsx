@@ -88,6 +88,8 @@ export function GameToggles({
   const [caller, setCaller] = useSetting('caller');
   const [callRequire, setCallRequire] = useSetting('callRequire');
   const [accessible, setAccessible] = useSetting('accessible');
+  const [celebrations, setCelebrations] = useSetting('celebrations');
+  const [notableShots, setNotableShots] = useSetting('notableShots');
   return (
     <div>
       {checkout && <Toggle label="Show checkout" checked={showCheckout} onChange={setShowCheckout} />}
@@ -128,6 +130,22 @@ export function GameToggles({
         />
       )}
       <Toggle label="Vibrate" hint="On bust and game shot (Android)." checked={vibrateOn} onChange={setVibrate} />
+      {confirm && (
+        <Toggle
+          label="Leg and match celebrations"
+          hint="An animation when a leg or the match is won. Tap to carry on."
+          checked={celebrations}
+          onChange={setCelebrations}
+        />
+      )}
+      {x01 && (
+        <Toggle
+          label="Notable shots"
+          hint="X01: a moment on screen after a 180, a bullseye, three misses or a new match high."
+          checked={notableShots}
+          onChange={setNotableShots}
+        />
+      )}
     </div>
   );
 }
