@@ -18,6 +18,7 @@ import {
   nextThrower,
   hintsCricket,
   label as dartLabel,
+  latestCricketMoment,
 } from '../../engine';
 import { BoardPad } from '../board/BoardPad';
 import { IconBoard, IconClose, IconGrid, IconSettings, IconStats } from '../components/Icons';
@@ -35,7 +36,8 @@ import { useBotTurn } from '../game/useBotTurn';
 import { CricketLegSummary, CricketMatchResult, LegWonSheet } from './results';
 import { LegShutter, MatchLegByLeg } from '../celebrate/Splashes';
 import { cricketLegSplash, cricketMatchSplash } from '../celebrate/data';
-import { useSplashes } from '../celebrate/useCelebrations';
+import { useLatest, useSplashes } from '../celebrate/useCelebrations';
+import { NineMarks } from '../celebrate/Moments';
 import { Marks, targetLabel } from './Marks';
 import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
 import { useRemoteGame } from '../remote/useRemoteGame';
@@ -58,6 +60,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   const [confirmWin] = useSetting('confirmGameShot');
   const [vibrateOn] = useSetting('vibrate');
   const [celebrationsOn] = useSetting('celebrations');
+  const [notableOn] = useSetting('notableShots');
   const tablet = useMediaQuery(TABLET_QUERY);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [message, setMessage] = useState('');
@@ -69,6 +72,9 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
   useWakeLock(state.status === 'playing');
   // A leg or match won while this screen is open plays its splash before the summary.
   const splash = useSplashes(completed, state.status === 'finished', celebrationsOn);
+  // Nine marks in a visit: a moment on the board that closes by itself.
+  const visitCount = state.legs.reduce((n, l) => n + l.visits.length, 0);
+  const nineMarks = useLatest(visitCount, notableOn, () => latestCricketMoment(state));
 
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
   const ack = ackLegs === null ? completed : Math.min(ackLegs, completed);
@@ -86,7 +92,7 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
     inVisit: state.pending !== null,
     move: botMoveCricket,
     send,
-    paused: sheet !== null || legSummaryUp,
+    paused: sheet !== null || legSummaryUp || nineMarks.value !== null,
   });
 
   useEffect(() => {
@@ -435,6 +441,14 @@ export function CricketScreen({ session }: { session: GameSession<CricketReplay>
           onRematch={() => void (remote ? remote.rematch() : rematch())}
           onHome={() => void navigate('/')}
           onUndo={() => void undo()}
+        />
+      )}
+      {nineMarks.value && !splash.leg && !splash.match && (
+        <NineMarks
+          key={nineMarks.key}
+          moment={nineMarks.value}
+          name={names[state.legs.flatMap((l) => l.visits).at(-1)?.participant ?? -1] ?? ''}
+          onDone={nineMarks.dismiss}
         />
       )}
       {splash.leg && <LegShutter data={cricketLegSplash(state, names, completed - 1)} onDone={splash.ackLeg} />}

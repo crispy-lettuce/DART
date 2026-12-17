@@ -44,11 +44,11 @@ describe('notable moments', () => {
     expect(latestMoment(new Script({ startRule: 'double' }).darts('M M M /').state())).toBe('threeMisses');
   });
 
-  test('a bust or a checkout is never a moment', () => {
+  test('a bust is its own moment; a checkout is never one', () => {
     const bust = new Script({ startScore: 101, participants: players('A') })
       .visit(60, { dartsAtDouble: 0 })
       .visit(60, { dartsAtDouble: 0 });
-    expect(latestMoment(bust.state())).toBeNull();
+    expect(latestMoment(bust.state())).toBe('bust');
     const out = new Script({ startScore: 101, participants: players('A') }).darts('T20 S1 D20 /');
     expect(latestMoment(out.state())).toBeNull();
   });

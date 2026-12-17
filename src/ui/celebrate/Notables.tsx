@@ -23,6 +23,7 @@ export function Notable({
   if (moment === 'bull') return <BullBanner state={state} names={names} ms={ms} onDone={onDone} />;
   if (moment === 'max') return <MaxOdometer state={state} names={names} ms={ms} onDone={onDone} />;
   if (moment === 'threeMisses') return <MissSlots state={state} names={names} ms={ms} onDone={onDone} />;
+  if (moment === 'bust') return <BustStamp state={state} names={names} ms={ms} onDone={onDone} />;
   return <MatchHighBoard state={state} names={names} ms={ms} onDone={onDone} />;
 }
 
@@ -107,6 +108,25 @@ function MissSlots({ state, names, ms, onDone }: Props) {
         Three misses<span className={styles.redDot}>.</span>
       </div>
       <span className={styles.missSub}>{next ? `No score this visit · ${next} to throw` : 'No score this visit'}</span>
+    </Overlay>
+  );
+}
+
+/**
+ * Bust: a red BUST stamp lands on the scoreboard, which shakes (the screen adds `shake` while it
+ * is up). Short, as busts are common.
+ */
+function BustStamp({ state, names, ms, onDone }: Props) {
+  const { visit, name, next } = lastVisit(state, names);
+  const back = `${name} stays on ${visit.startScore}`;
+  return (
+    <Overlay label={`Bust. ${back}`} onDone={onDone} autoMs={ms} className={styles.clear}>
+      <div className={styles.bust}>
+        <span className={styles.bustStamp} aria-hidden="true">
+          BUST
+        </span>
+        <span className={styles.bustSub}>{next ? `${back} · ${next} to throw` : back}</span>
+      </div>
     </Overlay>
   );
 }

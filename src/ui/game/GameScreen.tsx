@@ -15,9 +15,12 @@ import {
   type RandomCheckoutReplay,
   type ScoreReplay,
   type X01Replay,
+  EMPTY_HISTORY,
   botMoveX01,
   currentThrower,
+  isNineDarter,
   keypadHint,
+  legBests,
 } from '../../engine';
 import { IconBoard, IconClose, IconGrid, IconKeypad, IconSettings, IconStats } from '../components/Icons';
 import { BoardPad } from '../board/BoardPad';
@@ -50,9 +53,11 @@ import { boardView } from './view';
 import { RemoteBanner, RemoteToast, RemoteTurn, UndoAskSheet } from '../remote/RemoteParts';
 import { useRemoteGame } from '../remote/useRemoteGame';
 import { Notable } from '../celebrate/Notables';
-import { LegShutter, MatchLegByLeg } from '../celebrate/Splashes';
-import { x01LegSplash, x01MatchSplash } from '../celebrate/data';
+import { LegShutter, MatchLegByLeg, NineDarter } from '../celebrate/Splashes';
+import { x01LegSplash, x01MatchSplash, x01NineSplash } from '../celebrate/data';
+import { useX01Bests } from '../celebrate/useBests';
 import { useNotable, useSplashes } from '../celebrate/useCelebrations';
+import celebrate from '../celebrate/celebrate.module.css';
 
 type SheetState =
   | { kind: 'settings' }
@@ -132,7 +137,17 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
   const completed = state.legs.filter((l) => l.winner !== null).length;
   useWakeLock(state.status === 'playing');
   // A leg or match won while this screen is open plays its splash first; a notable visit plays briefly.
-  const splash = useSplashes(completed, state.status === 'finished', celebrationsOn);
+  const history = useX01Bests(loaded.game.id, state, celebrationsOn);
+  // The leg just won: a nine-darter has its own splash, and a personal best adds a ribbon.
+  const lastLeg = completed - 1;
+  const winner = state.legs[lastLeg]?.winner;
+  const winnerId = winner === undefined || winner === null ? undefined : state.participants[winner]?.members[0]?.id;
+  const nine = lastLeg >= 0 && isNineDarter(state, lastLeg);
+  const bests =
+    lastLeg >= 0 && winnerId !== undefined && history?.has(winnerId)
+      ? legBests(state, lastLeg, winnerId, history.get(winnerId) ?? EMPTY_HISTORY)
+      : [];
+  const splash = useSplashes(completed, state.status === 'finished', celebrationsOn, nine || bests.length > 0);
   const notable = useNotable(state, notableOn);
 
   // Legs finished before this screen opened don't get a summary; undo can lower the count.
@@ -391,7 +406,9 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
     );
 
   return (
-    <div className={tablet ? styles.tablet : styles.phone}>
+    <div
+      className={`${tablet ? styles.tablet : styles.phone} ${notable.moment === 'bust' && !splash.leg && !splash.match ? celebrate.shake : ''}`}
+    >
       {header}
       {banner}
       {tablet ? (
@@ -472,7 +489,12 @@ function X01Screen({ session }: { session: GameSession<X01Replay> }) {
           onUndo={() => void undo()}
         />
       )}
-      {splash.leg && <LegShutter data={x01LegSplash(state, names, completed - 1)} onDone={splash.ackLeg} />}
+      {splash.leg &&
+        (nine ? (
+          <NineDarter data={x01NineSplash(state, names, lastLeg)} onDone={splash.ackLeg} />
+        ) : (
+          <LegShutter data={x01LegSplash(state, names, lastLeg)} bests={bests} onDone={splash.ackLeg} />
+        ))}
       {notable.moment && !splash.leg && !splash.match && (
         <Notable key={notable.key} moment={notable.moment} state={state} names={names} onDone={notable.dismiss} />
       )}

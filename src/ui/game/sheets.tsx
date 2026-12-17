@@ -252,6 +252,7 @@ export function SettingsSheet({
           checkout={game === 'x01' || game === 'checkout'}
           confirm={game === 'x01' || game === 'cricket'}
           x01={game === 'x01'}
+          notable={game === 'x01' || game === 'cricket' || game === 'killer'}
           inGame
         />
       )}
