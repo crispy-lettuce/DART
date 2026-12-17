@@ -1,15 +1,30 @@
 import type { CSSProperties } from 'react';
 import styles from './celebrate.module.css';
-import type { LegSplash, MatchSplash } from './data';
+import type { LegBest } from '../../engine';
+import type { LegSplash, MatchSplash, NineSplash } from './data';
 import { Overlay } from './Overlay';
 
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
-/** Leg won: black strips slam in from alternating sides, then LEG WON wipes across. Waits for a tap. */
-export function LegShutter({ data, onDone }: { data: LegSplash; onDone: () => void }) {
+const STAR = 'M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z';
+
+/**
+ * Leg won: black strips slam in from alternating sides, then LEG WON wipes across. A red ribbon
+ * slides in under it for each personal best set in the leg. Waits for a tap.
+ */
+export function LegShutter({
+  data,
+  bests = [],
+  onDone,
+}: {
+  data: LegSplash;
+  bests?: readonly LegBest[];
+  onDone: () => void;
+}) {
+  const pb = bests.length === 0 ? '' : `. Personal best: ${bests.map((b) => `${b.label}, ${b.value}`).join('; ')}`;
   return (
     <Overlay
-      label={`${data.title === 'SET WON' ? 'Set' : 'Leg'} won by ${data.name}`}
+      label={`${data.title === 'SET WON' ? 'Set' : 'Leg'} won by ${data.name}${pb}`}
       onDone={onDone}
       className={styles.shutter}
     >
@@ -23,6 +38,21 @@ export function LegShutter({ data, onDone }: { data: LegSplash; onDone: () => vo
         <h1 className={styles.shutterTitle}>{data.title}</h1>
         <div className={styles.shutterName}>{data.name}</div>
         <div className={styles.shutterDetail}>{data.detail}</div>
+        {bests.length > 0 && (
+          <div className={styles.ribbons}>
+            {bests.map((b, i) => (
+              <div key={b.label} className={styles.ribbon} style={delay(1350 + i * 180)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={STAR} />
+                </svg>
+                <span className={`${styles.lab} ${styles.ribbonTag}`}>Personal best</span>
+                <span className={styles.ribbonLabel}>{b.label}</span>
+                <span className={styles.ribbonValue}>{b.value}</span>
+                <span className={styles.ribbonWas}>{b.was}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <div className={`${styles.foot} ${styles.footDark}`}>
         <span className={styles.footScore}>{data.score}</span>
@@ -61,6 +91,52 @@ export function MatchLegByLeg({ data, onDone }: { data: MatchSplash; onDone: () 
       </div>
       <div className={styles.headline} style={delay(end)}>
         <h1 className={styles.headlineText}>{data.headline}</h1>
+        <span className={styles.lab}>Tap to continue</span>
+      </div>
+    </Overlay>
+  );
+}
+
+/** A nine-darter: the nine darts slam into a 3 × 3 grid, then NINE DARTER. Waits for a tap. */
+export function NineDarter({ data, onDone }: { data: NineSplash; onDone: () => void }) {
+  // One tile a dart; a typed visit has no darts, so its total takes a whole row.
+  const tiles: { text: string; dart: number; wide: boolean }[] = [];
+  let dart = 0;
+  for (const v of data.visits) {
+    if (typeof v === 'number') {
+      tiles.push({ text: String(v), dart, wide: true });
+      dart += 3;
+    } else {
+      for (const d of v) tiles.push({ text: d, dart: dart++, wide: false });
+    }
+  }
+  return (
+    <Overlay label={`Nine-darter. ${data.name} takes the leg in nine darts`} onDone={onDone} className={styles.nine}>
+      <div className={styles.nineBody}>
+        <div className={styles.nineGrid} aria-hidden="true">
+          {tiles.map((t) => (
+            <div
+              key={t.dart}
+              className={`${styles.nineTile} ${t.wide ? styles.nineWide : ''} ${t.dart + (t.wide ? 2 : 0) === 8 ? styles.nineLast : ''}`}
+              style={delay(150 + t.dart * 130)}
+            >
+              {t.text}
+            </div>
+          ))}
+        </div>
+        <div className={styles.nineText}>
+          <span className={`${styles.lab} ${styles.nineKicker}`}>{data.kicker}</span>
+          <h1 className={styles.nineTitle}>
+            NINE
+            <br />
+            DARTER<span className={styles.lightDot}>.</span>
+          </h1>
+          <div className={styles.nineName}>{data.name}</div>
+          <div className={styles.nineSub}>501 in nine darts · a perfect leg</div>
+        </div>
+      </div>
+      <div className={`${styles.foot} ${styles.footDark} ${styles.nineFoot}`}>
+        <span className={styles.footScore}>{data.score}</span>
         <span className={styles.lab}>Tap to continue</span>
       </div>
     </Overlay>

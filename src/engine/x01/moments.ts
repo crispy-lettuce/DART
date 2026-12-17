@@ -3,9 +3,9 @@ import type { X01State, X01Visit } from './game';
 
 /**
  * A notable visit, celebrated on screen straight after it is entered (docs/CELEBRATIONS.md).
- * A checkout is not one of these: the leg and match splashes cover it.
+ * A checkout is not one of these: the leg and match splashes cover it. A bust is, briefly.
  */
-export type X01Moment = 'max' | 'bull' | 'matchHigh' | 'threeMisses';
+export type X01Moment = 'max' | 'bull' | 'matchHigh' | 'threeMisses' | 'bust';
 
 /** The moment for the latest visit of the match, or null. One per visit, in this order. */
 export function latestMoment(state: X01State): X01Moment | null {
@@ -17,7 +17,8 @@ export function latestMoment(state: X01State): X01Moment | null {
 
 /** The moment for `v`, given every visit of the match before it. */
 export function visitMoment(v: X01Visit, before: readonly X01Visit[], state: X01State): X01Moment | null {
-  if (v.checkout || v.bust) return null;
+  if (v.checkout) return null;
+  if (v.bust) return 'bust';
   if (v.points === 180) return 'max';
   if (v.darts.some((d) => d.dart.segment === BULL && d.dart.multiplier === 2)) return 'bull';
   if (v.points > 0 && isMatchHigh(v, before, state.participants.length)) return 'matchHigh';

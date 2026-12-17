@@ -583,6 +583,385 @@
   }
 }
 
+/* ---- Personal bests: ribbons under the Shutter ---- */
+
+.ribbons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(100%, 760px);
+  margin-top: var(--space-3);
+}
+
+.ribbon {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.6vw, 20px);
+  padding: clamp(10px, 1.6vh, 14px) clamp(12px, 1.8vw, 20px);
+  background: var(--signal);
+  color: var(--paper);
+  animation: inL 380ms var(--d) var(--out) both;
+}
+
+.ribbon svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: currentColor;
+}
+
+.ribbonTag {
+  flex: none;
+}
+
+.ribbonLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(16px, 2vw, 24px);
+  font-weight: var(--weight-bold);
+}
+
+.ribbonValue {
+  font-size: clamp(20px, 2.7vw, 32px);
+  font-weight: var(--weight-black);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ribbonWas {
+  font-size: clamp(14px, 1.5vw, 18px);
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .ribbonTag {
+    display: none;
+  }
+}
+
+/* ---- Nine-darter: nine darts ---- */
+
+.nine {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nineBody {
+  position: absolute;
+  inset: 0 0 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: clamp(24px, 5vw, 64px);
+  padding: var(--pad);
+}
+
+.nineGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 12px);
+}
+
+.nineTile {
+  height: clamp(56px, 14vh, 120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 3px solid var(--paper);
+  font-size: clamp(28px, min(5.4vw, 8vh), 64px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.03em;
+  animation: slam 260ms var(--d) var(--bounce) both;
+}
+
+.nineWide {
+  grid-column: span 3;
+}
+
+.nineLast {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.nineText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.nineKicker {
+  color: var(--muted-dark);
+  animation: fade 300ms 1300ms both;
+}
+
+.nineTitle {
+  font-size: clamp(56px, min(10vw, 15vh), 120px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.05em;
+  line-height: 0.84;
+  animation: wipe 520ms 1400ms var(--snap) both;
+}
+
+.lightDot {
+  color: var(--signal-light);
+}
+
+.nineName {
+  font-size: clamp(36px, 5.4vw, 64px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.03em;
+  color: var(--signal-light);
+  overflow-wrap: anywhere;
+  animation: up 420ms 1800ms var(--out) both;
+}
+
+.nineSub {
+  font-size: clamp(16px, 1.9vw, 22px);
+  color: var(--muted-dark);
+  animation: fade 300ms 2000ms both;
+}
+
+.nineFoot {
+  animation-delay: 2100ms;
+}
+
+@media (max-width: 599px) {
+  .nineBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Bust: Stamp (the screen underneath shakes) ---- */
+
+.bust {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: var(--pad);
+  text-align: center;
+}
+
+.bustStamp {
+  padding: 0.04em 0.22em;
+  border: clamp(6px, 1vw, 10px) solid var(--signal);
+  background: rgb(242 240 235 / 0.88);
+  color: var(--signal);
+  font-size: clamp(88px, min(18vw, 24vh), 200px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  transform: rotate(-8deg);
+  animation: stampIn 320ms 120ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+.bustSub {
+  padding: var(--space-2) var(--space-4);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: var(--weight-bold);
+  animation: up 300ms 450ms var(--out) both;
+}
+
+/* Added to the scoreboard while the stamp is up. */
+.shake {
+  animation: shakeIt 360ms 80ms linear both;
+}
+
+/* ---- Cricket, nine marks: On the board ---- */
+
+.marksPanel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(280px, 36vw, 420px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: clamp(24px, 4vw, 40px);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: -8px 0 0 var(--signal);
+  animation: inR 380ms var(--out) both;
+}
+
+.marksKicker {
+  color: var(--signal-light);
+}
+
+.marksHits {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.marksHit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--signal-light);
+  font-weight: var(--weight-black);
+  font-size: 20px;
+  animation: slam 300ms var(--d) var(--bounce) both;
+}
+
+.marksHit span {
+  color: var(--paper);
+}
+
+.marksNine {
+  font-size: clamp(120px, min(17vw, 24vh), 200px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+  animation: slam 380ms 1250ms var(--bounce) both;
+}
+
+.marksWord {
+  font-size: clamp(40px, 4.8vw, 56px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  animation: up 380ms 1400ms var(--out) both;
+}
+
+.marksSub {
+  font-size: clamp(16px, 1.7vw, 20px);
+  line-height: 1.35;
+  color: var(--muted-dark);
+  animation: fade 300ms 1550ms both;
+}
+
+@media (max-width: 599px) {
+  .marksPanel {
+    top: auto;
+    left: 0;
+    width: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: var(--space-4);
+    box-shadow: 0 -8px 0 var(--signal);
+    animation-name: inB;
+  }
+
+  .marksKicker,
+  .marksHits,
+  .marksSub {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Killer: a new Killer ---- */
+
+.killer {
+  background: transparent;
+  color: var(--paper);
+}
+
+.flood {
+  position: absolute;
+  inset: 0;
+  background: var(--signal);
+  clip-path: circle(80% at 50% 50%);
+  animation: flood 520ms 50ms var(--out) both;
+}
+
+.killerBody {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+  padding: var(--pad);
+}
+
+.crosshair {
+  position: relative;
+  width: clamp(160px, min(32vw, 46vh), 380px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pop 460ms 300ms var(--bounce) both;
+}
+
+.crosshair svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2;
+  animation: spin 900ms 300ms var(--out) both;
+}
+
+.crossDot {
+  fill: var(--paper);
+  stroke: none;
+}
+
+.crossNum {
+  position: relative;
+  padding: 0 0.1em;
+  background: var(--signal);
+  font-size: clamp(56px, min(10vw, 14vh), 120px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.killerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.killerKicker {
+  animation: fade 300ms 600ms both;
+}
+
+.killerWord {
+  font-size: clamp(72px, min(15vw, 22vh), 180px);
+  font-weight: var(--weight-black);
+  letter-spacing: -0.05em;
+  line-height: 0.82;
+  animation: track 520ms 650ms var(--out) both;
+}
+
+.killerSub {
+  font-size: clamp(18px, 2.4vw, 28px);
+  font-weight: var(--weight-bold);
+  animation: up 380ms 1000ms var(--out) both;
+}
+
+@media (max-width: 599px) {
+  .killerBody {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    text-align: center;
+  }
+
+  .killerText {
+    align-items: center;
+  }
+}
+
 /* ---- Motion ---- */
 
 @keyframes fade {
@@ -668,6 +1047,61 @@
   }
 }
 
+@keyframes inB {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes stampIn {
+  from {
+    transform: rotate(-8deg) scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes shakeIt {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  20% {
+    transform: translate(-14px, 8px);
+  }
+
+  40% {
+    transform: translate(12px, -10px);
+  }
+
+  60% {
+    transform: translate(-8px, 6px);
+  }
+
+  80% {
+    transform: translate(6px, -3px);
+  }
+}
+
+@keyframes flood {
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(-180deg) scale(0.4);
+  }
+}
+
+@keyframes track {
+  from {
+    letter-spacing: 0.6em;
+    opacity: 0;
+  }
+}
+
 @keyframes shove {
   from {
     transform: translateY(-100%);
@@ -675,12 +1109,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .shake,
   .overlay,
   .overlay * {
     animation: none !important;
   }
 }
 
+:global(:root[data-access='on']) .shake,
 :global(:root[data-access='on']) .overlay,
 :global(:root[data-access='on']) .overlay * {
   animation: none !important;

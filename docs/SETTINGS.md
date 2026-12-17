@@ -12,8 +12,8 @@
 | Scoring | Auto submit | Off | Submit after the third dart |
 | Scoring | Confirm game shot | On | Ask before a finishing dart ends a leg |
 | Scoring | Vibrate | On | On bust and game shot (Android) |
-| Scoring | Leg and match celebrations | On | A full-screen splash when a leg, set or the match is won; tap to carry on (docs/CELEBRATIONS.md) |
-| Scoring | Notable shots | On | X01: a short moment after a 180, a bullseye, three misses or a new match high; closes by itself (docs/CELEBRATIONS.md) |
+| Scoring | Leg and match celebrations | On | A full-screen splash when a leg, set or the match is won, with any personal best, and its own for a nine-darter; tap to carry on (docs/CELEBRATIONS.md) |
+| Scoring | Notable shots | On | A short moment that closes by itself. X01: a 180, a bullseye, three misses, a bust or a new match high. Cricket: nine marks. Killer: a new Killer (docs/CELEBRATIONS.md) |
 | Sound | Score caller | Off | X01: calls each visit ("One hundred and eighty!", "No score." for nothing or a bust) and "Game shot!" / "Game shot, and the match!" |
 | Sound | "You require" call | On | With the caller: "Alex, you require thirty-two." when the next player is on a finish they can take out in one visit |
 | Sound | Voice | British English | Any of the phone's voices; *Test the caller* plays a sample |

@@ -71,12 +71,15 @@ export function GameToggles({
   checkout = true,
   confirm = true,
   x01 = true,
+  notable = true,
   inGame = false,
 }: {
   checkout?: boolean;
   confirm?: boolean;
   /** Show the X01-only settings (the average on the cards; in a game, the score caller). */
   x01?: boolean;
+  /** Show the Notable shots switch (X01, Cricket and Killer). */
+  notable?: boolean;
   /** In the scoreboard's drawer: the caller and accessibility mode are here too (spec). */
   inGame?: boolean;
 }) {
@@ -133,15 +136,15 @@ export function GameToggles({
       {confirm && (
         <Toggle
           label="Leg and match celebrations"
-          hint="An animation when a leg or the match is won. Tap to carry on."
+          hint="An animation when a leg or the match is won, with any personal best. Tap to carry on."
           checked={celebrations}
           onChange={setCelebrations}
         />
       )}
-      {x01 && (
+      {notable && (
         <Toggle
           label="Notable shots"
-          hint="X01: a moment on screen after a 180, a bullseye, three misses or a new match high."
+          hint="X01: 180s, bullseyes, three misses, busts and match highs. Cricket: nine marks. Killer: a new Killer."
           checked={notableShots}
           onChange={setNotableShots}
         />

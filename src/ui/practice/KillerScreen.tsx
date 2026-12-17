@@ -6,7 +6,16 @@ import { useSetting } from '../../data/hooks';
 import { VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
-import { type Dart, type KillerDart, type KillerReplay, describeKiller, hintsKiller } from '../../engine';
+import {
+  type Dart,
+  type KillerDart,
+  type KillerReplay,
+  describeKiller,
+  hintsKiller,
+  latestKillerMoment,
+} from '../../engine';
+import { NewKiller } from '../celebrate/Moments';
+import { useLatest } from '../celebrate/useCelebrations';
 import { BoardPad } from '../board/BoardPad';
 import { IconBoard, IconClose, IconGrid, IconSettings, IconStats } from '../components/Icons';
 import { MESSAGES } from '../game/errors';
@@ -44,6 +53,7 @@ export function KillerScreen({ session }: { session: GameSession<KillerReplay> }
   const [style, setStyle, styleLoaded] = useSetting('practice.dartStyle');
   const [autoSubmit] = useSetting('autoSubmit');
   const [vibrateOn] = useSetting('vibrate');
+  const [notableOn] = useSetting('notableShots');
   const tablet = useMediaQuery(TABLET_QUERY);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [message, setMessage] = useState('');
@@ -52,6 +62,8 @@ export function KillerScreen({ session }: { session: GameSession<KillerReplay> }
   const state = loaded.replay.state;
   const playing = state.status === 'playing';
   useWakeLock(playing);
+  // A player who becomes a Killer gets a moment once their visit is entered.
+  const newKiller = useLatest(state.visits.length, notableOn, () => latestKillerMoment(state));
 
   useEffect(() => {
     if (!message) return;
@@ -284,6 +296,14 @@ export function KillerScreen({ session }: { session: GameSession<KillerReplay> }
         <div className={gameStyles.toast} role="status">
           {message}
         </div>
+      )}
+      {newKiller.value && playing && (
+        <NewKiller
+          key={newKiller.key}
+          moment={newKiller.value}
+          name={names[newKiller.value.participant] ?? ''}
+          onDone={newKiller.dismiss}
+        />
       )}
       {state.status === 'awaitingStarter' && (
         <StarterSheet

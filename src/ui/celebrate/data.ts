@@ -78,6 +78,26 @@ export function x01LegSplash(state: X01State, names: readonly string[], legIndex
   return legSplash(state, names, legIndex, String(state.settings.startScore), detail);
 }
 
+/** The nine-darter splash: the winner's three visits, each as its darts or (typed) its total. */
+export interface NineSplash {
+  kicker: string;
+  name: string;
+  score: string;
+  visits: (readonly string[] | number)[];
+}
+
+export function x01NineSplash(state: X01State, names: readonly string[], legIndex: number): NineSplash {
+  const base = x01LegSplash(state, names, legIndex);
+  const leg = state.legs[legIndex];
+  const visits = (leg?.visits ?? [])
+    .filter((v) => v.participant === leg?.winner)
+    .map((v) => {
+      const darts = v.darts.filter((d) => !d.auto);
+      return darts.length === 3 ? darts.map((d) => label(d.dart)) : v.points;
+    });
+  return { kicker: base.kicker, name: base.name, score: base.score, visits };
+}
+
 export function cricketLegSplash(state: CricketState, names: readonly string[], legIndex: number): LegSplash {
   const leg = state.legs[legIndex];
   const darts = leg ? leg.visits.filter((v) => v.participant === leg.winner).reduce((n, v) => n + v.dartsThrown, 0) : 0;
