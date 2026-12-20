@@ -79,7 +79,7 @@ test.describe('stats dashboard', () => {
 
     // The same figures as a table, one row per match.
     await page.getByRole('button', { name: 'Show as table' }).click();
-    await expect(page.getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 matches
+    await expect(page.getByRole('region', { name: 'Trend' }).getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 matches
     await page.getByRole('button', { name: 'Hide table' }).click();
 
     // Head to head links to the comparison.
@@ -137,8 +137,15 @@ test.describe('stats dashboard: more than one player', () => {
     await page.goto('./#/stats');
     // One player: the readout is a single line and there is no key.
     await expect(page.getByRole('list', { name: 'Players on the chart' })).toHaveCount(0);
+    // Hit rate by double: Alex hit D5 with their one dart (100%).
+    const rates = page.getByRole('region', { name: 'Hit rate by number' });
+    await expect(rates).toContainText('D5');
+    await expect(rates).toContainText('100%');
     await tick(page, 'Sam');
     await expect(page).toHaveURL(/c=/);
+    // Side by side: Sam missed D5 with every dart (0%).
+    await expect(rates.getByTestId('number-rate')).toHaveCount(2);
+    await expect(rates).toContainText('0%');
 
     const key = page.getByRole('list', { name: 'Players on the chart' });
     await expect(key).toContainText('Alex');
@@ -146,10 +153,10 @@ test.describe('stats dashboard: more than one player', () => {
     // Each player has their own readout line, and the figures sit side by side in the table.
     await expect(page.getByTestId('chart-readout').getByRole('listitem')).toHaveCount(2);
     await page.getByRole('button', { name: 'Show as table' }).click();
-    const header = page.getByRole('table').getByRole('row').first();
+    const header = page.getByRole('region', { name: 'Trend' }).getByRole('table').getByRole('row').first();
     await expect(header).toContainText('Alex');
     await expect(header).toContainText('Sam');
-    await expect(page.getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 shared matches
+    await expect(page.getByRole('region', { name: 'Trend' }).getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 shared matches
 
     await untick(page, 'Sam');
     await expect(page.getByRole('list', { name: 'Players on the chart' })).toHaveCount(0);

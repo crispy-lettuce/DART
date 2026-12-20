@@ -1,9 +1,12 @@
 import { isLowerBetter } from './compare';
+import type { PracticeState } from './practice/game';
+import { practiceStats } from './practice/stats';
 import type { FinishRule } from './x01/rules';
 import {
   type GameKey,
   type HeadToHead,
   type ProfileGame,
+  type ProfileState,
   type ProfileStat,
   type StatFormat,
   GAME_ORDER,
@@ -140,6 +143,70 @@ export function dashboard(
     rows,
     headToHead: buildProfile(playerId, inWindow).headToHead,
   };
+}
+
+// ---- Hit rate by number -------------------------------------------------------------
+
+/** Practice games where each number (or double) is aimed at in turn, so a rate per number means something. */
+export const NUMBER_GAMES: readonly GameKey[] = ['doubles', 'bobs27', 'singles', 'atc', 'shanghai'];
+
+export interface NumberRate {
+  /** 1 to 20, or 25 for the bull. */
+  readonly aim: number;
+  readonly darts: number;
+  readonly hits: number;
+  /** Hits ÷ darts × 100. */
+  readonly rate: number;
+}
+
+export interface NumberBreakdown {
+  /** In board order, the bull last; only numbers that were aimed at in the period. */
+  readonly rows: readonly NumberRate[];
+  /** The rate for each number in the period before; a number missing there is not in this map. */
+  readonly previous: ReadonlyMap<number, number>;
+}
+
+/**
+ * How often a player hit each number (each double, in Doubles training and Bob's 27) over the
+ * matches of one practice game in the period, added up from every dart, never averaged from
+ * matches. Empty for games that do not aim at numbers one by one. Shows how a weak double
+ * (D16, say) moves from month to month when `prev` is given.
+ */
+export function hitsByNumber(
+  playerId: string,
+  games: readonly ProfileGame[],
+  game: GameKey,
+  win: Window,
+  prev: Window | null,
+): NumberBreakdown {
+  if (!NUMBER_GAMES.includes(game)) return { rows: [], previous: new Map() };
+  const isNumbers = (st: ProfileState): st is PracticeState => NUMBER_GAMES.includes(gameKey(st));
+  const mine = games.filter((g) => g.state.status === 'finished' && gameKey(g.state) === game);
+  const add = (w: Window): Map<number, { darts: number; hits: number }> => {
+    const totals = new Map<number, { darts: number; hits: number }>();
+    for (const g of mine) {
+      if (!within(w, g.endedAt) || !isNumbers(g.state)) continue;
+      const index = g.state.participants.findIndex((p) => p.members.some((m) => m.id === playerId));
+      if (index < 0) continue;
+      const per = practiceStats(g.state)[index]?.perTarget ?? [];
+      for (const t of per) {
+        const row = totals.get(t.aim) ?? { darts: 0, hits: 0 };
+        row.darts += t.darts;
+        row.hits += t.hits;
+        totals.set(t.aim, row);
+      }
+    }
+    return totals;
+  };
+  const rate = (t: { darts: number; hits: number }) => (t.hits / t.darts) * 100;
+  const now = add(win);
+  const before = prev ? add(prev) : new Map<number, { darts: number; hits: number }>();
+  const rows = [...now.entries()]
+    .filter(([, t]) => t.darts > 0)
+    .sort(([a], [b]) => (a === 25 ? 26 : a) - (b === 25 ? 26 : b))
+    .map(([aim, t]) => ({ aim, darts: t.darts, hits: t.hits, rate: rate(t) }));
+  const previous = new Map([...before.entries()].filter(([, t]) => t.darts > 0).map(([aim, t]) => [aim, rate(t)]));
+  return { rows, previous };
 }
 
 // ---- Records ---------------------------------------------------------------------

@@ -497,3 +497,15 @@
     letter-spacing: 0;
   }
 }
+
+.rateBar {
+  display: block;
+  height: 6px;
+  margin-bottom: var(--space-1);
+  background: var(--color-rule-soft);
+}
+
+.rateBar > span {
+  display: block;
+  height: 100%;
+}

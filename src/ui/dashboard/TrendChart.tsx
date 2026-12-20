@@ -24,7 +24,7 @@ const SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 type Shape = (typeof SHAPES)[number];
 const shapeOf = (i: number): Shape => SHAPES[i % SHAPES.length] ?? 'circle';
 /** The first player keeps the ink colour; the others take the series colours (see tokens.css). */
-const colourOf = (i: number) => (i === 0 ? 'var(--color-fg)' : `var(--series-${Math.min(i + 1, 4)})`);
+export const colourOf = (i: number) => (i === 0 ? 'var(--color-fg)' : `var(--series-${Math.min(i + 1, 4)})`);
 
 /** A dot, square, triangle or diamond: each player has their own shape as well as their own colour. */
 function Marker({
@@ -56,7 +56,7 @@ function Marker({
   return <circle cx={x} cy={y} r={r} className={className} style={style} />;
 }
 
-function KeyMarker({ index }: { index: number }) {
+export function KeyMarker({ index }: { index: number }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className={styles.keyMarker}>
       <Marker

@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useProfiles } from '../../data/hooks';
-import { type DashFilters, type DashRow, type GameKey, GAME_LABELS, dashboard } from '../../engine';
+import { type DashFilters, type DashRow, type GameKey, GAME_LABELS, dashboard, hitsByNumber } from '../../engine';
 import type { FinishRule } from '../../engine';
 import { Header } from '../components/Header';
 import { AlsoShow } from '../dashboard/AlsoShow';
+import { NumberRates } from '../dashboard/NumberRates';
 import { type ChartSeries, Sparkline, TrendChart } from '../dashboard/TrendChart';
 import { PeriodControls, usePeriod, windowLabel } from '../dashboard/period';
 import { GameOptions } from '../dashboard/GameOptions';
@@ -142,6 +143,15 @@ export function DashboardScreen() {
         }),
       ]
     : [];
+
+  const numberPlayers = [
+    { id: playerId, games },
+    ...others.map((id, i) => ({ id, games: profiles?.[i + 1]?.entries.map((e) => e.game) ?? [] })),
+  ].map((p, i) => ({
+    id: p.id,
+    name: i === 0 ? (players.find((x) => x.id === playerId)?.name ?? '?') : (alongside[i - 1]?.name ?? '?'),
+    numbers: hitsByNumber(p.id, p.games, game, win, prev),
+  }));
 
   const o = d.record;
   const total = o.wins + o.losses + o.draws;
@@ -328,6 +338,24 @@ export function DashboardScreen() {
                   ▲ ▼ compare with {windowLabel(period, prev)}.
                 </p>
               )}
+            </section>
+          )}
+
+          {numberPlayers.some((p) => p.numbers.rows.length > 0) && (
+            <section className={ui.section} aria-label="Hit rate by number">
+              <h2 className={ui.label}>
+                Hit rate by {game === 'doubles' || game === 'bobs27' ? 'double' : 'number'} · {periodText}
+              </h2>
+              <NumberRates
+                game={game}
+                players={numberPlayers}
+                caption={`Hit rate by ${game === 'doubles' || game === 'bobs27' ? 'double' : 'number'}`}
+              />
+              {prev && numberPlayers.length === 1 && numberPlayers[0]?.numbers.previous.size ? (
+                <p className={ui.muted} style={{ margin: 0 }}>
+                  ▲ ▼ compare with {windowLabel(period, prev)}, in percentage points.
+                </p>
+              ) : null}
             </section>
           )}
 

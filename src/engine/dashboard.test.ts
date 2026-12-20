@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { type ProfileGame, type ProfileState } from './profile';
-import { ALL_TIME, type Window, dashboard, personalRecords, recordLines } from './dashboard';
+import { parseDart } from './core/dart';
+import type { GameEvent } from './core/events';
+import { ALL_TIME, type Window, dashboard, hitsByNumber, personalRecords, recordLines } from './dashboard';
+import { replayPractice } from './practice/game';
+import type { PracticeSettings } from './practice/rules';
 import { Script, players } from './test-utils';
 
 const names = { A: 'Alex', B: 'Sam' };
@@ -139,5 +143,46 @@ describe('personal records', () => {
     s.darts('T20 T20 T20 / M M M / T20 T20 T20 / M M M / T20 T19 D12 /');
     const nine = personalRecords('A', [game('nine', s.state(), day(6, 2))]).find((x) => x.label === '9-darter');
     expect(nine).toMatchObject({ value: 9, gameId: 'nine', format: 'darts' });
+  });
+});
+
+describe('hit rate by number', () => {
+  /** Doubles training on D5 then D6, one player (A), from a line of darts. */
+  const doubles = (text: string): ProfileState => {
+    const settings = { targets: [5, 6], order: 'ascending', firstStarter: { kind: 'chosen', index: 0 } } as const;
+    const events: Record<string, unknown>[] = [{ kind: 'start', seq: 1, settings, participants: players('A') }];
+    text
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((t, i) =>
+        events.push(t === '/' ? { kind: 'submit', seq: i + 2 } : { kind: 'dart', seq: i + 2, dart: parseDart(t) }),
+      );
+    return replayPractice('doubles', events as unknown as GameEvent<PracticeSettings>[]).state;
+  };
+  const games = [
+    game('may', doubles('M D5 D6 /'), day(5, 20)), // D5 1 of 2, D6 1 of 1
+    game('jun', doubles('M M M / D5 D6 /'), day(6, 10)), // D5 1 of 4, D6 1 of 1
+  ];
+
+  test("[DB11] each double's rate is added up from every dart, not averaged from matches", () => {
+    const all = hitsByNumber('A', games, 'doubles', ALL_TIME, null);
+    // D5: 2 hits from 6 darts (33%, not the 37.5% an average of 50% and 25% would give).
+    expect(all.rows).toEqual([
+      { aim: 5, darts: 6, hits: 2, rate: (2 / 6) * 100 },
+      { aim: 6, darts: 2, hits: 2, rate: 100 },
+    ]);
+  });
+
+  test('[DB12] a period shows its own figures and the period before, for watching a double move', () => {
+    const d = hitsByNumber('A', games, 'doubles', june, may);
+    expect(d.rows[0]).toMatchObject({ aim: 5, darts: 4, hits: 1, rate: 25 });
+    expect(d.previous.get(5)).toBe(50);
+    expect(d.previous.get(6)).toBe(100);
+  });
+
+  test('[DB13] other games, other players and unfinished numbers give nothing', () => {
+    expect(hitsByNumber('A', games, 'x01', ALL_TIME, null).rows).toEqual([]);
+    expect(hitsByNumber('B', games, 'doubles', ALL_TIME, null).rows).toEqual([]);
+    expect(hitsByNumber('A', games, 'doubles', { from: 0, to: 1 }, null).rows).toEqual([]);
   });
 });
