@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { useProfile } from '../../data/hooks';
-import { type DashFilters, type DashRow, type GameKey, GAME_LABELS, dashboard } from '../../engine';
+import { useProfiles } from '../../data/hooks';
+import { type DashFilters, type DashRow, type GameKey, GAME_LABELS, dashboard, hitsByNumber } from '../../engine';
 import type { FinishRule } from '../../engine';
 import { Header } from '../components/Header';
-import { Sparkline, TrendChart } from '../dashboard/TrendChart';
+import { AlsoShow } from '../dashboard/AlsoShow';
+import { NumberRates } from '../dashboard/NumberRates';
+import { type ChartSeries, Sparkline, TrendChart } from '../dashboard/TrendChart';
 import { PeriodControls, usePeriod, windowLabel } from '../dashboard/period';
 import { GameOptions } from '../dashboard/GameOptions';
 import { StatsNav } from '../dashboard/StatsNav';
@@ -50,10 +52,14 @@ function Eye({ on }: { on: boolean }) {
   );
 }
 
+/** How many other players can be drawn on the chart beside the first. */
+const MAX_OTHERS = 3;
+
 /** The Stats tab: a player's statistics for one kind of game, over time, with filters and a chart. */
 export function DashboardScreen() {
-  const { params, update, players, playerId, loading } = useStatsPlayer();
-  const data = useProfile(playerId);
+  const { params, update, players, playerId, others, setOthers, loading } = useStatsPlayer(MAX_OTHERS);
+  const profiles = useProfiles([playerId, ...others]);
+  const data = profiles?.[0] ?? null;
   const { now, period, offset, win, prev, label: periodText } = usePeriod(params);
 
   const games = useMemo(() => data?.entries.map((e) => e.game) ?? [], [data]);
@@ -76,6 +82,25 @@ export function DashboardScreen() {
   );
   const filters: DashFilters = { game, startScore, finishRule };
 
+  // The people shown alongside, worked out the same way with the same filters and period.
+  const othersKey = others.join('|');
+  const alongside = useMemo(
+    () =>
+      others.map((id, i) => ({
+        id,
+        name: profiles?.[i + 1]?.player.name ?? '?',
+        d: dashboard(
+          id,
+          profiles?.[i + 1]?.entries.map((e) => e.game) ?? [],
+          { game, startScore, finishRule },
+          win,
+          prev,
+        ),
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `others` is covered by its key
+    [othersKey, profiles, game, startScore, finishRule, win, prev],
+  );
+
   const rows = d.rows;
   const selected =
     rows.find((r) => r.id === params.get('s') && r.points.length > 0) ?? rows.find((r) => r.points.length > 0);
@@ -97,6 +122,36 @@ export function DashboardScreen() {
       </>
     );
   }
+
+  const fmt = (n: number) => (selected ? formatStat({ value: n, format: selected.format }) : String(n));
+  const chartSeries: ChartSeries[] = selected
+    ? [
+        {
+          id: playerId,
+          name: players.find((p) => p.id === playerId)?.name ?? '?',
+          points: selected.points,
+          figure: selected.value === null ? null : fmt(selected.value),
+        },
+        ...alongside.map(({ id, name, d: other }) => {
+          const row = other.rows.find((r) => r.id === selected.id);
+          return {
+            id,
+            name,
+            points: row?.points ?? [],
+            figure: row?.value === undefined || row.value === null ? null : fmt(row.value),
+          };
+        }),
+      ]
+    : [];
+
+  const numberPlayers = [
+    { id: playerId, games },
+    ...others.map((id, i) => ({ id, games: profiles?.[i + 1]?.entries.map((e) => e.game) ?? [] })),
+  ].map((p, i) => ({
+    id: p.id,
+    name: i === 0 ? (players.find((x) => x.id === playerId)?.name ?? '?') : (alongside[i - 1]?.name ?? '?'),
+    numbers: hitsByNumber(p.id, p.games, game, win, prev),
+  }));
 
   const o = d.record;
   const total = o.wins + o.losses + o.draws;
@@ -172,6 +227,14 @@ export function DashboardScreen() {
             </label>
           </div>
         )}
+        <AlsoShow
+          players={players}
+          primary={playerId}
+          chosen={others}
+          max={MAX_OTHERS}
+          onChange={setOthers}
+          legend="Also show on the chart"
+        />
         <PeriodControls
           params={params}
           update={update}
@@ -226,10 +289,10 @@ export function DashboardScreen() {
             <section className={ui.section} aria-label="Trend">
               <h2 className={ui.label}>{selected.label}</h2>
               <TrendChart
-                points={selected.points}
+                series={chartSeries}
                 label={selected.label}
                 kind={selected.format}
-                format={(n) => formatStat({ value: n, format: selected.format })}
+                format={fmt}
                 previous={selected.previous}
               />
             </section>
@@ -275,6 +338,24 @@ export function DashboardScreen() {
                   ▲ ▼ compare with {windowLabel(period, prev)}.
                 </p>
               )}
+            </section>
+          )}
+
+          {numberPlayers.some((p) => p.numbers.rows.length > 0) && (
+            <section className={ui.section} aria-label="Hit rate by number">
+              <h2 className={ui.label}>
+                Hit rate by {game === 'doubles' || game === 'bobs27' ? 'double' : 'number'} · {periodText}
+              </h2>
+              <NumberRates
+                game={game}
+                players={numberPlayers}
+                caption={`Hit rate by ${game === 'doubles' || game === 'bobs27' ? 'double' : 'number'}`}
+              />
+              {prev && numberPlayers.length === 1 && numberPlayers[0]?.numbers.previous.size ? (
+                <p className={ui.muted} style={{ margin: 0 }}>
+                  ▲ ▼ compare with {windowLabel(period, prev)}, in percentage points.
+                </p>
+              ) : null}
             </section>
           )}
 

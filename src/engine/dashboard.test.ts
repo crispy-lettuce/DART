@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { type ProfileGame, type ProfileState } from './profile';
-import { ALL_TIME, type Window, dashboard, personalRecords } from './dashboard';
+import { parseDart } from './core/dart';
+import type { GameEvent } from './core/events';
+import { ALL_TIME, type Window, dashboard, hitsByNumber, personalRecords, recordLines } from './dashboard';
+import { replayPractice } from './practice/game';
+import type { PracticeSettings } from './practice/rules';
 import { Script, players } from './test-utils';
 
 const names = { A: 'Alex', B: 'Sam' };
@@ -85,10 +89,100 @@ describe('personal records', () => {
     expect(personalRecords('B', [])).toEqual([]);
   });
 
+  test('[DB9] records for several players share a line, in order, with the best marked', () => {
+    // A won every leg, so B has no figure for the leg records: their cells are empty, not missing.
+    const withB = [...games, game('b-leg', leg(6), day(8, 1))];
+    const lines = recordLines([
+      { id: 'A', games: withB },
+      { id: 'B', games: withB },
+    ]);
+    const best = lines.find((l) => l.label === 'Best leg');
+    expect(best?.cells[0]).toMatchObject({ value: 3, gameId: 'fast' });
+    expect(best?.cells[1]).toBeNull();
+    expect(best?.best).toBeNull(); // only one has a figure
+    // A line appears if any player has it, and the lines keep the usual order.
+    const onlyB = recordLines([
+      { id: 'B', games: [] },
+      { id: 'A', games: games },
+    ]);
+    const avg = onlyB.find((l) => l.label === 'Highest match average');
+    expect(avg?.cells[0]).toBeNull();
+    expect(avg?.cells[1]).toMatchObject({ value: 101 });
+    expect(onlyB.map((l) => l.label).slice(0, 2)).toEqual(['Highest match average', 'Best leg']);
+  });
+
+  test('[DB10] the better record is marked: higher for scores, lower for darts, nobody on a tie', () => {
+    const s = (id: string, who: string, other: string, darts: 3 | 4 | 6) => {
+      const sc = new Script({ participants: players(who, other), startScore: 101 });
+      if (darts === 3) sc.darts('T20 T11 D4 /');
+      else if (darts === 4) sc.darts('T20 S1 M / M M M / D20 /');
+      else sc.darts('T20 M M / M M M / S1 S20 D10 /');
+      return game(id, sc.state(), day(6, 1));
+    };
+    // Alex (A) wins in 3 darts; Sam (B) wins in 6 darts in another match, as the first thrower.
+    const a = s('a', 'A', 'B', 3);
+    const b = s('b', 'B', 'A', 6);
+    const lines = recordLines([
+      { id: 'A', games: [a, b] },
+      { id: 'B', games: [a, b] },
+    ]);
+    const leg3 = lines.find((l) => l.label === 'Best leg');
+    expect(leg3?.cells.map((c) => c?.value)).toEqual([3, 6]);
+    expect(leg3?.best).toBe(0); // fewer darts is better
+    const avg = lines.find((l) => l.label === 'Highest match average');
+    expect(avg?.best).toBe(0); // higher is better
+    const same = recordLines([
+      { id: 'A', games: [a] },
+      { id: 'A', games: [a] },
+    ]);
+    expect(same.every((l) => l.best === null)).toBe(true);
+  });
+
   test('[DB8] a 501 leg won in nine darts is a 9-darter', () => {
     const s = new Script({ participants: players('A', 'B'), startScore: 501 });
     s.darts('T20 T20 T20 / M M M / T20 T20 T20 / M M M / T20 T19 D12 /');
     const nine = personalRecords('A', [game('nine', s.state(), day(6, 2))]).find((x) => x.label === '9-darter');
     expect(nine).toMatchObject({ value: 9, gameId: 'nine', format: 'darts' });
+  });
+});
+
+describe('hit rate by number', () => {
+  /** Doubles training on D5 then D6, one player (A), from a line of darts. */
+  const doubles = (text: string): ProfileState => {
+    const settings = { targets: [5, 6], order: 'ascending', firstStarter: { kind: 'chosen', index: 0 } } as const;
+    const events: Record<string, unknown>[] = [{ kind: 'start', seq: 1, settings, participants: players('A') }];
+    text
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((t, i) =>
+        events.push(t === '/' ? { kind: 'submit', seq: i + 2 } : { kind: 'dart', seq: i + 2, dart: parseDart(t) }),
+      );
+    return replayPractice('doubles', events as unknown as GameEvent<PracticeSettings>[]).state;
+  };
+  const games = [
+    game('may', doubles('M D5 D6 /'), day(5, 20)), // D5 1 of 2, D6 1 of 1
+    game('jun', doubles('M M M / D5 D6 /'), day(6, 10)), // D5 1 of 4, D6 1 of 1
+  ];
+
+  test("[DB11] each double's rate is added up from every dart, not averaged from matches", () => {
+    const all = hitsByNumber('A', games, 'doubles', ALL_TIME, null);
+    // D5: 2 hits from 6 darts (33%, not the 37.5% an average of 50% and 25% would give).
+    expect(all.rows).toEqual([
+      { aim: 5, darts: 6, hits: 2, rate: (2 / 6) * 100 },
+      { aim: 6, darts: 2, hits: 2, rate: 100 },
+    ]);
+  });
+
+  test('[DB12] a period shows its own figures and the period before, for watching a double move', () => {
+    const d = hitsByNumber('A', games, 'doubles', june, may);
+    expect(d.rows[0]).toMatchObject({ aim: 5, darts: 4, hits: 1, rate: 25 });
+    expect(d.previous.get(5)).toBe(50);
+    expect(d.previous.get(6)).toBe(100);
+  });
+
+  test('[DB13] other games, other players and unfinished numbers give nothing', () => {
+    expect(hitsByNumber('A', games, 'x01', ALL_TIME, null).rows).toEqual([]);
+    expect(hitsByNumber('B', games, 'doubles', ALL_TIME, null).rows).toEqual([]);
+    expect(hitsByNumber('A', games, 'doubles', { from: 0, to: 1 }, null).rows).toEqual([]);
   });
 });

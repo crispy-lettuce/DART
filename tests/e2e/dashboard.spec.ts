@@ -79,7 +79,7 @@ test.describe('stats dashboard', () => {
 
     // The same figures as a table, one row per match.
     await page.getByRole('button', { name: 'Show as table' }).click();
-    await expect(page.getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 matches
+    await expect(page.getByRole('region', { name: 'Trend' }).getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 matches
     await page.getByRole('button', { name: 'Hide table' }).click();
 
     // Head to head links to the comparison.
@@ -91,6 +91,9 @@ test.describe('stats dashboard', () => {
     await expect(page.getByRole('region', { name: 'Doubles training' })).toContainText('Fewest darts to finish');
     await page.getByRole('region', { name: 'Doubles training' }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: /Alex/ }).first()).toBeVisible();
+    // The match report gives hits, darts and the percentage for each double (Alex hit D5 with their one dart).
+    await expect(page.getByRole('row', { name: /^D5/ })).toContainText('1/1 · 100%');
+    await expect(page.getByRole('row', { name: /^D5/ })).toContainText('0/3 · 0%');
   });
 
   test('periods: all time, a custom range with nothing in it, and another player', async ({ page }) => {
@@ -114,5 +117,68 @@ test.describe('stats dashboard', () => {
     );
     await page.getByRole('combobox', { name: 'Player' }).selectOption({ label: 'Sam' });
     await expect(page.getByTestId('record')).toContainText('Lost 1');
+  });
+});
+
+// The ticks change the address, so the box settles a moment after the click: click, then wait for it.
+async function tick(page: Page, name: string) {
+  await page.getByRole('checkbox', { name }).click();
+  await expect(page.getByRole('checkbox', { name })).toBeChecked();
+}
+async function untick(page: Page, name: string) {
+  await page.getByRole('checkbox', { name }).click();
+  await expect(page.getByRole('checkbox', { name })).not.toBeChecked();
+}
+
+test.describe('stats dashboard: more than one player', () => {
+  test('other players can be drawn on the chart, each with a key, and shown in the table', async ({ page }) => {
+    await savePlayer(page, 'Alex');
+    await savePlayer(page, 'Sam');
+    await playAlexVsSam(page);
+    await playAlexVsSam(page, true);
+
+    await page.goto('./#/stats');
+    // One player: the readout is a single line and there is no key.
+    await expect(page.getByRole('list', { name: 'Players on the chart' })).toHaveCount(0);
+    // Hit rate by double: Alex hit D5 with their one dart (100%).
+    const rates = page.getByRole('region', { name: 'Hit rate by number' });
+    await expect(rates).toContainText('D5');
+    await expect(rates).toContainText('100%');
+    await tick(page, 'Sam');
+    await expect(page).toHaveURL(/c=/);
+    // Side by side: Sam missed D5 with every dart (0%).
+    await expect(rates.getByTestId('number-rate')).toHaveCount(2);
+    await expect(rates).toContainText('0%');
+
+    const key = page.getByRole('list', { name: 'Players on the chart' });
+    await expect(key).toContainText('Alex');
+    await expect(key).toContainText('Sam');
+    // Each player has their own readout line, and the figures sit side by side in the table.
+    await expect(page.getByTestId('chart-readout').getByRole('listitem')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Show as table' }).click();
+    const header = page.getByRole('region', { name: 'Trend' }).getByRole('table').getByRole('row').first();
+    await expect(header).toContainText('Alex');
+    await expect(header).toContainText('Sam');
+    await expect(page.getByRole('region', { name: 'Trend' }).getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 shared matches
+
+    await untick(page, 'Sam');
+    await expect(page.getByRole('list', { name: 'Players on the chart' })).toHaveCount(0);
+  });
+
+  test('records can be shown for two more players beside the first, the best marked', async ({ page }) => {
+    await savePlayer(page, 'Alex');
+    await savePlayer(page, 'Sam');
+    await playAlexVsSam(page);
+
+    await page.goto('./#/stats/records');
+    await expect(page.getByTestId('record-line')).toHaveCount(0);
+    await tick(page, 'Sam');
+    const line = page.getByRole('region', { name: 'Doubles training' }).getByTestId('record-line').first();
+    await expect(line).toContainText('Alex');
+    await expect(line).toContainText('Sam');
+    // Sam missed every dart, so has no finish yet; Alex's is the only figure and so no "best" is claimed.
+    await expect(line).toContainText('none yet');
+    await untick(page, 'Sam');
+    await expect(page.getByTestId('record-line')).toHaveCount(0);
   });
 });

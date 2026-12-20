@@ -37,6 +37,24 @@ export interface X01Stats {
   readonly highestCheckout: number | null;
   readonly tonPlusCheckouts: number;
   readonly bands: Readonly<Record<ScoreBand, number>>;
+  /** Visits that went bust. */
+  readonly busts: number;
+  /** Darts thrown at a finishing double (or treble) that did not finish the leg. */
+  readonly missedDoubles: number;
+  /** Darts entered one by one (not keypad totals, not misses Submit added). */
+  readonly dartsEntered: number;
+  /** Of those, the darts that missed the board altogether (no number hit at all). */
+  readonly missedDarts: number;
+  /**
+   * Visits made from more than 180 left, where a score is all that matters (no finishing
+   * or bust to think about). The next four count within them.
+   */
+  readonly openVisits: number;
+  readonly open60: number;
+  readonly open80: number;
+  readonly open100: number;
+  /** Under 40, a bust or a miss included. */
+  readonly weakVisits: number;
   /**
    * Leg results. For a member of a team of two or more these are null: legs are won
    * by the team, so leg stats are kept for the team only.
@@ -95,6 +113,15 @@ function summarise(
   let highestScore: number | null = null;
   let highestCheckout: number | null = null;
   let tonPlusCheckouts = 0;
+  let busts = 0;
+  let missedDoubles = 0;
+  let dartsEntered = 0;
+  let missedDarts = 0;
+  let openVisits = 0;
+  let open60 = 0;
+  let open80 = 0;
+  let open100 = 0;
+  let weakVisits = 0;
   let f9Points = 0;
   let f9Darts = 0;
   const wonLegDarts: number[] = [];
@@ -114,6 +141,22 @@ function summarise(
       highestScore = Math.max(highestScore ?? 0, v.points);
       const band = v.bust ? null : scoreBand(v.points);
       if (band) bands[band]++;
+      if (v.bust) busts++;
+      missedDoubles += Math.max(0, v.attempts - (v.checkout ? 1 : 0));
+      if (v.entry === 'darts') {
+        for (const d of v.darts) {
+          if (d.auto) continue;
+          dartsEntered++;
+          if (d.dart.multiplier === 0) missedDarts++;
+        }
+      }
+      if (v.startScore > 180) {
+        openVisits++;
+        if (v.points >= 60) open60++;
+        if (v.points >= 80) open80++;
+        if (v.points >= 100) open100++;
+        if (v.points < 40) weakVisits++;
+      }
       if (v.checkout) {
         checkouts++;
         highestCheckout = Math.max(highestCheckout ?? 0, v.startScore);
@@ -138,6 +181,15 @@ function summarise(
     highestCheckout,
     tonPlusCheckouts,
     bands,
+    busts,
+    missedDoubles,
+    dartsEntered,
+    missedDarts,
+    openVisits,
+    open60,
+    open80,
+    open100,
+    weakVisits,
     legsWon: legInfo ? wonLegDarts.length : null,
     setsWon: legInfo ? legInfo.setsWon : null,
     dartsPerLeg: legInfo && wonLegDarts.length > 0 ? wonLegDarts.reduce((a, b) => a + b, 0) / wonLegDarts.length : null,

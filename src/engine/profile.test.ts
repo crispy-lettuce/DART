@@ -147,6 +147,14 @@ describe('profile: Cricket and Tactics are told apart', () => {
     expect(buildProfile('B', [game('c1', state)]).sections[0]).toMatchObject({ wins: 0, losses: 1 });
   });
 
+  test("[PR5] rounds of 3+ marks and blank rounds are shares of the player's visits", () => {
+    const state = cricket('cricket', players('A', 'B'), 'T20 T19 T18 / M M M / T17 T16 T15 / M M M / BULL S25 /');
+    const by = (id: string) =>
+      Object.fromEntries(buildProfile(id, [game('c1', state)]).sections[0]!.stats.map((s) => [s.id, s.value]));
+    expect(by('A')).toMatchObject({ threePlusRate: 100, blankRate: 0 });
+    expect(by('B')).toMatchObject({ threePlusRate: 0, blankRate: 100 });
+  });
+
   test('Tactics is a section of its own', () => {
     const solo = cricket('tactics', players('A'), 'T20 T19 T18 / T17 T16 T15 / T14 T13 T12 / T11 T10 BULL / S25 /');
     expect(solo.status).toBe('finished');
@@ -325,5 +333,39 @@ describe('profile: the other games', () => {
         ).state,
       ),
     ).toBe('tactics');
+  });
+});
+
+describe('profile: X01 progress measures', () => {
+  test('[PR6] busts, missed doubles, misses and the reachable-score shares reach the profile', () => {
+    const state = new Script({ participants: players('A'), startScore: 501 })
+      .visit(180)
+      .visit(30)
+      .visit(100)
+      .visit(60)
+      .visit(99, { dartsAtDouble: 0 })
+      .visit(0, { dartsAtDouble: 2 })
+      .visit(31, { dartsAtDouble: 1 })
+      .visit(32, { darts: 1, dartsAtDouble: 1, gameShot: true })
+      .state();
+    const by = Object.fromEntries(buildProfile('A', [game('x', state)]).sections[0]!.stats.map((s) => [s.id, s.value]));
+    expect(by).toMatchObject({
+      busts: 1,
+      bustRate: 12.5, // 1 of 8 visits
+      missedDoubles: 3,
+      sixtyRate: 75, // 3 of the 4 visits made from more than 180 left
+      eightyRate: 50,
+      tonRate: 50,
+      weakRate: 25,
+      misses: 0,
+      missedDarts: null, // every visit was a keypad total, so no darts were entered one by one
+    });
+  });
+
+  test('[PR7] misses are darts off the board, as a count and a share of the darts entered one by one', () => {
+    const state = new Script({ participants: players('A'), startScore: 101 }).darts('T20 M M / S1 D20 /').state();
+    const by = Object.fromEntries(buildProfile('A', [game('x', state)]).sections[0]!.stats.map((s) => [s.id, s.value]));
+    expect(by.misses).toBe(2);
+    expect(by.missedDarts).toBe(40); // 2 of 5 darts
   });
 });

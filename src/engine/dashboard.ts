@@ -1,9 +1,12 @@
 import { isLowerBetter } from './compare';
+import type { PracticeState } from './practice/game';
+import { practiceStats } from './practice/stats';
 import type { FinishRule } from './x01/rules';
 import {
   type GameKey,
   type HeadToHead,
   type ProfileGame,
+  type ProfileState,
   type ProfileStat,
   type StatFormat,
   GAME_ORDER,
@@ -142,6 +145,70 @@ export function dashboard(
   };
 }
 
+// ---- Hit rate by number -------------------------------------------------------------
+
+/** Practice games where each number (or double) is aimed at in turn, so a rate per number means something. */
+export const NUMBER_GAMES: readonly GameKey[] = ['doubles', 'bobs27', 'singles', 'atc', 'shanghai'];
+
+export interface NumberRate {
+  /** 1 to 20, or 25 for the bull. */
+  readonly aim: number;
+  readonly darts: number;
+  readonly hits: number;
+  /** Hits ÷ darts × 100. */
+  readonly rate: number;
+}
+
+export interface NumberBreakdown {
+  /** In board order, the bull last; only numbers that were aimed at in the period. */
+  readonly rows: readonly NumberRate[];
+  /** The rate for each number in the period before; a number missing there is not in this map. */
+  readonly previous: ReadonlyMap<number, number>;
+}
+
+/**
+ * How often a player hit each number (each double, in Doubles training and Bob's 27) over the
+ * matches of one practice game in the period, added up from every dart, never averaged from
+ * matches. Empty for games that do not aim at numbers one by one. Shows how a weak double
+ * (D16, say) moves from month to month when `prev` is given.
+ */
+export function hitsByNumber(
+  playerId: string,
+  games: readonly ProfileGame[],
+  game: GameKey,
+  win: Window,
+  prev: Window | null,
+): NumberBreakdown {
+  if (!NUMBER_GAMES.includes(game)) return { rows: [], previous: new Map() };
+  const isNumbers = (st: ProfileState): st is PracticeState => NUMBER_GAMES.includes(gameKey(st));
+  const mine = games.filter((g) => g.state.status === 'finished' && gameKey(g.state) === game);
+  const add = (w: Window): Map<number, { darts: number; hits: number }> => {
+    const totals = new Map<number, { darts: number; hits: number }>();
+    for (const g of mine) {
+      if (!within(w, g.endedAt) || !isNumbers(g.state)) continue;
+      const index = g.state.participants.findIndex((p) => p.members.some((m) => m.id === playerId));
+      if (index < 0) continue;
+      const per = practiceStats(g.state)[index]?.perTarget ?? [];
+      for (const t of per) {
+        const row = totals.get(t.aim) ?? { darts: 0, hits: 0 };
+        row.darts += t.darts;
+        row.hits += t.hits;
+        totals.set(t.aim, row);
+      }
+    }
+    return totals;
+  };
+  const rate = (t: { darts: number; hits: number }) => (t.hits / t.darts) * 100;
+  const now = add(win);
+  const before = prev ? add(prev) : new Map<number, { darts: number; hits: number }>();
+  const rows = [...now.entries()]
+    .filter(([, t]) => t.darts > 0)
+    .sort(([a], [b]) => (a === 25 ? 26 : a) - (b === 25 ? 26 : b))
+    .map(([aim, t]) => ({ aim, darts: t.darts, hits: t.hits, rate: rate(t) }));
+  const previous = new Map([...before.entries()].filter(([, t]) => t.darts > 0).map(([aim, t]) => [aim, rate(t)]));
+  return { rows, previous };
+}
+
 // ---- Records ---------------------------------------------------------------------
 
 export interface PersonalRecord {
@@ -149,6 +216,8 @@ export interface PersonalRecord {
   readonly label: string;
   readonly value: number;
   readonly format: StatFormat;
+  /** Is a smaller figure the better one (fewest darts)? */
+  readonly lowerIsBetter: boolean;
   /** The match it was set in. */
   readonly gameId: string;
   readonly at: number;
@@ -220,7 +289,15 @@ export function personalRecords(playerId: string, games: readonly ProfileGame[])
         if (!stat || stat.value === null) continue;
         const better = best === null || (spec.lower ? stat.value < best.value : stat.value > best.value);
         if (better) {
-          best = { game: key, label: spec.label, value: stat.value, format: stat.format, gameId: g.id, at: g.endedAt };
+          best = {
+            game: key,
+            label: spec.label,
+            value: stat.value,
+            format: stat.format,
+            lowerIsBetter: spec.lower === true,
+            gameId: g.id,
+            at: g.endedAt,
+          };
         }
       }
       if (best) out.push(best);
@@ -234,9 +311,59 @@ export function personalRecords(playerId: string, games: readonly ProfileGame[])
           section?.stats.find((s) => s.id === 'bestLeg')?.value === 9,
       );
       if (nine) {
-        out.push({ game: 'x01', label: '9-darter', value: 9, format: 'darts', gameId: nine.g.id, at: nine.g.endedAt });
+        out.push({
+          game: 'x01',
+          label: '9-darter',
+          value: 9,
+          format: 'darts',
+          lowerIsBetter: true,
+          gameId: nine.g.id,
+          at: nine.g.endedAt,
+        });
       }
     }
   }
   return out;
+}
+
+/** One record line for several players: each one's best (null if they have none) and who holds it. */
+export interface RecordLine {
+  readonly game: GameKey;
+  readonly label: string;
+  /** In the order the players were given. */
+  readonly cells: readonly (PersonalRecord | null)[];
+  /** Index of the player with the best figure; null if only one has a figure or they are level. */
+  readonly best: number | null;
+}
+
+/**
+ * Personal records for several players side by side, in the usual order. A line appears if any
+ * of them has that record. The first player is the one the page is about; `best` marks who
+ * holds each record so it can be said in words, not only by colour.
+ */
+export function recordLines(players: readonly { id: string; games: readonly ProfileGame[] }[]): RecordLine[] {
+  const perPlayer = players.map((p) => personalRecords(p.id, p.games));
+  const lines: RecordLine[] = [];
+  for (const key of GAME_ORDER) {
+    const labels: string[] = [];
+    for (const recs of perPlayer) {
+      for (const r of recs) if (r.game === key && !labels.includes(r.label)) labels.push(r.label);
+    }
+    // Keep the order the records are defined in (the 9-darter last), not the order players had them.
+    const order = [...(RECORDS[key] ?? []).map((s) => s.label), '9-darter'];
+    labels.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    for (const label of labels) {
+      const cells = perPlayer.map((recs) => recs.find((r) => r.game === key && r.label === label) ?? null);
+      const have = cells.flatMap((c, i) => (c ? [{ c, i }] : []));
+      let best: number | null = null;
+      if (have.length > 1) {
+        const lower = have[0]?.c.lowerIsBetter === true;
+        const top = have.reduce((a, b) => ((lower ? b.c.value < a.c.value : b.c.value > a.c.value) ? b : a));
+        const tied = have.filter((h) => h.c.value === top.c.value).length > 1;
+        best = tied ? null : top.i;
+      }
+      lines.push({ game: key, label, cells, best });
+    }
+  }
+  return lines;
 }

@@ -9,6 +9,10 @@ export interface CricketStats {
   readonly mpr: number | null;
   /** Visits by how many marks they scored, 5 to 9. */
   readonly markRounds: Readonly<Record<5 | 6 | 7 | 8 | 9, number>>;
+  /** Visits that scored no marks at all. */
+  readonly blankRounds: number;
+  /** Visits of three or more marks (a good round for most players). */
+  readonly threePlusRounds: number;
   readonly legsWon: number | null;
   readonly setsWon: number | null;
   /** Fewest darts in a won leg. */
@@ -24,6 +28,8 @@ function summarise(
   let visits = 0;
   let darts = 0;
   let marks = 0;
+  let blankRounds = 0;
+  let threePlusRounds = 0;
   const won: number[] = [];
   for (const leg of legs) {
     let legDarts = 0;
@@ -32,6 +38,8 @@ function summarise(
       darts += v.dartsThrown;
       legDarts += v.dartsThrown;
       marks += v.marks;
+      if (v.marks === 0) blankRounds++;
+      if (v.marks >= 3) threePlusRounds++;
       if (v.marks >= 5 && v.marks <= 9) markRounds[v.marks as 5 | 6 | 7 | 8 | 9]++;
     }
     if (legInfo && leg.winner === legInfo.participant) won.push(legDarts);
@@ -42,6 +50,8 @@ function summarise(
     marks,
     mpr: darts > 0 ? (marks / darts) * 3 : null,
     markRounds,
+    blankRounds,
+    threePlusRounds,
     legsWon: legInfo ? won.length : null,
     setsWon: legInfo ? legInfo.setsWon : null,
     bestLeg: legInfo && won.length > 0 ? Math.min(...won) : null,
