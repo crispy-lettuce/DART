@@ -91,6 +91,9 @@ test.describe('stats dashboard', () => {
     await expect(page.getByRole('region', { name: 'Doubles training' })).toContainText('Fewest darts to finish');
     await page.getByRole('region', { name: 'Doubles training' }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: /Alex/ }).first()).toBeVisible();
+    // The match report gives hits, darts and the percentage for each double (Alex hit D5 with their one dart).
+    await expect(page.getByRole('row', { name: /^D5/ })).toContainText('1/1 · 100%');
+    await expect(page.getByRole('row', { name: /^D5/ })).toContainText('0/3 · 0%');
   });
 
   test('periods: all time, a custom range with nothing in it, and another player', async ({ page }) => {
