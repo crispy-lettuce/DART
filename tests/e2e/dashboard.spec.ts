@@ -116,3 +116,59 @@ test.describe('stats dashboard', () => {
     await expect(page.getByTestId('record')).toContainText('Lost 1');
   });
 });
+
+// The ticks change the address, so the box settles a moment after the click: click, then wait for it.
+async function tick(page: Page, name: string) {
+  await page.getByRole('checkbox', { name }).click();
+  await expect(page.getByRole('checkbox', { name })).toBeChecked();
+}
+async function untick(page: Page, name: string) {
+  await page.getByRole('checkbox', { name }).click();
+  await expect(page.getByRole('checkbox', { name })).not.toBeChecked();
+}
+
+test.describe('stats dashboard: more than one player', () => {
+  test('other players can be drawn on the chart, each with a key, and shown in the table', async ({ page }) => {
+    await savePlayer(page, 'Alex');
+    await savePlayer(page, 'Sam');
+    await playAlexVsSam(page);
+    await playAlexVsSam(page, true);
+
+    await page.goto('./#/stats');
+    // One player: the readout is a single line and there is no key.
+    await expect(page.getByRole('list', { name: 'Players on the chart' })).toHaveCount(0);
+    await tick(page, 'Sam');
+    await expect(page).toHaveURL(/c=/);
+
+    const key = page.getByRole('list', { name: 'Players on the chart' });
+    await expect(key).toContainText('Alex');
+    await expect(key).toContainText('Sam');
+    // Each player has their own readout line, and the figures sit side by side in the table.
+    await expect(page.getByTestId('chart-readout').getByRole('listitem')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Show as table' }).click();
+    const header = page.getByRole('table').getByRole('row').first();
+    await expect(header).toContainText('Alex');
+    await expect(header).toContainText('Sam');
+    await expect(page.getByRole('table').getByRole('row')).toHaveCount(3); // header + 2 shared matches
+
+    await untick(page, 'Sam');
+    await expect(page.getByRole('list', { name: 'Players on the chart' })).toHaveCount(0);
+  });
+
+  test('records can be shown for two more players beside the first, the best marked', async ({ page }) => {
+    await savePlayer(page, 'Alex');
+    await savePlayer(page, 'Sam');
+    await playAlexVsSam(page);
+
+    await page.goto('./#/stats/records');
+    await expect(page.getByTestId('record-line')).toHaveCount(0);
+    await tick(page, 'Sam');
+    const line = page.getByRole('region', { name: 'Doubles training' }).getByTestId('record-line').first();
+    await expect(line).toContainText('Alex');
+    await expect(line).toContainText('Sam');
+    // Sam missed every dart, so has no finish yet; Alex's is the only figure and so no "best" is claimed.
+    await expect(line).toContainText('none yet');
+    await untick(page, 'Sam');
+    await expect(page.getByTestId('record-line')).toHaveCount(0);
+  });
+});

@@ -135,6 +135,80 @@
   outline-offset: 2px;
 }
 
+.key,
+.readouts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.key {
+  flex-flow: row wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.keyItem,
+.readoutRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutRow strong {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-black);
+}
+
+.readoutRow a {
+  color: inherit;
+  font-weight: var(--weight-bold);
+}
+
+.keyMarker {
+  flex: none;
+}
+
+/* Who is on the chart (Dashboard) and on the records page. */
+.alsoShow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.alsoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0 var(--space-3);
+}
+
+.alsoItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+}
+
+.alsoItem input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-fg);
+}
+
+.alsoItem[data-off='true'] {
+  color: var(--color-muted);
+}
+
 .svg {
   width: 100%;
   max-width: 520px;
@@ -331,6 +405,44 @@
   border-bottom: var(--rule-width) solid var(--color-rule-soft);
   color: inherit;
   text-decoration: none;
+}
+
+.recordGroup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--rule-width) solid var(--color-rule-soft);
+}
+
+.recordGroup .recordName {
+  grid-column: 1 / -1;
+}
+
+.recordCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.recordCell .recordValue {
+  text-align: left;
+}
+
+.recordWho {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.recordBest {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
 }
 
 .recordValue {

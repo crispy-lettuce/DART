@@ -113,3 +113,28 @@
     --color-rule-soft: #77736b;
   }
 }
+
+/*
+ * Series colours for charts that show more than one player. The first player keeps the ink colour;
+ * these are for the others. Each is chosen to hold 3:1 against the page in its theme, and every
+ * series also has its own marker shape and a legend, so colour is never the only cue.
+ */
+:root {
+  --series-2: #1d62c9;
+  --series-3: #b25a00;
+  --series-4: #0f7a5c;
+}
+
+:root[data-theme='night'] {
+  --series-2: #6aa6ff;
+  --series-3: #f0a046;
+  --series-4: #4fcfa5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='day']) {
+    --series-2: #6aa6ff;
+    --series-3: #f0a046;
+    --series-4: #4fcfa5;
+  }
+}

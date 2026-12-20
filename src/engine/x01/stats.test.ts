@@ -117,3 +117,50 @@ describe('X01 stats', () => {
     expect(x01Stats(st).participants[0]?.attempts).toBe(3);
   });
 });
+
+describe('X01 progress measures (busts, misses, reachable scores)', () => {
+  /** 501 double out, one player: 180, 30, 100, 60, 99 (to 32), a miss at the double, a bust on 31, then the finish. */
+  const solo = () =>
+    new Script({ participants: players('A'), startScore: 501 })
+      .visit(180)
+      .visit(30)
+      .visit(100)
+      .visit(60)
+      .visit(99, { dartsAtDouble: 0 })
+      .visit(0, { dartsAtDouble: 2 })
+      .visit(31, { dartsAtDouble: 1 }) // leaves 1: a bust
+      .visit(32, { darts: 1, dartsAtDouble: 1, gameShot: true })
+      .state();
+
+  test('[PR1] busts and missed doubles are counted', () => {
+    const s = x01Stats(solo()).participants[0];
+    expect(s?.busts).toBe(1);
+    // Two darts missed at the double, one more on the busted visit; the finishing dart is not a miss.
+    expect(s?.missedDoubles).toBe(3);
+    expect(s?.checkouts).toBe(1);
+  });
+
+  test('[PR2] 60+, 80+ and 100+ are shares of visits made from more than 180 left, and weak is under 40', () => {
+    const s = x01Stats(solo()).participants[0];
+    // 180, 30, 100 and 60 were all thrown with more than 180 left.
+    expect(s).toMatchObject({ openVisits: 4, open60: 3, open80: 2, open100: 2, weakVisits: 1 });
+  });
+
+  test('[PR3] a missed dart is one entered dart that scored nothing; keypad totals and Submit misses are left out', () => {
+    const st = new Script({ participants: players('A'), startScore: 501 })
+      .darts('T20 M M / T20 /') // 3 entered darts with 2 misses, then 1 entered and 2 added by Submit
+      .state();
+    const s = x01Stats(st).participants[0];
+    expect(s?.dartsEntered).toBe(4);
+    expect(s?.missedDarts).toBe(2);
+    const keypad = x01Stats(new Script({ participants: players('A') }).visit(60).state()).participants[0];
+    expect(keypad).toMatchObject({ dartsEntered: 0, missedDarts: 0 });
+  });
+
+  test('[PR4] team members count only their own busts and misses', () => {
+    const st = new Script({ participants: players('A', 'B'), startScore: 501 }).darts('M M M / T20 T20 T20 /').state();
+    const all = x01Stats(st).players;
+    expect(all.A).toMatchObject({ missedDarts: 3, weakVisits: 1, open60: 0 });
+    expect(all.B).toMatchObject({ missedDarts: 0, weakVisits: 0, open60: 1 });
+  });
+});

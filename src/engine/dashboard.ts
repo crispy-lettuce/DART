@@ -149,6 +149,8 @@ export interface PersonalRecord {
   readonly label: string;
   readonly value: number;
   readonly format: StatFormat;
+  /** Is a smaller figure the better one (fewest darts)? */
+  readonly lowerIsBetter: boolean;
   /** The match it was set in. */
   readonly gameId: string;
   readonly at: number;
@@ -220,7 +222,15 @@ export function personalRecords(playerId: string, games: readonly ProfileGame[])
         if (!stat || stat.value === null) continue;
         const better = best === null || (spec.lower ? stat.value < best.value : stat.value > best.value);
         if (better) {
-          best = { game: key, label: spec.label, value: stat.value, format: stat.format, gameId: g.id, at: g.endedAt };
+          best = {
+            game: key,
+            label: spec.label,
+            value: stat.value,
+            format: stat.format,
+            lowerIsBetter: spec.lower === true,
+            gameId: g.id,
+            at: g.endedAt,
+          };
         }
       }
       if (best) out.push(best);
@@ -234,9 +244,59 @@ export function personalRecords(playerId: string, games: readonly ProfileGame[])
           section?.stats.find((s) => s.id === 'bestLeg')?.value === 9,
       );
       if (nine) {
-        out.push({ game: 'x01', label: '9-darter', value: 9, format: 'darts', gameId: nine.g.id, at: nine.g.endedAt });
+        out.push({
+          game: 'x01',
+          label: '9-darter',
+          value: 9,
+          format: 'darts',
+          lowerIsBetter: true,
+          gameId: nine.g.id,
+          at: nine.g.endedAt,
+        });
       }
     }
   }
   return out;
+}
+
+/** One record line for several players: each one's best (null if they have none) and who holds it. */
+export interface RecordLine {
+  readonly game: GameKey;
+  readonly label: string;
+  /** In the order the players were given. */
+  readonly cells: readonly (PersonalRecord | null)[];
+  /** Index of the player with the best figure; null if only one has a figure or they are level. */
+  readonly best: number | null;
+}
+
+/**
+ * Personal records for several players side by side, in the usual order. A line appears if any
+ * of them has that record. The first player is the one the page is about; `best` marks who
+ * holds each record so it can be said in words, not only by colour.
+ */
+export function recordLines(players: readonly { id: string; games: readonly ProfileGame[] }[]): RecordLine[] {
+  const perPlayer = players.map((p) => personalRecords(p.id, p.games));
+  const lines: RecordLine[] = [];
+  for (const key of GAME_ORDER) {
+    const labels: string[] = [];
+    for (const recs of perPlayer) {
+      for (const r of recs) if (r.game === key && !labels.includes(r.label)) labels.push(r.label);
+    }
+    // Keep the order the records are defined in (the 9-darter last), not the order players had them.
+    const order = [...(RECORDS[key] ?? []).map((s) => s.label), '9-darter'];
+    labels.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    for (const label of labels) {
+      const cells = perPlayer.map((recs) => recs.find((r) => r.game === key && r.label === label) ?? null);
+      const have = cells.flatMap((c, i) => (c ? [{ c, i }] : []));
+      let best: number | null = null;
+      if (have.length > 1) {
+        const lower = have[0]?.c.lowerIsBetter === true;
+        const top = have.reduce((a, b) => ((lower ? b.c.value < a.c.value : b.c.value > a.c.value) ? b : a));
+        const tied = have.filter((h) => h.c.value === top.c.value).length > 1;
+        best = tied ? null : top.i;
+      }
+      lines.push({ game: key, label, cells, best });
+    }
+  }
+  return lines;
 }

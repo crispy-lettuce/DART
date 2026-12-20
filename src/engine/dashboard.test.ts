@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type ProfileGame, type ProfileState } from './profile';
-import { ALL_TIME, type Window, dashboard, personalRecords } from './dashboard';
+import { ALL_TIME, type Window, dashboard, personalRecords, recordLines } from './dashboard';
 import { Script, players } from './test-utils';
 
 const names = { A: 'Alex', B: 'Sam' };
@@ -83,6 +83,55 @@ describe('personal records', () => {
     expect(get('Highest checkout')).toMatchObject({ value: 101 });
     expect(r.some((x) => x.label === '9-darter')).toBe(false);
     expect(personalRecords('B', [])).toEqual([]);
+  });
+
+  test('[DB9] records for several players share a line, in order, with the best marked', () => {
+    // A won every leg, so B has no figure for the leg records: their cells are empty, not missing.
+    const withB = [...games, game('b-leg', leg(6), day(8, 1))];
+    const lines = recordLines([
+      { id: 'A', games: withB },
+      { id: 'B', games: withB },
+    ]);
+    const best = lines.find((l) => l.label === 'Best leg');
+    expect(best?.cells[0]).toMatchObject({ value: 3, gameId: 'fast' });
+    expect(best?.cells[1]).toBeNull();
+    expect(best?.best).toBeNull(); // only one has a figure
+    // A line appears if any player has it, and the lines keep the usual order.
+    const onlyB = recordLines([
+      { id: 'B', games: [] },
+      { id: 'A', games: games },
+    ]);
+    const avg = onlyB.find((l) => l.label === 'Highest match average');
+    expect(avg?.cells[0]).toBeNull();
+    expect(avg?.cells[1]).toMatchObject({ value: 101 });
+    expect(onlyB.map((l) => l.label).slice(0, 2)).toEqual(['Highest match average', 'Best leg']);
+  });
+
+  test('[DB10] the better record is marked: higher for scores, lower for darts, nobody on a tie', () => {
+    const s = (id: string, who: string, other: string, darts: 3 | 4 | 6) => {
+      const sc = new Script({ participants: players(who, other), startScore: 101 });
+      if (darts === 3) sc.darts('T20 T11 D4 /');
+      else if (darts === 4) sc.darts('T20 S1 M / M M M / D20 /');
+      else sc.darts('T20 M M / M M M / S1 S20 D10 /');
+      return game(id, sc.state(), day(6, 1));
+    };
+    // Alex (A) wins in 3 darts; Sam (B) wins in 6 darts in another match, as the first thrower.
+    const a = s('a', 'A', 'B', 3);
+    const b = s('b', 'B', 'A', 6);
+    const lines = recordLines([
+      { id: 'A', games: [a, b] },
+      { id: 'B', games: [a, b] },
+    ]);
+    const leg3 = lines.find((l) => l.label === 'Best leg');
+    expect(leg3?.cells.map((c) => c?.value)).toEqual([3, 6]);
+    expect(leg3?.best).toBe(0); // fewer darts is better
+    const avg = lines.find((l) => l.label === 'Highest match average');
+    expect(avg?.best).toBe(0); // higher is better
+    const same = recordLines([
+      { id: 'A', games: [a] },
+      { id: 'A', games: [a] },
+    ]);
+    expect(same.every((l) => l.best === null)).toBe(true);
   });
 
   test('[DB8] a 501 leg won in nine darts is a 9-darter', () => {

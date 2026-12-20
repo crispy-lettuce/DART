@@ -165,6 +165,9 @@ function x01Section(mine: readonly Mine<X01State>[]): ProfileStat[] {
   const legsWon = sum(stats.map((s) => s.legsWon ?? 0));
   const legDarts = sum(stats.map((s) => (s.dartsPerLeg ?? 0) * (s.legsWon ?? 0)));
   const attempts = sum(stats.map((s) => s.attempts));
+  const visits = sum(stats.map((s) => s.visits));
+  /** Visits made from more than 180 left: the ones the 60+/80+/100+ and weak figures are shares of. */
+  const open = sum(stats.map((s) => s.openVisits));
   const straightOut = mine.every((m) => m.state.settings.finishRule === 'straight');
   // Leg times, in seconds. Only legs the person won on their own count towards "fastest"; every
   // finished leg of a match they played counts towards the average pace.
@@ -224,6 +227,21 @@ function x01Section(mine: readonly Mine<X01State>[]): ProfileStat[] {
       sum(stats.map((s) => s.bands['180'] + s.bands['160+'] + s.bands['140+'] + s.bands['120+'] + s.bands['100+'])),
       'int',
     ),
+    // Measures of progress a player can actually move: counts that should fall, and the share of
+    // ordinary visits that reach a score within reach (60, 80, 100) rather than only 180s.
+    stat('busts', 'Busts', sum(stats.map((s) => s.busts)), 'int'),
+    stat('bustRate', 'Bust rate (% of visits)', ratio(sum(stats.map((s) => s.busts)), visits, 100), 'pct'),
+    stat('missedDoubles', 'Missed doubles', sum(stats.map((s) => s.missedDoubles)), 'int'),
+    stat(
+      'missedDarts',
+      'Missed darts (% of darts entered)',
+      ratio(sum(stats.map((s) => s.missedDarts)), sum(stats.map((s) => s.dartsEntered)), 100),
+      'pct',
+    ),
+    stat('sixtyRate', 'Scoring visits of 60+ (%)', ratio(sum(stats.map((s) => s.open60)), open, 100), 'pct'),
+    stat('eightyRate', 'Scoring visits of 80+ (%)', ratio(sum(stats.map((s) => s.open80)), open, 100), 'pct'),
+    stat('tonRate', 'Scoring visits of 100+ (%)', ratio(sum(stats.map((s) => s.open100)), open, 100), 'pct'),
+    stat('weakRate', 'Weak visits, under 40 (%)', ratio(sum(stats.map((s) => s.weakVisits)), open, 100), 'pct'),
     stat('legsWon', 'Legs won', legsWon, 'int'),
     stat('dartsPerLeg', 'Darts per leg won', ratio(legDarts, legsWon), 'dec1'),
     stat('bestLeg', 'Best leg', min(stats.flatMap((s) => (s.bestLeg === null ? [] : [s.bestLeg]))), 'darts'),
@@ -235,12 +253,20 @@ function x01Section(mine: readonly Mine<X01State>[]): ProfileStat[] {
 function cricketSection(mine: readonly Mine<CricketState>[]): ProfileStat[] {
   const stats = mine.map((m) => cricketStats(m.state).players[m.id]).filter((s) => s !== undefined);
   const rounds = (n: 5 | 6 | 7 | 8 | 9) => sum(stats.map((s) => s.markRounds[n]));
+  const visits = sum(stats.map((s) => s.visits));
   return [
     stat('mpr', 'Marks per round', ratio(sum(stats.map((s) => s.marks)), sum(stats.map((s) => s.darts)), 3), 'dec2'),
     stat('bestMpr', 'Best match MPR', max(stats.flatMap((s) => (s.mpr === null ? [] : [s.mpr]))), 'dec2'),
     stat('bestLeg', 'Best leg', min(stats.flatMap((s) => (s.bestLeg === null ? [] : [s.bestLeg]))), 'darts'),
     stat('fivePlus', 'Rounds of 5 or more marks', rounds(5) + rounds(6) + rounds(7) + rounds(8) + rounds(9), 'int'),
     stat('nine', '9-mark rounds', rounds(9), 'int'),
+    stat(
+      'threePlusRate',
+      'Rounds of 3+ marks (%)',
+      ratio(sum(stats.map((s) => s.threePlusRounds)), visits, 100),
+      'pct',
+    ),
+    stat('blankRate', 'Blank rounds, no marks (%)', ratio(sum(stats.map((s) => s.blankRounds)), visits, 100), 'pct'),
   ];
 }
 

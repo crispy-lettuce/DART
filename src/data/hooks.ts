@@ -57,6 +57,15 @@ export function useDefaultOpponent(playerId: string) {
   return useLiveQuery(() => (playerId ? defaultOpponent(db, playerId) : Promise.resolve(null)), [playerId]);
 }
 
+/** Several players' finished matches, live, in the order asked. A player who isn't on this device is `null`. */
+export function useProfiles(playerIds: readonly string[]) {
+  const key = playerIds.join('|');
+  return useLiveQuery(
+    async () => Promise.all(playerIds.map(async (id) => (id ? ((await loadProfile(db, id)) ?? null) : null))),
+    [key],
+  );
+}
+
 /** A player's finished matches, live. `null` means there is no such player. */
 export function useProfile(playerId: string) {
   return useLiveQuery(async () => (await loadProfile(db, playerId)) ?? null, [playerId]);
