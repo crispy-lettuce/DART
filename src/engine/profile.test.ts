@@ -363,9 +363,9 @@ describe('profile: X01 progress measures', () => {
   });
 
   test('[PR7] misses are darts off the board, as a count and a share of the darts entered one by one', () => {
-    const state = new Script({ participants: players('A'), startScore: 501 }).darts('T20 M M / S20 S20 M /').state();
+    const state = new Script({ participants: players('A'), startScore: 101 }).darts('T20 M M / S1 D20 /').state();
     const by = Object.fromEntries(buildProfile('A', [game('x', state)]).sections[0]!.stats.map((s) => [s.id, s.value]));
-    expect(by.misses).toBe(3);
-    expect(by.missedDarts).toBe(50); // 3 of 6 darts
+    expect(by.misses).toBe(2);
+    expect(by.missedDarts).toBe(40); // 2 of 5 darts
   });
 });
