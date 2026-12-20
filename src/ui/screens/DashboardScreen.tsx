@@ -57,7 +57,7 @@ const MAX_OTHERS = 3;
 
 /** The Stats tab: a player's statistics for one kind of game, over time, with filters and a chart. */
 export function DashboardScreen() {
-  const { params, update, players, archived, playerId, others, setOthers, loading } = useStatsPlayer(MAX_OTHERS);
+  const { params, update, players, playerId, others, setOthers, loading } = useStatsPlayer(MAX_OTHERS);
   const profiles = useProfiles([playerId, ...others]);
   const data = profiles?.[0] ?? null;
   const { now, period, offset, win, prev, label: periodText } = usePeriod(params);
@@ -153,8 +153,9 @@ export function DashboardScreen() {
     numbers: hitsByNumber(p.id, p.games, game, win, prev),
   }));
 
-  // Rivals who have since been archived are hidden like everywhere else.
-  const headToHead = d.headToHead.filter((h) => !archived.has(h.opponentId));
+  // Rivals who have since been archived or deleted are hidden like everywhere else (DartBots have no record to hide).
+  const visibleIds = new Set(players.map((p) => p.id));
+  const headToHead = d.headToHead.filter((h) => h.opponentId.startsWith('bot:') || visibleIds.has(h.opponentId));
 
   const o = d.record;
   const total = o.wins + o.losses + o.draws;

@@ -13,7 +13,6 @@ export function useStatsPlayer(maxOthers = 0) {
   // Archived players are hidden from every Stats page: they can't be picked, and a link to one falls back.
   const everyone = usePlayers(true);
   const players = everyone?.filter((p) => !p.archived);
-  const archived = new Set(everyone?.filter((p) => p.archived).map((p) => p.id));
   const accounts = useAccounts();
   const loading = players === undefined || accounts === undefined;
   const known = new Set(players?.map((p) => p.id));
@@ -34,5 +33,5 @@ export function useStatsPlayer(maxOthers = 0) {
     setParams(next, { replace: true });
   };
   const setOthers = (ids: readonly string[]) => update({ c: ids.length > 0 ? ids.join(',') : null });
-  return { params, update, players: players ?? [], archived, playerId, others, setOthers, loading };
+  return { params, update, players: players ?? [], playerId, others, setOthers, loading };
 }

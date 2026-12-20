@@ -14,7 +14,7 @@ import {
   saveDraft,
   type NewX01Game,
 } from './games';
-import { addPlayer, listPlayers, updatePlayer } from './players';
+import { addPlayer, deletePlayer, listPlayers, updatePlayer } from './players';
 import { loadProfile } from './profile';
 import { getSetting, getValue, setSetting, setValue } from './settings';
 
@@ -56,6 +56,45 @@ describe('players', () => {
     await updatePlayer(db, p.id, { archived: true, preferredDouble: 20 });
     expect((await listPlayers(db)).map((x) => x.name)).toEqual(['Bea']);
     expect((await listPlayers(db, true)).map((x) => x.name)).toEqual(['Alex', 'Bea']);
+  });
+
+  test('[DEL1] only an archived player can be deleted; they are hidden everywhere and have no profile', async () => {
+    const p = await addPlayer(db, { name: 'Alex' });
+    await addPlayer(db, { name: 'Bea' });
+    await expect(deletePlayer(db, p.id)).rejects.toThrow('Archive');
+    await updatePlayer(db, p.id, { archived: true });
+    await deletePlayer(db, p.id, 5000);
+    expect((await listPlayers(db, true)).map((x) => x.name)).toEqual(['Bea']);
+    expect(await loadProfile(db, p.id)).toBeUndefined();
+    await expect(updatePlayer(db, p.id, { archived: false })).rejects.toThrow('No such player');
+    await expect(deletePlayer(db, p.id)).rejects.toThrow('No such player');
+    // The record stays with its date, and is queued for backup so the deletion reaches other devices.
+    expect(await db.players.get(p.id)).toMatchObject({ deletedAt: 5000, updatedAt: 5000 });
+    expect((await db.outbox.toArray()).some((o) => o.kind === 'player' && o.key === p.id)).toBe(true);
+  });
+
+  test('[DEL2] a player linked to an account cannot be deleted', async () => {
+    const p = await addPlayer(db, { name: 'Alex' });
+    await db.players.put({ ...p, archived: true, userId: 'user-1' });
+    await expect(deletePlayer(db, p.id)).rejects.toThrow('linked to an account');
+    expect((await db.players.get(p.id))?.deletedAt).toBeUndefined();
+  });
+
+  test('[DEL3] their matches stay, with the name they were played under', async () => {
+    const a = await addPlayer(db, { name: 'Alex' });
+    const b = await addPlayer(db, { name: 'Sam' });
+    const g = await createGame(db, {
+      ...setup(),
+      participants: [
+        { id: a.id, members: [{ id: a.id }] },
+        { id: b.id, members: [{ id: b.id }] },
+      ],
+      names: { [a.id]: 'Alex', [b.id]: 'Sam' },
+    });
+    await updatePlayer(db, a.id, { archived: true });
+    await deletePlayer(db, a.id);
+    expect((await listUnfinished(db)).map((x) => x.id)).toEqual([g.id]);
+    expect((await loadGame(db, g.id))?.game.names[a.id]).toBe('Alex');
   });
 
   test('names are required', async () => {

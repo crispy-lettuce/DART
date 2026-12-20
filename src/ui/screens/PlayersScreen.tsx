@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { db } from '../../data';
 import type { PlayerRecord } from '../../data/db';
 import { usePlayers } from '../../data/hooks';
-import { addPlayer, updatePlayer } from '../../data/players';
+import { addPlayer, deletePlayer, updatePlayer } from '../../data/players';
 import { DoubleSelect, type PreferredDouble, doubleLabel } from '../components/DoubleSelect';
 import { Header } from '../components/Header';
 import { Sheet } from '../components/Sheet';
@@ -63,6 +63,7 @@ function PlayerSheet({ player, onClose }: { player: PlayerRecord | null; onClose
   const [name, setName] = useState(player?.name ?? '');
   const [preferred, setPreferred] = useState<PreferredDouble>(player?.preferredDouble);
   const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const save = async () => {
     try {
       if (player) await updatePlayer(db, player.id, { name, preferredDouble: preferred ?? null });
@@ -72,6 +73,33 @@ function PlayerSheet({ player, onClose }: { player: PlayerRecord | null; onClose
       setError(e instanceof Error ? e.message : 'Could not save');
     }
   };
+  if (player && confirmDelete) {
+    return (
+      <Sheet title="Delete this player?" onClose={onClose}>
+        <div className={styles.form}>
+          <p style={{ margin: 0 }}>
+            <strong>{player.name}</strong> will be deleted for good: their profile, statistics and records go, and this
+            can&rsquo;t be undone. Their matches stay in History under the name they were played with.
+          </p>
+          {error && <p className={ui.error}>{error}</p>}
+          <button
+            type="button"
+            className={ui.inverse}
+            onClick={() =>
+              void deletePlayer(db, player.id)
+                .then(onClose)
+                .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not delete'))
+            }
+          >
+            Delete {player.name}
+          </button>
+          <button type="button" className={ui.button} onClick={() => setConfirmDelete(false)}>
+            Keep {player.name}
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet title={player ? 'Edit player' : 'New player'} onClose={onClose}>
       <form
@@ -108,6 +136,16 @@ function PlayerSheet({ player, onClose }: { player: PlayerRecord | null; onClose
             {player.archived ? 'Restore player' : 'Archive player'}
           </button>
         )}
+        {player?.archived &&
+          (player.userId === undefined ? (
+            <button type="button" className={ui.button} onClick={() => setConfirmDelete(true)}>
+              Delete player…
+            </button>
+          ) : (
+            <p className={ui.muted} style={{ margin: 0 }}>
+              This player is linked to an account, so it can&rsquo;t be deleted here.
+            </p>
+          ))}
         <button type="button" className={ui.button} onClick={onClose}>
           Cancel
         </button>

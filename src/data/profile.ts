@@ -22,7 +22,7 @@ export interface ProfileData {
  */
 export async function loadProfile(db: DartDb, playerId: string): Promise<ProfileData | undefined> {
   const player = await db.players.get(playerId);
-  if (!player) return undefined;
+  if (!player || player.deletedAt !== undefined) return undefined;
   const records = (await db.games.where('status').equals('finished').toArray())
     .filter((g) => g.deletedAt === undefined && g.participants.some((p) => p.members.some((m) => m.id === playerId)))
     .sort((a, b) => (b.endedAt ?? b.updatedAt) - (a.endedAt ?? a.updatedAt));

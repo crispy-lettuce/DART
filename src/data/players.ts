@@ -38,7 +38,7 @@ export async function updatePlayer(
 ): Promise<void> {
   await db.transaction('rw', db.players, db.outbox, async () => {
     const p = await db.players.get(id);
-    if (!p) throw new Error('No such player');
+    if (!p || p.deletedAt !== undefined) throw new Error('No such player');
     const next: PlayerRecord = { ...p, updatedAt: now };
     if (changes.name !== undefined) {
       const name = cleanName(changes.name);
@@ -53,8 +53,25 @@ export async function updatePlayer(
   });
 }
 
-/** Active players, by name. */
+/**
+ * Deletes an archived player. They are hidden everywhere and their statistics and records go;
+ * their matches stay in History under the name they were played with. Only archived players can
+ * be deleted (archive first), and not one linked to an online account (delete or leave that account
+ * first). The record stays, with the date, so the deletion is backed up.
+ */
+export async function deletePlayer(db: DartDb, id: string, now = Date.now()): Promise<void> {
+  await db.transaction('rw', db.players, db.outbox, async () => {
+    const p = await db.players.get(id);
+    if (!p || p.deletedAt !== undefined) throw new Error('No such player');
+    if (!p.archived) throw new Error('Archive a player before deleting them');
+    if (p.userId !== undefined) throw new Error('This player is linked to an account, so it can’t be deleted here');
+    await db.players.put({ ...p, deletedAt: now, updatedAt: now });
+    await markDirty(db, [{ kind: 'player', key: id }]);
+  });
+}
+
+/** Active players, by name; deleted ones are never listed. */
 export async function listPlayers(db: DartDb, includeArchived = false): Promise<PlayerRecord[]> {
-  const all = await db.players.orderBy('name').toArray();
+  const all = (await db.players.orderBy('name').toArray()).filter((p) => p.deletedAt === undefined);
   return includeArchived ? all : all.filter((p) => !p.archived);
 }
