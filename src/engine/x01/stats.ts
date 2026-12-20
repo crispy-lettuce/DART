@@ -43,7 +43,7 @@ export interface X01Stats {
   readonly missedDoubles: number;
   /** Darts entered one by one (not keypad totals, not misses Submit added). */
   readonly dartsEntered: number;
-  /** Of those, the darts that missed the board or scored nothing (a miss, not a dart in a ring that didn't count yet). */
+  /** Of those, the darts that missed the board altogether (no number hit at all). */
   readonly missedDarts: number;
   /**
    * Visits made from more than 180 left, where a score is all that matters (no finishing

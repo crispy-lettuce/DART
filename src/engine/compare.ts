@@ -20,6 +20,7 @@ const LOWER_IS_BETTER = new Set([
   'x01:busts',
   'x01:bustRate',
   'x01:missedDoubles',
+  'x01:misses',
   'x01:missedDarts',
   'x01:weakRate',
   'cricket:blankRate',

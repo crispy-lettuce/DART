@@ -232,9 +232,10 @@ function x01Section(mine: readonly Mine<X01State>[]): ProfileStat[] {
     stat('busts', 'Busts', sum(stats.map((s) => s.busts)), 'int'),
     stat('bustRate', 'Bust rate (% of visits)', ratio(sum(stats.map((s) => s.busts)), visits, 100), 'pct'),
     stat('missedDoubles', 'Missed doubles', sum(stats.map((s) => s.missedDoubles)), 'int'),
+    stat('misses', 'Misses (darts off the board)', sum(stats.map((s) => s.missedDarts)), 'int'),
     stat(
       'missedDarts',
-      'Missed darts (% of darts entered)',
+      'Miss rate (% of darts off the board)',
       ratio(sum(stats.map((s) => s.missedDarts)), sum(stats.map((s) => s.dartsEntered)), 100),
       'pct',
     ),

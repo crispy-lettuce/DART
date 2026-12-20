@@ -357,7 +357,15 @@ describe('profile: X01 progress measures', () => {
       eightyRate: 50,
       tonRate: 50,
       weakRate: 25,
+      misses: 0,
       missedDarts: null, // every visit was a keypad total, so no darts were entered one by one
     });
+  });
+
+  test('[PR7] misses are darts off the board, as a count and a share of the darts entered one by one', () => {
+    const state = new Script({ participants: players('A'), startScore: 501 }).darts('T20 M M / S20 S20 M /').state();
+    const by = Object.fromEntries(buildProfile('A', [game('x', state)]).sections[0]!.stats.map((s) => [s.id, s.value]));
+    expect(by.misses).toBe(3);
+    expect(by.missedDarts).toBe(50); // 3 of 6 darts
   });
 });
