@@ -27,7 +27,7 @@ export async function defaultOpponent(db: DartDb, playerId: string): Promise<str
   const recent = (await db.games.where('status').equals('finished').toArray())
     .filter((g) => g.deletedAt === undefined && g.participants.some((p) => p.members.some((m) => m.id === playerId)))
     .sort((x, y) => (y.endedAt ?? y.updatedAt) - (x.endedAt ?? x.updatedAt));
-  const saved = new Set((await db.players.toArray()).map((p) => p.id));
+  const saved = new Set((await db.players.toArray()).filter((p) => !p.archived).map((p) => p.id));
   for (const g of recent) {
     for (const p of g.participants) {
       const other = p.members.find((m) => m.id !== playerId && saved.has(m.id));

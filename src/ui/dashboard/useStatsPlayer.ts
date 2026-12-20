@@ -10,13 +10,16 @@ import { usePlayers } from '../../data/hooks';
  */
 export function useStatsPlayer(maxOthers = 0) {
   const [params, setParams] = useSearchParams();
-  const players = usePlayers(true);
+  // Archived players are hidden from every Stats page: they can't be picked, and a link to one falls back.
+  const everyone = usePlayers(true);
+  const players = everyone?.filter((p) => !p.archived);
+  const archived = new Set(everyone?.filter((p) => p.archived).map((p) => p.id));
   const accounts = useAccounts();
   const loading = players === undefined || accounts === undefined;
   const known = new Set(players?.map((p) => p.id));
   const fromUrl = params.get('p');
   const signedIn = accounts?.find((a) => a.playerId !== null && known.has(a.playerId))?.playerId ?? '';
-  const first = (players?.find((p) => !p.archived) ?? players?.[0])?.id ?? '';
+  const first = players?.[0]?.id ?? '';
   const playerId = fromUrl !== null && known.has(fromUrl) ? fromUrl : signedIn || first;
   const others = [
     ...new Set((params.get('c') ?? '').split(',').filter((id) => id !== '' && id !== playerId && known.has(id))),
@@ -31,5 +34,5 @@ export function useStatsPlayer(maxOthers = 0) {
     setParams(next, { replace: true });
   };
   const setOthers = (ids: readonly string[]) => update({ c: ids.length > 0 ? ids.join(',') : null });
-  return { params, update, players: players ?? [], playerId, others, setOthers, loading };
+  return { params, update, players: players ?? [], archived, playerId, others, setOthers, loading };
 }

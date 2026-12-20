@@ -41,10 +41,7 @@ export function AlsoShow({
                 disabled={off}
                 onChange={() => onChange(on ? chosen.filter((id) => id !== p.id) : [...chosen, p.id])}
               />
-              <span>
-                {p.name}
-                {p.archived ? ' (archived)' : ''}
-              </span>
+              <span>{p.name}</span>
             </label>
           );
         })}
