@@ -182,3 +182,32 @@ test.describe('stats dashboard: more than one player', () => {
     await expect(page.getByTestId('record-line')).toHaveCount(0);
   });
 });
+
+test('archived players are hidden from every Stats page, until restored', async ({ page }) => {
+  await savePlayer(page, 'Alex');
+  await savePlayer(page, 'Sam');
+  await savePlayer(page, 'Jo');
+  await page.goto('./#/more/players');
+  await page.getByRole('button', { name: /Jo/ }).click();
+  await page.getByRole('button', { name: 'Archive player' }).click();
+
+  for (const path of ['stats', 'stats/records', 'stats/heatmap']) {
+    await page.goto(`./#/${path}`);
+    await expect(page.getByRole('combobox', { name: 'Player' }).locator('option')).toHaveText(['Alex', 'Sam']);
+    await expect(page.getByRole('combobox', { name: 'Player' })).not.toContainText('Jo');
+  }
+  await page.goto('./#/stats/records');
+  await expect(page.getByRole('checkbox', { name: 'Sam' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Jo/ })).toHaveCount(0);
+  await page.goto('./#/stats/compare');
+  await expect(page.getByRole('combobox', { name: 'Player A' })).not.toContainText('Jo');
+  await expect(page.getByRole('combobox', { name: 'Player B' })).not.toContainText('Jo');
+
+  // Restoring brings them back.
+  await page.goto('./#/more/players');
+  await page.getByRole('button', { name: 'Show archived (1)' }).click();
+  await page.getByRole('button', { name: /Jo/ }).click();
+  await page.getByRole('button', { name: 'Restore player' }).click();
+  await page.goto('./#/stats/records');
+  await expect(page.getByRole('combobox', { name: 'Player' })).toContainText('Jo');
+});

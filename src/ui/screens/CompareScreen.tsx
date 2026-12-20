@@ -26,7 +26,7 @@ const pct = (v: number | null) => (v === null ? '–' : `${v.toFixed(0)}%`);
 /** Two players side by side: their results against each other, and each one's statistics. */
 export function CompareScreen() {
   const [params, setParams] = useSearchParams();
-  const players = usePlayers(true);
+  const players = usePlayers();
   const accounts = useAccounts();
   const [period, setPeriod] = useState<Period>('all');
   const [scope, setScope] = useState<CompareScope>('all');
@@ -40,7 +40,7 @@ export function CompareScreen() {
   };
   // A: the link, else the first person signed in on this device, else the first player.
   const signedInPlayer = accounts?.find((x) => x.playerId !== null && known.has(x.playerId))?.playerId ?? '';
-  const aId = fromUrl('a') || signedInPlayer || (players?.find((p) => !p.archived) ?? players?.[0])?.id || '';
+  const aId = fromUrl('a') || signedInPlayer || players?.[0]?.id || '';
   const opponent = useDefaultOpponent(aId);
   const bId = fromUrl('b') || (opponent && opponent !== aId ? opponent : '') || '';
 
@@ -88,7 +88,6 @@ export function CompareScreen() {
         {players.map((p) => (
           <option key={p.id} value={p.id} disabled={p.id === other}>
             {p.name}
-            {p.archived ? ' (archived)' : ''}
           </option>
         ))}
       </select>

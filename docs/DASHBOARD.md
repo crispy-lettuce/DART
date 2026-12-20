@@ -7,7 +7,7 @@
 The Stats tab has five pages, linked at the top: **Dashboard**, **Records**, **Heatmap**, **Matches** (the old list of every match) and **Compare**.
 
 **Dashboard**
-- **Whose:** a Player dropdown. It starts on the person signed in on this device, else the first player. The address keeps the choice, so a view can be bookmarked or sent.
+- **Whose:** a Player dropdown (archived players are left out of it, of the "Also show" lists, of Compare and of Head to head; More → Players, *Show archived*, is the one place they stay visible, to restore them). It starts on the person signed in on this device, else the first player. The address keeps the choice, so a view can be bookmarked or sent.
 - **Which game:** a Game dropdown listing the kinds of game that player has finished, grouped as the spec's tabs: X01, Cricket (and Tactics), Practice and Party (Killer).
 - **X01 filters:** Start score (any, or one that was played) and Finish (any, Double, Master or Straight out). They narrow every figure on the page.
 - **Period:** Month, Year, All time or Dates. Month and Year are calendar ones with ‹ › arrows (the arrow back stops at the first match, and you can't go past now). Dates takes a from and a to date, both included.

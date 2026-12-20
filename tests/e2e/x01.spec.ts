@@ -324,6 +324,27 @@ test.describe('phone', () => {
     await expect(page.getByRole('button', { name: /Robin/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Show archived (1)' }).click();
     await expect(page.getByRole('button', { name: /Robin/ })).toContainText('Archived');
+
+    // Only an archived player can be deleted, after a confirmation that can be backed out of.
+    await page.getByRole('button', { name: /Robin/ }).click();
+    await page.getByRole('button', { name: 'Delete player…' }).click();
+    await expect(page.getByRole('heading', { name: 'Delete this player?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Keep Robin' }).click();
+    await expect(page.getByRole('button', { name: 'Restore player' })).toBeVisible();
+    await page.getByRole('button', { name: 'Delete player…' }).click();
+    await page.getByRole('button', { name: 'Delete Robin' }).click();
+    await expect(page.getByRole('button', { name: /Robin/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Show archived/ })).toHaveCount(0);
+  });
+
+  test('an active player has no delete button', async ({ page }) => {
+    await page.goto('./#/more/players');
+    await page.getByRole('button', { name: '+ Add player' }).click();
+    await page.getByLabel('Name').fill('Robin');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: /Robin/ }).click();
+    await expect(page.getByRole('button', { name: 'Archive player' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete player…' })).toHaveCount(0);
   });
 
   test('night mode can be chosen in More', async ({ page }) => {

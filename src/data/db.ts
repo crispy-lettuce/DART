@@ -29,6 +29,12 @@ export interface PlayerRecord {
   updatedAt?: number;
   /** The account this player is linked to, once someone signs in as them. */
   userId?: string;
+  /**
+   * Set when the user deletes an archived player: they are hidden everywhere and have no profile,
+   * stats or records. The record stays (with the date) so the deletion reaches other devices through
+   * backup, like a deleted match. Their matches stay, with the name they were played under.
+   */
+  deletedAt?: number;
 }
 
 export type GameStatus = 'inProgress' | 'finished' | 'abandoned';

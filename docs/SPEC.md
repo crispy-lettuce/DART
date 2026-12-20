@@ -226,7 +226,7 @@ Every dart is stored, so every stat can be worked out for any filter: game type,
 
 **In-game settings drawer** (cog on the scoreboard), applied straight away: show checkout, auto submit, score caller, "You require" call, show average in match, accessibility mode (high contrast, larger text).
 
-- **Players:** add, edit or archive profiles (name, colour, preferred double). Archived players keep their history.
+- **Players:** add, edit or archive profiles (name, colour, preferred double). Archived players keep their history. An archived player can be deleted for good (not one linked to an account): their profile, statistics and records go, their matches stay in History under the name they were played with, and the deletion is backed up like a deleted match.
 - **Game defaults:** the last-used settings for each game, editable here too.
 - **Input:** default entry mode; auto-submit after 3 darts; confirm game shot; left- or right-handed layout.
 - **Sound and feel:** score caller on/off ("One hundred and eighty!", "You require 32") with a choice of the phone's voices; sound effects; vibration.

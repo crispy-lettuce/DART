@@ -53,7 +53,6 @@ export function RecordsScreen() {
             {players.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-                {p.archived ? ' (archived)' : ''}
               </option>
             ))}
           </select>

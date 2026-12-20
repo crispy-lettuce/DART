@@ -67,7 +67,7 @@ export function parseBackup(text: string): ParsedBackup {
     ok: true,
     backup,
     matches: backup.games.filter((g) => g && g.deletedAt === undefined).length,
-    players: backup.players.filter((p) => p && !p.archived).length,
+    players: backup.players.filter((p) => p && !p.archived && p.deletedAt === undefined).length,
   };
 }
 

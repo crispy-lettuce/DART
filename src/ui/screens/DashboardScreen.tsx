@@ -153,6 +153,10 @@ export function DashboardScreen() {
     numbers: hitsByNumber(p.id, p.games, game, win, prev),
   }));
 
+  // Rivals who have since been archived or deleted are hidden like everywhere else (DartBots have no record to hide).
+  const visibleIds = new Set(players.map((p) => p.id));
+  const headToHead = d.headToHead.filter((h) => h.opponentId.startsWith('bot:') || visibleIds.has(h.opponentId));
+
   const o = d.record;
   const total = o.wins + o.losses + o.draws;
 
@@ -173,7 +177,6 @@ export function DashboardScreen() {
               {players.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                  {p.archived ? ' (archived)' : ''}
                 </option>
               ))}
             </select>
@@ -359,10 +362,10 @@ export function DashboardScreen() {
             </section>
           )}
 
-          {d.headToHead.length > 0 && (
+          {headToHead.length > 0 && (
             <section className={ui.section} aria-label="Head to head">
               <h2 className={ui.label}>Head to head · {periodText}</h2>
-              {d.headToHead.slice(0, 5).map((h) =>
+              {headToHead.slice(0, 5).map((h) =>
                 h.opponentId.startsWith('bot:') ? (
                   <div key={h.opponentId} className={styles.rival}>
                     <strong>{h.name}</strong>
