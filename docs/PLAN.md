@@ -122,7 +122,7 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 
 **R23 · Rule versions (Decided).** After an external review of the rules document, each game records the rules version it was started under (rules 1 = before; rules 2 = now) so a rule fix never changes a game already played. See `docs/RULES-VERIFICATION.md` section 8A.
 
-**R24 · Dart profiles (Proposed).** Not in the spec; your idea, 23 Dec. Save each set of darts (barrel, stem, flight), record who used which set in each match, and compare sets in the stats. Sets are kept on their owner's player record so they sync with no server change, and anyone can use anyone's set. The stats say "too close to call" until there are enough visits, because two improving players can easily be misled. Decided: one set per player per match, and past matches are filled in by hand. Design and steps are in `docs/DARTS.md`.
+**R24 · Dart profiles (Proposed).** Not in the spec; your idea, 23 Dec. Save each set of darts (barrel, stem, flight), record who used which set in each match, and compare sets in the stats. Sets are kept on their owner's player record so they sync with no server change, and anyone can use anyone's set. The stats say "too close to call" until a gap stands clear of chance, because two improving players can easily be misled. Decided: recording darts is optional and never stops a match; one set per player per match; past matches are filled in by hand. Design and steps are in `docs/DARTS.md`.
 
 **R19 · Small points, taken as written (No action).** These are clear enough to build as written:
 - 5 people per game
@@ -279,11 +279,11 @@ Each phase ends with something you can install and use, and its acceptance check
 - Stats dashboard with filters and periods, records, head-to-head, heatmaps across all games, score caller voice, accessibility mode.
 
 ### Phase 6 · Dart profiles · **planned** (see `docs/DARTS.md`)
-- Step 0: fix remote matches counting twice in stats when both players have accounts (existing bug).
-- Step 1: dart sets, choosing them at setup, and showing and correcting them in the match report.
+- Step 0: fix remote matches being stored and counted twice when both players have accounts, everywhere matches are listed (existing bug).
+- Step 1: dart sets, optionally choosing them at setup, and showing and correcting them in the match report.
 - Step 2: Stats → Darts, and a Darts filter on the dashboard and heatmap.
 - Step 3 (optional): a guided test that alternates two sets.
-- **Exit:** two players swap sets between matches, and each can see their own figures per set, with a clear "too close to call" when there isn't enough to go on.
+- **Exit:** any match can be played with no darts recorded; two players swap sets between matches, and each can see their own figures per set, with a clear "too close to call" when there isn't enough to go on.
 
 ---
 
