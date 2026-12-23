@@ -111,6 +111,50 @@ test.describe('Remote play', () => {
     await expect(ann.getByRole('link', { name: /Ann v Bob|Ann vs Bob|Ann/ }).first()).toContainText('Remote');
   });
 
+  test('the other phone’s record of the match, brought by account sync, can only be viewed', async () => {
+    await startMatch(ann, bob);
+    await useKeypad(ann);
+    // What account sync does: Bob's record of the same match arrives on Ann's phone, under its own id.
+    await ann.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('dart');
+          open.onerror = () => reject(new Error(String(open.error)));
+          open.onsuccess = () => {
+            const tx = open.result.transaction(['games', 'events'], 'readwrite');
+            const games = tx.objectStore('games');
+            const all = games.getAll();
+            all.onsuccess = () => {
+              const g = all.result[0];
+              games.add({ ...g, id: 'bobs-record', remote: { ...g.remote, role: 'guest' } });
+              const events = tx.objectStore('events');
+              const log = events.getAll();
+              log.onsuccess = () => {
+                for (const e of log.result) if (e.gameId === g.id) events.add({ ...e, gameId: 'bobs-record' });
+              };
+            };
+            tx.oncomplete = () => {
+              open.result.close();
+              resolve();
+            };
+            tx.onerror = () => reject(new Error(String(tx.error)));
+          };
+        }),
+    );
+    await ann.goto('./#/');
+    await ann.reload();
+    await expect(ann.getByText('Game in progress')).toBeVisible();
+    await expect(ann.getByText('Other matches in progress')).toHaveCount(0);
+    await expect(ann.getByRole('button', { name: /^Abandon/ })).toHaveCount(1);
+
+    await ann.goto('./#/game/bobs-record');
+    await expect(ann.getByText('This remote match is played on another device.')).toBeVisible();
+    await ann.getByRole('link', { name: 'View the match' }).click();
+    await expect(ann.getByText('This remote match is being played on another device.')).toBeVisible();
+    await expect(ann.getByRole('link', { name: 'Resume' })).toHaveCount(0);
+    await expect(ann.getByRole('button', { name: 'Rename' })).toHaveCount(0);
+  });
+
   test('undo: your own visit straight away, theirs only if they allow it', async () => {
     await startMatch(ann, bob);
     await useKeypad(ann);

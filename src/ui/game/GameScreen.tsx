@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { db } from '../../data';
 import { type AppendError, createGame, participantName } from '../../data/games';
-import { useSetting } from '../../data/hooks';
+import { usePlayedHere, useSetting } from '../../data/hooks';
 import { VIBRATE_BUST, VIBRATE_GAME_SHOT, vibrate } from '../../device/device';
 import { TABLET_QUERY, useMediaQuery } from '../../device/useMediaQuery';
 import { useWakeLock } from '../../device/useWakeLock';
@@ -70,9 +70,11 @@ type SheetState =
 export function GameScreen() {
   const { id = '' } = useParams();
   const { loaded, send, digits, setDigits, reload, failure } = useGame(id);
+  const here = usePlayedHere(id);
   if (failure) return <Failure text={failure} />;
-  if (loaded === undefined) return <Opening />;
+  if (loaded === undefined || here === undefined) return <Opening />;
   if (loaded === null) return <NotHere />;
+  if (!here) return <Elsewhere id={id} />;
   if (loaded.game.type === 'killer') {
     return <KillerScreen key={id} session={{ loaded, send, digits, setDigits } as GameSession<KillerReplay>} />;
   }
@@ -105,6 +107,21 @@ function NotHere() {
   return (
     <main className={ui.section}>
       <p>That game isn&rsquo;t on this device.</p>
+      <Link to="/" className={ui.button}>
+        Home
+      </Link>
+    </main>
+  );
+}
+
+/** The other phone's record of a remote match: playing on here would change its live match. */
+function Elsewhere({ id }: { id: string }) {
+  return (
+    <main className={ui.section}>
+      <p>This remote match is played on another device.</p>
+      <Link to={`/stats/${id}`} className={ui.inverse}>
+        View the match
+      </Link>
       <Link to="/" className={ui.button}>
         Home
       </Link>

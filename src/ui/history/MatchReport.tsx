@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { db } from '../../data';
 import { deleteGame, renameGame } from '../../data/games';
-import { useLiveGame } from '../../data/hooks';
+import { useLiveGame, usePlayedHere } from '../../data/hooks';
 import { gameLabel, matchNames, matchTitle, scoreLine } from '../../data/history';
 import { x01Log } from '../../data/rules';
 import { type GameEvent, type X01Settings, type X01State, type X01Visit, x01Timing } from '../../engine';
@@ -33,6 +33,7 @@ export function MatchReport() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const loaded = useLiveGame(id);
+  const here = usePlayedHere(id);
   const [panel, setPanel] = useState<Panel>(null);
   const [title, setTitle] = useState('');
   const [shared, setShared] = useState('');
@@ -57,6 +58,7 @@ export function MatchReport() {
   const names = matchNames(game);
   const heading = matchTitle(game);
   const winner = state.score.winner === null ? null : names[state.score.winner];
+  const elsewhere = here === false && game.status === 'inProgress';
 
   const share = async () => {
     const text =
@@ -125,9 +127,16 @@ export function MatchReport() {
         {game.status === 'inProgress' && (
           <>
             <p className={styles.resultLine}>In progress</p>
-            <Link to={`/game/${game.id}`} className={ui.inverse}>
-              Resume
-            </Link>
+            {here === true && (
+              <Link to={`/game/${game.id}`} className={ui.inverse}>
+                Resume
+              </Link>
+            )}
+            {elsewhere && (
+              <p className={ui.muted} style={{ margin: 0 }}>
+                This remote match is being played on another device.
+              </p>
+            )}
           </>
         )}
       </section>
@@ -165,16 +174,19 @@ export function MatchReport() {
             {shared}
           </p>
         )}
-        <button
-          type="button"
-          className={ui.button}
-          onClick={() => {
-            setTitle(game.title ?? '');
-            setPanel('rename');
-          }}
-        >
-          Rename
-        </button>
+        {/* Saving this device's record of a match in play elsewhere could overwrite the live one. */}
+        {!elsewhere && (
+          <button
+            type="button"
+            className={ui.button}
+            onClick={() => {
+              setTitle(game.title ?? '');
+              setPanel('rename');
+            }}
+          >
+            Rename
+          </button>
+        )}
         <button type="button" className={ui.button} onClick={() => setPanel('delete')}>
           Delete match
         </button>
@@ -216,6 +228,9 @@ export function MatchReport() {
             It disappears from this device
             {` and, if backup is on, from your other devices`}. This can&rsquo;t be undone.
           </p>
+          {elsewhere && (
+            <p style={{ margin: 0 }}>It may still be in play on another device. Deleting it removes it there too.</p>
+          )}
           <button
             type="button"
             className={ui.primary}
