@@ -8,14 +8,21 @@
 
 ### 1. Dart sets
 
-More → **Darts** lists every set, with *+ Add darts*. Only the name and weight are needed; the rest can be filled in later.
+More → **Darts** lists every set, with *+ Add darts*. Only the name and barrel weight are needed. The form shows the *Main* fields; the rest sit under *More details*.
 
-| Part | Fields |
-| --- | --- |
-| Set | Name ("Heavy ones"), whose they are, steel or soft tip, notes |
-| Barrel | **Weight (g, to 0.1)**, make and model, material (brass, nickel silver, tungsten %), length (mm), diameter (mm) |
-| Stem | Length (mm), material (nylon, aluminium, carbon…) |
-| Flight | Shape (standard, slim, kite, pear, other), make or notes |
+| Part | Main | More details (all optional) |
+| --- | --- | --- |
+| Set | Name ("Heavy ones"), whose they are | Steel or soft tip, notes, **weight ready to throw** (g: one whole dart on a 0.1 g scale), total length (mm) |
+| Barrel | **Weight** (g, as printed on the pack) | Make and model, shape (straight, torpedo, bomb, other), grip (smooth, light, medium, heavy), balance (front, centre, rear), material, length and diameter (mm) |
+| Stem and flight | **Separate** or **one-piece** (moulded together) | One-piece: make and model |
+| Stem | Size (extra short, short, intermediate, medium, long) | Length (mm), material (nylon, aluminium, carbon, other), fixed or spinning |
+| Flight | Shape (standard, slim, kite, pear, other) | Thickness (micron) |
+| Point | | Length (mm), surface (smooth, grooved) |
+
+- **One-piece systems** (Target K-Flex, Condor AXE) still have a stem size and a flight shape, so they use the same fields and only thickness and stem material are hidden. Being one-piece is recorded because it can be compared too.
+- **Stem sizes vary by brand**, and one-piece lengths aren't measured the same way as separate stems. Comparisons group by size name; *total length* is the fair measure across types.
+- **No separate weight for the flight or stem.** They are a small part of the total (one source lists stems at about 0.8 to 1.5 g) and awkward to weigh. *Weight ready to throw* captures the lot in one measurement.
+- Flight protectors, O-rings and similar go in the notes.
 
 - **A set belongs to one player, but anyone can pick it.** Two people can share or swap darts and each still gets their own figures.
 - **Changing a part.** Editing a set that has been used asks which it is:
@@ -35,7 +42,7 @@ More → **Darts** lists every set, with *+ Add darts*. Only the name and weight
 ### 3. Stats
 
 - **Stats → Darts**, a new page: choose a player, a game and a period, and see their sets side by side: matches, darts thrown, and the same statistics as the dashboard (X01 average, checkout %, busts, misses; Cricket marks per round; hit rates in practice games).
-- **Group by** set, barrel weight, stem or flight, so "23 g against 26 g" works across several sets.
+- **Group by** set, barrel weight, stem size, flight shape, or separate/one-piece, so "23 g against 26 g" works across several sets.
 - **A Darts filter** on the Dashboard and Heatmap, next to the existing filters.
 - Matches with no darts recorded appear as "Not recorded", never guessed.
 
@@ -46,6 +53,17 @@ With two new players this is the part most likely to mislead, so the page has to
 - **Luck.** Visit scores vary a lot (a spread of roughly 25 to 30 points, an assumption to be replaced by your real figures). At that spread it takes about **250 visits with each set** before a 5-point gap in average stands clear of chance. Until then the page says "Too close to call", with how many visits there are so far.
 - **Improvement.** You are both getting better, so whichever set you use *later* looks better. The page shows when each set was used and warns if the dates barely overlap. The fix is to **swap sets regularly** rather than use one for a month and then the other.
 - **Several changes at once.** If two sets differ in weight *and* flight, the page lists every difference and doesn't credit the weight.
+
+### 5. What to try first (guidance shown on the Darts page)
+
+Common retailer advice rather than proof: the search on 23 Dec found little research on how equipment affects beginners' accuracy. One very small study (five students) found heavier darts changed only the release angle.
+
+1. **Barrel weight and grip** – mostly about comfort and a clean release. Start here.
+2. **Stem length** – moves the balance point and changes how the dart flies and lands. Intermediate or medium is the usual starting point.
+3. **Flight shape** – larger (standard) flights are steadier; usually advised while learning.
+4. **Everything else** – barrel material, point, thickness, one-piece or not: record it if you like, don't chase it.
+
+Change **one thing at a time**, or the stats can't say which change mattered.
 
 ## How it will work
 
@@ -76,7 +94,6 @@ Step 1 is worth shipping by itself, and soon: matches played before it have no d
 
 1. **Do you swap darts during a match?** Default: no, one set per match.
 2. **Can you remember which darts you used in past matches?** Default: fill them in one at a time from the match report. If one of you always used the same set up to a date, a "use for all my earlier matches" button is a small addition.
-3. **Are stem and flight worth more detail** (flight thickness, stem brand)? Default: no, use the notes.
 
 ## Not included
 
