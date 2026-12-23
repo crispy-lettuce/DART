@@ -122,7 +122,7 @@ Each is designed on the canvas at the start of the phase that needs it, before i
 
 **R23 · Rule versions (Decided).** After an external review of the rules document, each game records the rules version it was started under (rules 1 = before; rules 2 = now) so a rule fix never changes a game already played. See `docs/RULES-VERIFICATION.md` section 8A.
 
-**R24 · Dart profiles (Proposed).** Not in the spec; your idea, 23 Dec. Save each set of darts (barrel, stem, flight), record who used which set in each match, and compare sets in the stats. Sets are kept on their owner's player record so they sync with no server change, and anyone can use anyone's set. The stats say "too close to call" until there are enough visits, because two improving players can easily be misled. Design, steps and questions are in `docs/DARTS.md`.
+**R24 · Dart profiles (Proposed).** Not in the spec; your idea, 23 Dec. Save each set of darts (barrel, stem, flight), record who used which set in each match, and compare sets in the stats. Sets are kept on their owner's player record so they sync with no server change, and anyone can use anyone's set. The stats say "too close to call" until there are enough visits, because two improving players can easily be misled. Decided: one set per player per match, and past matches are filled in by hand. Design and steps are in `docs/DARTS.md`.
 
 **R19 · Small points, taken as written (No action).** These are clear enough to build as written:
 - 5 people per game

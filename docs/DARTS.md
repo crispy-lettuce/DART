@@ -90,10 +90,10 @@ Checked on 23 Dec with a throwaway test against the in-memory servers: extra fie
 
 Step 1 is worth shipping by itself, and soon: matches played before it have no darts recorded unless you fill them in.
 
-## Questions (defaults apply unless you say otherwise)
+## Decided (23 Dec)
 
-1. **Do you swap darts during a match?** Default: no, one set per match.
-2. **Can you remember which darts you used in past matches?** Default: fill them in one at a time from the match report. If one of you always used the same set up to a date, a "use for all my earlier matches" button is a small addition.
+1. **One set per player per match.** Nobody swaps darts during a match.
+2. **Past matches are filled in by hand**, from each match's report. No "use for all my earlier matches" button.
 
 ## Not included
 
