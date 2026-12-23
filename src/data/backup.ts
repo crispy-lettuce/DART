@@ -3,6 +3,7 @@ import type { DartDb, EventRecord, GameRecord, PlayerRecord } from './db';
 import { loadEvents, participantName } from './games';
 import { x01Log } from './rules';
 import { matchTitle } from './history';
+import { listMatches } from './matches';
 import { type ApplyResult, applyPulled } from './sync/engine';
 import { eventKey } from './sync/outbox';
 import type { PulledItem } from './sync/remote';
@@ -37,7 +38,16 @@ export async function buildBackup(db: DartDb, app: string, now = Date.now()): Pr
   };
 }
 
-const ymd = (now: number) => new Date(now).toISOString().slice(0, 10);
+const two = (n: number) => String(n).padStart(2, '0');
+/** The date where the player is, not in UTC (an hour behind the UK all summer). */
+const ymd = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+};
+const ymdHm = (ms: number) => {
+  const d = new Date(ms);
+  return `${ymd(ms)} ${two(d.getHours())}:${two(d.getMinutes())}`;
+};
 export const backupFileName = (now = Date.now()) => `dart-backup-${ymd(now)}.json`;
 export const csvFileName = (now = Date.now()) => `dart-visits-${ymd(now)}.csv`;
 
@@ -93,10 +103,15 @@ export function importBackup(db: DartDb, backup: BackupFile): Promise<ApplyResul
   return applyPulled(db, items, true);
 }
 
-/** Deletes every player, match and event on this device. Settings stay. */
+/**
+ * Deletes every player, match and event on this device, and signs everyone out. Settings stay.
+ * Signing in again starts afresh, so it brings back what the account holds; left signed in, the
+ * device would think it already had everything, and people would be linked to players that are gone.
+ */
 export async function deleteAllData(db: DartDb): Promise<void> {
-  await db.transaction('rw', [db.players, db.games, db.events, db.drafts, db.outbox], async () => {
-    await Promise.all([db.players.clear(), db.games.clear(), db.events.clear(), db.drafts.clear(), db.outbox.clear()]);
+  const tables = [db.players, db.games, db.events, db.drafts, db.outbox, db.accounts, db.acctPushed, db.members];
+  await db.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((t) => t.clear()));
   });
 }
 
@@ -128,9 +143,7 @@ export async function buildCsv(db: DartDb): Promise<string> {
     'Left',
   ];
   const rows: string[] = [header.join(',')];
-  const games = (await db.games.toArray())
-    .filter((g) => g.deletedAt === undefined)
-    .sort((a, b) => a.startedAt - b.startedAt);
+  const games = (await listMatches(db)).sort((a, b) => a.startedAt - b.startedAt);
   for (const g of games) {
     // The CSV is a visit-by-visit X01 scoresheet; other games are in the JSON backup.
     if (g.type !== 'x01') continue;
@@ -140,7 +153,7 @@ export async function buildCsv(db: DartDb): Promise<string> {
     } catch {
       continue;
     }
-    const date = new Date(g.startedAt).toISOString().slice(0, 16).replace('T', ' ');
+    const date = ymdHm(g.startedAt);
     for (const leg of state.legs) {
       leg.visits.forEach((v, i) => {
         const p = g.participants[v.participant];

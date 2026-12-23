@@ -279,7 +279,7 @@ Each phase ends with something you can install and use, and its acceptance check
 - Stats dashboard with filters and periods, records, head-to-head, heatmaps across all games, score caller voice, accessibility mode.
 
 ### Phase 6 · Dart profiles · **planned** (see `docs/DARTS.md`)
-- Step 0: fix remote matches being stored and counted twice when both players have accounts, everywhere matches are listed (existing bug).
+- Step 0: fix remote matches being stored and counted twice when both players have accounts, everywhere matches are listed (existing bug): **done**.
 - Step 1: dart sets, optionally choosing them at setup, and showing and correcting them in the match report.
 - Step 2: Stats → Darts, and a Darts filter on the dashboard and heatmap.
 - Step 3 (optional): a guided test that alternates two sets.

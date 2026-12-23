@@ -31,6 +31,7 @@ The `DART` Supabase project (eu-west-1, Ireland), tables `sync_vaults` and `sync
 - **Events** never change once written: first writer wins on the server, and a device only ever adds events it doesn't have.
 - **Players and games** are last-writer-wins by their `updatedAt`.
 - If two devices enter *different* darts at the same place in the same match, each device keeps its own and the server keeps the first. The More screen says so. Rule of thumb: **play each match on one device at a time**; carrying on a match on another device after it has synced is fine.
+- If a match's record says it is in progress but its events show it is over, the events win (a device that renamed the match before hearing the end would otherwise reopen it).
 - Undo, edits and truncate are events too, so they sync like everything else.
 
 ## Limits and caveats
@@ -51,5 +52,5 @@ The `DART` Supabase project (eu-west-1, Ireland), tables `sync_vaults` and `sync
 - **Save a backup file**: a JSON file (`dart-backup-YYYY-MM-DD.json`) with every player, match and event (settings and the recovery code are left out). On a phone that can, it opens the share sheet so you can save it to Google Drive or similar; otherwise it downloads.
 - **Download every visit (CSV)**: one row per visit of every match (date, match, format, rules, set, leg, player, thrower, entry, darts, scored, bust, checkout, left), for spreadsheets.
 - **Import a backup file**: shows what is in it, then adds it to the device with the same rules as automatic backup (nothing is removed; newer local changes are kept; importing twice changes nothing). Imported records are queued for the online backup too. Files from a newer version of DART are refused with a message.
-- **Delete all data**: needs DELETE typed to confirm. Deletes every player and match on the device; settings stay. If automatic backup is on, it is turned off first (or the device would download everything again), optionally deleting the online copy too.
+- **Delete all data**: needs DELETE typed to confirm. Deletes every player and match on the device; settings stay. If automatic backup is on, it is turned off first (or the device would download everything again), optionally deleting the online copy too. Everyone signed in is signed out (their online copies stay), so signing in again brings their matches back.
 - **Reminder**: when automatic backup is off and there is a finished match, Home suggests backing up if no backup file has been saved for 30 days ("Remind me later" waits a week).

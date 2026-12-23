@@ -1,6 +1,6 @@
 # DART – Dart profiles (which darts were used)
 
-23 Dec 2026 · status: **planned, nothing built yet**. From the idea: "we have two different weights of darts… record who was using which darts for each game, and feed that into the stats", with a profile for each set because a dart is made of a barrel, a stem and a flight.
+23 Dec 2026 · status: **planned; only step 0 (a bug fix) is built**. From the idea: "we have two different weights of darts… record who was using which darts for each game, and feed that into the stats", with a profile for each set because a dart is made of a barrel, a stem and a flight.
 
 **The question it answers:** which darts do I throw better with, and is the difference real or just luck?
 
@@ -94,13 +94,13 @@ Checked on 23 Dec with a throwaway test against the in-memory servers: extra fie
 
 ## Build steps
 
-**Step 0 · Fix: remote matches are stored twice (existing bug, needed first).** Each phone saves a remote match under its own id. When both people have accounts, each device also receives the other's copy, so one match counts as two. Reproduced in the same throwaway test: one match played, two in the profile.
+**Step 0 · Fix: remote matches are stored twice (existing bug, needed first). Done, see `docs/REMOTE.md`, *Two records of one match*.** Each phone saves a remote match under its own id. When both people have accounts, each device also receives the other's copy, so one match counts as two. Reproduced in the same throwaway test: one match played, two in the profile.
 
 - **Same match:** two records with the same remote code *and* start time (rematches reuse the code). One shared function groups them, and everything that lists or counts matches uses it: profiles, dashboard, records, heatmap, Compare, History, Home, the "Match in progress" question, record celebrations, CSV and the backup reminder. The backup file and sync still carry both records.
 - **Which copy is shown:** the one this device is playing (the one its remote link points to, or for an earlier round the one with this device's role), else a finished one, else the one with more events.
 - **Darts:** taken per player from whichever copy has the latest entry for them, not from the copy shown.
-- **Delete, rename and darts edits** are written to every copy on the device. A match counts as deleted if *any* copy is, so a copy that arrives later can't bring it back.
-- **Playing on:** Resume, Undo and Abandon work only on the copy this device is playing. Any other copy in progress is view only ("Being played on another device"), including on a third device such as a shared tablet. Otherwise abandoning the spare copy could sync into the other person's live match and end it. (Traced in the code, not yet reproduced.)
+- **Delete, rename and darts edits** are written to every copy on the device. A match counts as deleted if *any* copy is, so a copy that arrives later can't bring it back; a phone still playing it keeps it until it is over. Rename skips another phone's copy that may still be in play.
+- **Playing on:** Resume, Undo and Abandon work only on the copy this device is playing. Any other copy in progress is view only ("Being played on another device"), including on a third device such as a shared tablet. Otherwise abandoning the spare copy could sync into the other person's live match and end it. (Since reproduced, and fixed.)
 - *Done when* tests cover: one match played and one counted, everywhere listed above; a rematch still counted separately; delete, rename and darts edits with both copies present, and with the second arriving later; and Abandon refused on a copy that isn't this device's.
 
 **Step 1 · Record.** Dart sets, the Darts page, choosing at setup in all three setup screens, rematch, remote, the match report, CSV. Includes the merging above. *Done when:* two players swap sets between matches, the choice is remembered, and both show on a second device after sync; **every kind of game, and a remote match, starts and finishes with no darts recorded**; after a part is changed, the next match starts on the new set; and a set added on one device, and darts recorded on a match, survive an unrelated edit made on another that hadn't synced.

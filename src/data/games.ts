@@ -13,6 +13,7 @@ import {
   resolve,
 } from '../engine';
 import type { DartDb, GameRecord, GameStatus } from './db';
+import { listFinished, listMatches, listUnfinished, playedHere, recordsOf } from './matches';
 import {
   type AnyReplay,
   type AnySettings,
@@ -30,6 +31,8 @@ interface NewGameBase {
   participants: Participant[];
   /** Display names by member id. */
   names: Record<string, string>;
+  /** For a remote match: its code and this device's side of it. */
+  remote?: GameRecord['remote'];
 }
 
 /** A new X01 match (the default, so `type` can be left out). */
@@ -87,7 +90,8 @@ export type GameInput =
   | { kind: 'undo' }
   | { kind: 'abandon' };
 
-export type AppendError = RuleError | 'nothingToUndo' | 'notFound';
+/** `notPlayedHere`: the record belongs to another phone in a remote match. */
+export type AppendError = RuleError | 'nothingToUndo' | 'notFound' | 'notPlayedHere';
 
 export type AppendResult =
   | { ok: true; game: GameRecord; events: GameEvent<AnySettings>[]; replay: AnyReplay }
@@ -160,6 +164,7 @@ export async function createGame(db: DartDb, input: NewGame, now = Date.now()): 
     startedAt: now,
     updatedAt: now,
     summary: summarise(input.names, started.value),
+    ...(input.remote ? { remote: input.remote } : {}),
   } as GameRecord;
   await db.transaction('rw', db.games, db.events, db.outbox, async () => {
     await db.games.add(game);
@@ -198,37 +203,43 @@ export async function appendInput(
   input: GameInput,
   now = Date.now(),
 ): Promise<AppendResult> {
-  return db.transaction('rw', db.games, db.events, db.drafts, db.outbox, async (): Promise<AppendResult> => {
-    const game = await db.games.get(gameId);
-    if (!game) return { ok: false, error: 'notFound' };
-    const events = await loadEvents(db, gameId);
-    const before = replayGame(game.type, events);
-    const seq = (events.at(-1)?.seq ?? 0) + 1;
-    const event = { ...input, seq, createdAt: now } as GameEvent<AnySettings>;
+  return db.transaction(
+    'rw',
+    [db.games, db.events, db.drafts, db.outbox, db.settings],
+    async (): Promise<AppendResult> => {
+      const game = await db.games.get(gameId);
+      if (!game) return { ok: false, error: 'notFound' };
+      if (!(await playedHere(db, game))) return { ok: false, error: 'notPlayedHere' };
+      const events = await loadEvents(db, gameId);
+      const before = replayGame(game.type, events);
+      const seq = (events.at(-1)?.seq ?? 0) + 1;
+      const event = { ...input, seq, createdAt: now } as GameEvent<AnySettings>;
 
-    if (event.kind === 'undo') {
-      if (before.state.status === 'abandoned') return { ok: false, error: 'gameOver' };
-      const effective = resolve(events);
-      if (!effective.some((e) => e.kind === 'dart' || e.kind === 'visit')) return { ok: false, error: 'nothingToUndo' };
-    } else if (event.kind === 'start' || event.kind === 'correction' || event.kind === 'truncate') {
-      return { ok: false, error: 'gameOver' };
-    } else {
-      const r = applyGame(before.state, event);
-      if (!r.ok) return { ok: false, error: r.error };
-    }
+      if (event.kind === 'undo') {
+        if (before.state.status === 'abandoned') return { ok: false, error: 'gameOver' };
+        const effective = resolve(events);
+        if (!effective.some((e) => e.kind === 'dart' || e.kind === 'visit'))
+          return { ok: false, error: 'nothingToUndo' };
+      } else if (event.kind === 'start' || event.kind === 'correction' || event.kind === 'truncate') {
+        return { ok: false, error: 'gameOver' };
+      } else {
+        const r = applyGame(before.state, event);
+        if (!r.ok) return { ok: false, error: r.error };
+      }
 
-    await db.events.add({ gameId, seq, event });
-    const all = [...events, event];
-    const replay = replayGame(game.type, all);
-    const updated = refreshRecord(game, replay.state, now);
-    await db.games.put(updated);
-    await markDirty(db, [
-      { kind: 'game', key: gameId },
-      { kind: 'event', key: eventKey(gameId, seq) },
-    ]);
-    if (event.kind === 'visit' || event.kind === 'undo') await db.drafts.delete(gameId);
-    return { ok: true, game: updated, events: all, replay };
-  });
+      await db.events.add({ gameId, seq, event });
+      const all = [...events, event];
+      const replay = replayGame(game.type, all);
+      const updated = refreshRecord(game, replay.state, now);
+      await db.games.put(updated);
+      await markDirty(db, [
+        { kind: 'game', key: gameId },
+        { kind: 'event', key: eventKey(gameId, seq) },
+      ]);
+      if (event.kind === 'visit' || event.kind === 'undo') await db.drafts.delete(gameId);
+      return { ok: true, game: updated, events: all, replay };
+    },
+  );
 }
 
 /** The most recent unfinished game, for "Resume game" on Home. */
@@ -236,32 +247,32 @@ export async function latestUnfinished(db: DartDb): Promise<GameRecord | undefin
   return (await listUnfinished(db))[0];
 }
 
-/** Every unfinished game, most recently played first. */
-export async function listUnfinished(db: DartDb): Promise<GameRecord[]> {
-  const games = await db.games.where('status').equals('inProgress').toArray();
-  return games.filter((g) => g.deletedAt === undefined).sort((a, b) => b.updatedAt - a.updatedAt);
-}
+export { listElsewhere, listUnfinished } from './matches';
 
 export async function recentFinished(db: DartDb, limit = 5): Promise<GameRecord[]> {
-  const games = await db.games.where('status').equals('finished').toArray();
-  return games
-    .filter((g) => g.deletedAt === undefined)
-    .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
-    .slice(0, limit);
+  return (await listFinished(db)).sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, limit);
 }
 
 /** Every match that isn't deleted, newest first: in progress, finished and abandoned. */
 export async function listHistory(db: DartDb): Promise<GameRecord[]> {
-  const games = await db.games.toArray();
-  return games.filter((g) => g.deletedAt === undefined).sort((a, b) => b.startedAt - a.startedAt);
+  return (await listMatches(db)).sort((a, b) => b.startedAt - a.startedAt);
 }
 
+/**
+ * Changes a match's record. If the other phone's record of the same remote match is here too it
+ * gets the same change, unless that phone may still be playing: what is here could be out of
+ * date, and saving it would overwrite the live one.
+ */
 async function changeRecord(db: DartDb, gameId: string, change: (g: GameRecord) => GameRecord): Promise<void> {
   await db.transaction('rw', db.games, db.outbox, async () => {
     const g = await db.games.get(gameId);
     if (!g) throw new Error('No such match');
-    await db.games.put(change(g));
-    await markDirty(db, [{ kind: 'game', key: gameId }]);
+    const records = (await recordsOf(db, g)).filter((r) => r.id === gameId || r.status !== 'inProgress');
+    await db.games.bulkPut(records.map(change));
+    await markDirty(
+      db,
+      records.map((r) => ({ kind: 'game' as const, key: r.id })),
+    );
   });
 }
 

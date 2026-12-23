@@ -31,3 +31,9 @@ export function previousWindow(period: DashPeriod, offset: number, now: number, 
   }
   return periodWindow(period, offset - 1, now);
 }
+
+/** The midnight that ends the day starting at `ms` (24 hours later, except when the clocks change). */
+export const endOfDay = (ms: number): number => {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+};
