@@ -1,0 +1,83 @@
+# DART – Dart profiles (which darts were used)
+
+23 Dec 2026 · status: **planned, nothing built yet**. From the idea: "we have two different weights of darts… record who was using which darts for each game, and feed that into the stats", with a profile for each set because a dart is made of a barrel, a stem and a flight.
+
+**The question it answers:** which darts do I throw better with, and is the difference real or just luck?
+
+## What it will do
+
+### 1. Dart sets
+
+More → **Darts** lists every set, with *+ Add darts*. Only the name and weight are needed; the rest can be filled in later.
+
+| Part | Fields |
+| --- | --- |
+| Set | Name ("Heavy ones"), whose they are, steel or soft tip, notes |
+| Barrel | **Weight (g, to 0.1)**, make and model, material (brass, nickel silver, tungsten %), length (mm), diameter (mm) |
+| Stem | Length (mm), material (nylon, aluminium, carbon…) |
+| Flight | Shape (standard, slim, kite, pear, other), make or notes |
+
+- **A set belongs to one player, but anyone can pick it.** Two people can share or swap darts and each still gets their own figures.
+- **Changing a part.** Editing a set that has been used asks which it is:
+  - *I changed a part* (new flights, say): makes a new set copied from the old one, and archives the old one. Past matches keep the old set-up.
+  - *Fixing a mistake* (23 g should have said 24 g): corrects the set, past matches included.
+- Sets are archived rather than deleted once they have been used.
+
+### 2. Choosing darts for a match
+
+- In every setup screen (X01, Cricket, practice, Killer), each player's row shows their darts, e.g. "Heavy ones · 24 g". Tap to change.
+- It starts on **what that player used last**, so normally there is nothing to do. *Not recorded* is always a choice, and with no sets saved the row doesn't appear at all.
+- Rematch keeps the same darts. DartBot has none. In teams each member has their own.
+- In a remote match each phone picks its own player's darts.
+- **One set per player per match.** To try the other set, start a new match.
+- The match report shows the darts used and lets you **set or correct them afterwards**, which is also how past matches are filled in. This changes no scores.
+
+### 3. Stats
+
+- **Stats → Darts**, a new page: choose a player, a game and a period, and see their sets side by side: matches, darts thrown, and the same statistics as the dashboard (X01 average, checkout %, busts, misses; Cricket marks per round; hit rates in practice games).
+- **Group by** set, barrel weight, stem or flight, so "23 g against 26 g" works across several sets.
+- **A Darts filter** on the Dashboard and Heatmap, next to the existing filters.
+- Matches with no darts recorded appear as "Not recorded", never guessed.
+
+### 4. Keeping the answer honest
+
+With two new players this is the part most likely to mislead, so the page has to deal with it:
+
+- **Luck.** Visit scores vary a lot (a spread of roughly 25 to 30 points, an assumption to be replaced by your real figures). At that spread it takes about **250 visits with each set** before a 5-point gap in average stands clear of chance. Until then the page says "Too close to call", with how many visits there are so far.
+- **Improvement.** You are both getting better, so whichever set you use *later* looks better. The page shows when each set was used and warns if the dates barely overlap. The fix is to **swap sets regularly** rather than use one for a month and then the other.
+- **Several changes at once.** If two sets differ in weight *and* flight, the page lists every difference and doesn't credit the weight.
+
+## How it will work
+
+- **Sets are stored on their owner's player record** (`PlayerRecord.dartSets`). They then travel with everything that already carries players: account sync, recovery-code backup and the backup file. The server only accepts `player`, `game` and `event` items, so a separate record type would need three server functions and two tables changed.
+  - Trade-off: a player record is last-writer-wins, so if one person's sets are edited on two offline devices, the later edit wins.
+- **The match records the darts** in a new optional `GameRecord.dartsUsed`: member id → set id plus a copy of its details. Stats use the live set if it is on the device (so corrections apply) and the copy if it isn't.
+- **It is not in the event log.** Darts don't affect the rules, so replay, undo and scoresheet edits are untouched, and old matches need no conversion.
+- **Remote:** the copy is sent with the player's name when hosting or joining; the server already stores extra fields there.
+- **Stats:** `ProfileGame` gains `dartsUsed`, and a pure `src/engine/darts.ts` splits a player's matches by set and runs the existing `buildProfile` on each group, so the figures match the profile.
+- **CSV:** *Dart set* and *Barrel weight (g)* columns are added at the end.
+- **Naming:** `darts` already means throws throughout the code, so the code says `dartSet` and `dartsUsed`.
+
+Checked on 23 Dec with a throwaway test against the in-memory servers: extra fields on a player reach another device and survive an edit made there, and extra fields on a remote player reach the other phone.
+
+## Build steps
+
+**Step 0 · Fix: remote matches count twice (existing bug, needed first).** Each phone saves a remote match under its own id. When both people have accounts, each device then receives the other's copy as well, so one match counts as two in stats and History. Reproduced in the same throwaway test: one match played, two in the profile. Fix: treat games with the same remote code and start time as one (the code alone isn't enough, because rematches reuse it). If only one copy has darts recorded, use those.
+
+**Step 1 · Record.** Dart sets, the Darts page, choosing at setup in all three setup screens, rematch, remote, the match report, CSV. *Done when:* two players swap sets between matches, the choice is remembered, and both show on a second device after sync.
+
+**Step 2 · Compare.** Stats → Darts, grouping, the filters, and the "too close to call" and date warnings. *Done when:* the figures for each set add up to the profile's totals, and tests cover too few visits, sets used in separate periods, and sets differing in more than one part.
+
+**Step 3 · Dart test (optional, decide after using step 2).** A guided session: the same short exercise with each set in turn, in alternating order. It gets to an answer faster than ordinary matches because it removes the improvement problem. It could also measure **grouping** (how tightly darts land around the target), using positions from the dartboard entry.
+
+Step 1 is worth shipping by itself, and soon: matches played before it have no darts recorded unless you fill them in.
+
+## Questions (defaults apply unless you say otherwise)
+
+1. **Do you swap darts during a match?** Default: no, one set per match.
+2. **Can you remember which darts you used in past matches?** Default: fill them in one at a time from the match report. If one of you always used the same set up to a date, a "use for all my earlier matches" button is a small addition.
+3. **Are stem and flight worth more detail** (flight thickness, stem brand)? Default: no, use the notes.
+
+## Not included
+
+Photos of darts, a catalogue of makes and models to pick from, tracking wear or cost, and recommendations of what to buy.
