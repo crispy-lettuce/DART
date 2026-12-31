@@ -3,6 +3,7 @@ import type { DartDb, GameRecord } from '../db';
 import { appendInput, createGame, loadEvents } from '../games';
 import type { AnySettings } from '../rules';
 import { getValue, setValue } from '../settings';
+import { linkKey } from '../matches';
 import { eventKey, markDirty } from '../sync/outbox';
 import { RemoteError } from '../sync/remote';
 import {
@@ -43,7 +44,6 @@ export interface RemoteLink {
 }
 
 const LINKS = 'remote:links';
-const linkKey = (code: string) => `remote:${code}`;
 
 export async function getLink(db: DartDb, code: string): Promise<RemoteLink | undefined> {
   return getValue<RemoteLink>(db, linkKey(code));
@@ -159,18 +159,18 @@ async function openRound(
 ): Promise<GameRecord> {
   const participants: Participant[] = order.map((p) => ({ id: p.id, members: [{ id: p.id }] }));
   const settings = link.game.settings as AnySettings;
+  const remote = { code: link.code, role: link.role };
   const game = await createGame(
     db,
-    { type: link.game.type, settings, participants, names: namesOf(link) } as Parameters<typeof createGame>[1],
+    { type: link.game.type, settings, participants, names: namesOf(link), remote } as Parameters<typeof createGame>[1],
     now,
   );
-  await db.games.update(game.id, { remote: { code: link.code, role: link.role } });
   const first = (settings as { firstStarter?: { kind: string } }).firstStarter;
   if (first?.kind === 'random') {
     const who = participants[draw()];
     if (who) await appendInput(db, game.id, { kind: 'starter', participantId: who.id }, now);
   }
-  return { ...game, remote: { code: link.code, role: link.role } };
+  return game;
 }
 
 /** The host starts the match once the other player has joined. */

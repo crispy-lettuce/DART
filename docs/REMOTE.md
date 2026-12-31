@@ -48,6 +48,15 @@ Each phone makes a random 256-bit key for each match; the server keeps only its 
 - `src/data/remote/vet.ts` is the check. A dart or visit always counts for the player of the phone that sent it, whatever the event says, and the rules then refuse it if it isn't their turn. Submit counts only from the thrower's phone; Undo only if the entry it takes back is the sender's own; scoresheet edits and a second start never count. An event that doesn't count is stored as a no-op in its place, so the numbering stays the same. A phone stores its own events in exactly the form the other phone will.
 - `src/ui/remote/useRemoteGame.ts` runs the sync while the game is open: straight after every local entry, every 0.7 s while the other player is throwing and every 2.5 s otherwise.
 
+### Two records of one match
+
+Each phone keeps its own record of a remote match, under its own id. When both players have accounts, account sync brings each phone the other's record as well. `src/data/matches.ts` makes sure it still counts as one match:
+
+- Records with the same code **and** start time are the same match (a rematch keeps the code but starts later). Everything that lists or counts matches reads them through `listMatches`: Home, History, profiles, all the Stats pages, Compare, record celebrations, the CSV and the backup reminder. Sync and backup files still carry every record.
+- The record shown is this device's own; on a device that isn't in the match, a finished one, else the one with more events.
+- Only a phone's own record can be played, undone or abandoned there (`appendInput` refuses the other with `notPlayedHere`). Abandoning the other phone's record would end its live match. A match in progress elsewhere is listed on Home under *Being played on another device*, to view only.
+- Rename and delete change every record of the match, except one that may still be in play. Deleting any record deletes the match, on both players' devices, but a phone still playing it keeps it until it is over.
+
 ### Different from the spec
 
 - **Polling instead of Realtime.** The spec names a Realtime channel. Polling a database function every 0.7 s gets a dart to the other phone in about a second, works the same on every network, and needs no second connection or sign-in. It can move to Realtime later without changing the data.

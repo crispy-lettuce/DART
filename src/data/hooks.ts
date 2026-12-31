@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback } from 'react';
 import { db } from './index';
-import { latestUnfinished, listUnfinished, loadGame, recentFinished } from './games';
+import { latestUnfinished, listElsewhere, listUnfinished, loadGame, recentFinished } from './games';
 import { historyRows } from './history';
 import { defaultOpponent, loadCompare } from './compare';
+import { playedHere } from './matches';
 import { loadProfile } from './profile';
 import { listPlayers } from './players';
 import { SETTING_DEFAULTS, type SettingKey, type SettingValue, setSetting } from './settings';
@@ -32,6 +33,19 @@ export function useLatestUnfinished() {
 
 export function useUnfinished() {
   return useLiveQuery(() => listUnfinished(db), []);
+}
+
+/** Unfinished remote matches being played on other phones. */
+export function useElsewhere() {
+  return useLiveQuery(() => listElsewhere(db), []);
+}
+
+/** Whether a match can be played on here (see `playedHere`). `undefined` while loading. */
+export function usePlayedHere(id: string) {
+  return useLiveQuery(async () => {
+    const g = await db.games.get(id);
+    return g === undefined || (await playedHere(db, g));
+  }, [id]);
 }
 
 export function useRecentFinished(limit = 5) {

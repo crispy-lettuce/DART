@@ -1,5 +1,6 @@
 import type { ProfileGame } from '../engine';
 import type { DartDb, PlayerRecord } from './db';
+import { listFinished } from './matches';
 import { loadProfile } from './profile';
 
 export interface CompareData {
@@ -24,8 +25,8 @@ export async function loadCompare(db: DartDb, aId: string, bId: string): Promise
  * against, else the first other saved player. `null` if there is nobody else.
  */
 export async function defaultOpponent(db: DartDb, playerId: string): Promise<string | null> {
-  const recent = (await db.games.where('status').equals('finished').toArray())
-    .filter((g) => g.deletedAt === undefined && g.participants.some((p) => p.members.some((m) => m.id === playerId)))
+  const recent = (await listFinished(db))
+    .filter((g) => g.participants.some((p) => p.members.some((m) => m.id === playerId)))
     .sort((x, y) => (y.endedAt ?? y.updatedAt) - (x.endedAt ?? x.updatedAt));
   const saved = new Set(
     (await db.players.toArray()).filter((p) => !p.archived && p.deletedAt === undefined).map((p) => p.id),

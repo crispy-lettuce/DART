@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router';
 import { db } from '../../data';
+import { countFinished } from '../../data/matches';
 import { getValue, setValue } from '../../data/settings';
 import { useSyncStatus } from '../../data/sync';
 import ui from '../ui.module.css';
@@ -26,7 +27,7 @@ export function shouldRemind(o: {
 export function BackupReminder() {
   const sync = useSyncStatus();
   const info = useLiveQuery(async () => ({
-    finished: await db.games.where('status').equals('finished').count(),
+    finished: await countFinished(db),
     lastExport: await getValue<number>(db, LAST_EXPORT_KEY),
     snoozedUntil: await getValue<number>(db, SNOOZE_KEY),
     now: Date.now(),

@@ -1,6 +1,7 @@
 import type { ProfileGame } from '../engine';
 import type { DartDb, GameRecord, PlayerRecord } from './db';
 import { loadEvents } from './games';
+import { listFinished } from './matches';
 import { replayGame } from './rules';
 
 /** A finished match a player took part in: its record, and the match replayed for statistics. */
@@ -23,8 +24,8 @@ export interface ProfileData {
 export async function loadProfile(db: DartDb, playerId: string): Promise<ProfileData | undefined> {
   const player = await db.players.get(playerId);
   if (!player || player.deletedAt !== undefined) return undefined;
-  const records = (await db.games.where('status').equals('finished').toArray())
-    .filter((g) => g.deletedAt === undefined && g.participants.some((p) => p.members.some((m) => m.id === playerId)))
+  const records = (await listFinished(db))
+    .filter((g) => g.participants.some((p) => p.members.some((m) => m.id === playerId)))
     .sort((a, b) => (b.endedAt ?? b.updatedAt) - (a.endedAt ?? a.updatedAt));
   const entries: ProfileEntry[] = [];
   for (const record of records) {

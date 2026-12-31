@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { db } from '../../data';
-import { useRecentFinished, useUnfinished } from '../../data/hooks';
+import { useElsewhere, useRecentFinished, useUnfinished } from '../../data/hooks';
 import { appendInput, participantName } from '../../data/games';
 import type { GameRecord } from '../../data/db';
 import { gameShort } from '../../data/history';
@@ -13,7 +13,9 @@ import { BackupReminder } from './BackupReminder';
 function when(ms: number | undefined): string {
   if (ms === undefined) return '';
   const d = new Date(ms);
-  const days = Math.floor((Date.now() - ms) / 86_400_000);
+  // Calendar days: last night is not today. Rounded, as a day the clocks change isn't 24 hours.
+  const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(Date.now()) - midnight(ms)) / 86_400_000);
   if (days < 1) return 'Today';
   if (days < 7) return d.toLocaleDateString('en-GB', { weekday: 'short' });
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -44,6 +46,7 @@ function Abandon({ game }: { game: GameRecord }) {
 export function HomeScreen() {
   const unfinished = useUnfinished();
   const [resume, ...others] = unfinished ?? [];
+  const elsewhere = useElsewhere();
   const recent = useRecentFinished(5);
   return (
     <>
@@ -82,6 +85,27 @@ export function HomeScreen() {
                   Resume
                 </Link>
                 <Abandon game={g} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {elsewhere && elsewhere.length > 0 && (
+        <section className={ui.section} aria-labelledby="elsewhere">
+          <h2 id="elsewhere" className={ui.label}>
+            Being played on another device
+          </h2>
+          <ul className={styles.results}>
+            {elsewhere.map((g) => (
+              <li key={g.id} className={styles.otherRow}>
+                <span className={`${styles.resultText} ${ui.num}`}>
+                  <strong>{g.summary}</strong>
+                  <span className={ui.muted}> · {when(g.updatedAt)}</span>
+                </span>
+                <Link to={`/stats/${g.id}`} className={ui.button}>
+                  View<span className="visually-hidden"> {g.summary}</span>
+                </Link>
               </li>
             ))}
           </ul>

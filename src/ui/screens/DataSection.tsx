@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { db } from '../../data';
+import { useAccounts } from '../../data/accounts';
 import {
   type BackupFile,
   backupFileName,
@@ -31,6 +32,7 @@ export function DataSection() {
   const [typed, setTyped] = useState('');
   const [alsoOnline, setAlsoOnline] = useState(false);
   const [busy, setBusy] = useState(false);
+  const signedIn = (useAccounts() ?? []).length > 0;
   const share = canShareFiles();
 
   const exportBackup = async (viaShare: boolean) => {
@@ -158,6 +160,12 @@ export function DataSection() {
             This deletes every player and match on this device. Settings are kept. It can&rsquo;t be undone, so save a
             backup file first if you might want them back.
           </p>
+          {signedIn && (
+            <p className={ui.muted} style={{ margin: 0 }}>
+              Everyone signed in here will be signed out. Their online copies are kept, and come back to this device if
+              they sign in again.
+            </p>
+          )}
           {sync.enabled && (
             <>
               <p className={ui.muted} style={{ margin: 0 }}>

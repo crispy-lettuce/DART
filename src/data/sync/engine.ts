@@ -1,4 +1,6 @@
 import type { DartDb, GameRecord, OutboxRecord, PlayerRecord } from '../db';
+import { loadEvents, refreshRecord } from '../games';
+import { replayGame } from '../rules';
 import { getValue, setValue } from '../settings';
 import { eventKey, markAllDirty, markDirty, onLocalChange } from './outbox';
 import { type PulledItem, type Remote, RemoteError, type SyncItem } from './remote';
@@ -51,6 +53,7 @@ export async function applyPulled(
 ): Promise<ApplyResult> {
   const out: ApplyResult = { players: 0, games: 0, events: 0, conflicts: 0 };
   const applied: { kind: 'player' | 'game' | 'event'; key: string }[] = [];
+  const touched = new Set<string>();
   await db.transaction('rw', db.players, db.games, db.events, db.outbox, async () => {
     for (const it of items) {
       if (!isObj(it.data)) continue;
@@ -70,6 +73,7 @@ export async function applyPulled(
         if (!cur || cur.updatedAt < it.ts) {
           await db.games.put(g);
           out.games++;
+          touched.add(g.id);
           applied.push({ kind: 'game', key: g.id });
         }
       } else {
@@ -79,15 +83,38 @@ export async function applyPulled(
         if (!cur) {
           await db.events.add({ gameId, seq, event: event as never });
           out.events++;
+          touched.add(gameId);
           applied.push({ kind: 'event', key: eventKey(gameId, seq) });
         } else if (JSON.stringify(cur.event) !== JSON.stringify(event)) {
           out.conflicts++;
         }
       }
     }
+    for (const id of touched) await catchUp(db, id);
     if (markForBackup && applied.length > 0) await markDirty(db, applied);
   });
   return out;
+}
+
+/**
+ * A record says "in progress" but its events say the match is over: the record came from a device
+ * that changed it (a rename, say) before hearing the end. The events are right, so the record
+ * follows them. Its `updatedAt` stays: every device works this out for itself.
+ */
+async function catchUp(db: DartDb, gameId: string): Promise<void> {
+  const g = await db.games.get(gameId);
+  if (g?.status !== 'inProgress') return;
+  const events = await loadEvents(db, gameId);
+  // Some may still be on their way; wait until none is missing.
+  if (events.length === 0 || events.at(-1)?.seq !== events.length) return;
+  try {
+    const { state } = replayGame(g.type, events);
+    if (state.status !== 'finished' && state.status !== 'abandoned') return;
+    const ended = events.at(-1)?.createdAt ?? g.updatedAt;
+    await db.games.put({ ...refreshRecord(g, state, ended), updatedAt: g.updatedAt });
+  } catch {
+    // a log that can't be replayed is left as it is
+  }
 }
 
 async function buildItems(db: DartDb, rows: readonly OutboxRecord[]): Promise<SyncItem[]> {

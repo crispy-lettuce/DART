@@ -14,5 +14,6 @@ export const MESSAGES: Partial<Record<AppendError | 'needsConfirm', string>> = {
   needsDartsUsed: 'Say how many darts the finish used',
   needsDartsAtDouble: 'Say how many darts were thrown at a double',
   invalidDartsAtDouble: "That number of darts at a double doesn't fit this visit",
+  notPlayedHere: 'This remote match is played on another device',
   notStarted: 'That visit could not be found',
 };

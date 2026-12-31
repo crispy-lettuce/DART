@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { type DashPeriod, periodWindow, previousWindow } from '../../data/periods';
+import { type DashPeriod, periodWindow, previousWindow, endOfDay } from '../../data/periods';
 import type { Window } from '../../engine';
 import { Segmented } from '../components/Segmented';
 import ui from '../ui.module.css';
@@ -44,7 +44,7 @@ export function usePeriod(params: URLSearchParams) {
   const custom = useMemo(() => {
     const from = fromInput(params.get('from') ?? '');
     const to = fromInput(params.get('to') ?? '');
-    return from !== null && to !== null && to >= from ? { from, to: to + 86_400_000 } : undefined;
+    return from !== null && to !== null && to >= from ? { from, to: endOfDay(to) } : undefined;
   }, [params]);
   const win = useMemo(() => periodWindow(period, offset, now, custom), [period, offset, now, custom]);
   const prev = useMemo(() => previousWindow(period, offset, now, custom), [period, offset, now, custom]);
